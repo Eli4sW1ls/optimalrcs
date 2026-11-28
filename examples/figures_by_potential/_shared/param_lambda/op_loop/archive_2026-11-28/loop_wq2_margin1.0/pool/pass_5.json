@@ -1,0 +1,39 @@
+{
+ "kind": "infinit",
+ "lambda_version": "seed",
+ "lambda_model": null,
+ "interfaces": [
+  0.0,
+  0.071,
+  0.121,
+  0.164,
+  0.223,
+  0.285,
+  0.401,
+  0.493,
+  1.0
+ ],
+ "mode": "retis",
+ "lambda_a": 0.0,
+ "lambda_b": 1.0,
+ "cv_names": [
+  "s",
+  "x0",
+  "x1"
+ ],
+ "state_cv": 0,
+ "n_rows": 196,
+ "workdir": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/pass_0",
+ "data_file": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/pass_0/infretis_data_6.txt",
+ "toml": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/pass_0/infretis_6.toml",
+ "md_steps": 17746,
+ "wall_seconds": 24.5633225440979,
+ "cycles": 200,
+ "excluded_paths": 0,
+ "pass_index": 5,
+ "n_pieces": 608,
+ "n_frames": 23843,
+ "n_paths": 196,
+ "weighting": "staple",
+ "reversed_pieces": false
+}

@@ -1,0 +1,171 @@
+{
+ "iterations": [
+  {
+   "cstep": 0,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    1.0
+   ],
+   "data_file": "./infretis_data_1.txt",
+   "saved_frames": 1171,
+   "saved_frames_total": 1171,
+   "n_reached_b": 0,
+   "wall_seconds": 10.740760087966919,
+   "toml": "infretis_1.toml"
+  },
+  {
+   "cstep": 1,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    0.069,
+    0.131,
+    0.182,
+    1.0
+   ],
+   "data_file": "infretis_data_2.txt",
+   "saved_frames": 8980,
+   "saved_frames_total": 10151,
+   "n_reached_b": 0,
+   "wall_seconds": 21.716160535812378,
+   "toml": "infretis_2.toml"
+  },
+  {
+   "cstep": 2,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    0.074,
+    0.122,
+    0.169,
+    0.221,
+    0.269,
+    0.363,
+    0.456,
+    1.0
+   ],
+   "data_file": "infretis_data_3.txt",
+   "saved_frames": 20320,
+   "saved_frames_total": 30471,
+   "n_reached_b": 4,
+   "wall_seconds": 26.59647798538208,
+   "toml": "infretis_3.toml"
+  },
+  {
+   "cstep": 3,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    0.074,
+    0.117,
+    0.159,
+    0.218,
+    0.268,
+    0.38,
+    0.493,
+    1.0
+   ],
+   "data_file": "infretis_data_4.txt",
+   "saved_frames": 18110,
+   "saved_frames_total": 48581,
+   "n_reached_b": 9,
+   "wall_seconds": 24.92925262451172,
+   "toml": "infretis_4.toml"
+  },
+  {
+   "cstep": 4,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    0.071,
+    0.121,
+    0.166,
+    0.22,
+    0.303,
+    0.417,
+    0.501,
+    1.0
+   ],
+   "data_file": "infretis_data_5.txt",
+   "saved_frames": 28600,
+   "saved_frames_total": 77181,
+   "n_reached_b": 13,
+   "wall_seconds": 30.14062738418579,
+   "toml": "infretis_5.toml"
+  },
+  {
+   "cstep": 5,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    0.071,
+    0.121,
+    0.164,
+    0.223,
+    0.285,
+    0.401,
+    0.493,
+    1.0
+   ],
+   "data_file": "infretis_data_6.txt",
+   "saved_frames": 17746,
+   "saved_frames_total": 94927,
+   "n_reached_b": 18,
+   "wall_seconds": 24.5633225440979,
+   "toml": "infretis_6.toml"
+  },
+  {
+   "cstep": 6,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    0.071,
+    0.122,
+    0.169,
+    0.233,
+    0.29,
+    0.418,
+    0.499,
+    1.0
+   ],
+   "data_file": "infretis_data_7.txt",
+   "saved_frames": 16443,
+   "saved_frames_total": 111370,
+   "n_reached_b": 21,
+   "wall_seconds": 23.581570863723755,
+   "toml": "infretis_7.toml"
+  }
+ ],
+ "n_b": 20,
+ "reached_b": true,
+ "zero_paths": {
+  "max_op": 0.16305130806751744,
+  "interfaces": [
+   0.0,
+   1.0
+  ]
+ },
+ "final_interfaces": [
+  0.0,
+  0.074,
+  0.122,
+  0.177,
+  0.239,
+  0.301,
+  0.422,
+  0.505,
+  1.0
+ ],
+ "data_files": [
+  "./infretis_data_1.txt",
+  "infretis_data_2.txt",
+  "infretis_data_3.txt",
+  "infretis_data_4.txt",
+  "infretis_data_5.txt",
+  "infretis_data_6.txt",
+  "infretis_data_7.txt"
+ ],
+ "saved_frames": 111370,
+ "wall_seconds": 162.85538601875305
+}

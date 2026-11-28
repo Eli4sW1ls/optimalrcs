@@ -1,0 +1,38 @@
+{
+ "run": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z/production_nsh2_verify_1/run",
+ "time": "2026-11-28 12:44:27",
+ "finished": "2000 cycles",
+ "archive_seconds": 30.23113489151001,
+ "archive_bytes": 90571301,
+ "check": {
+  "ok": true,
+  "n_dirs": 1178,
+  "n_data_paths": 1164,
+  "missing_dirs": [],
+  "n_missing_dirs": 0,
+  "data_paths_without_dir": 0,
+  "sample": 50,
+  "sample_mismatch": []
+ },
+ "prune": {
+  "kept": [
+   "1138",
+   "1146",
+   "1149",
+   "1154",
+   "1156",
+   "1160",
+   "1162",
+   "1169",
+   "1170",
+   "1173",
+   "1174",
+   "1175",
+   "1176",
+   "1177"
+  ],
+  "removed": 1164,
+  "missing_active": []
+ },
+ "load_pruned": true
+}

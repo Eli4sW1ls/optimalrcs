@@ -1,0 +1,82 @@
+# Wolfe-Quapp (Breebaart et al. 2025, AIMMD-TIS) in the loop, run 1 of 3: the WQ plane only (ase_systems.wq2_br:
+# overdamped Euler-Maruyama, kT 1, Delta G 10 kT, dt 0.05, gamma 2.5; circular states r 0.25 at (-1.15, 1.5) and
+# (1.15, -1.5) through the state CV s, A: s <= 0, B: s >= 1). Fits on the positions (x0, x1) only. Two channels
+# (x1 first through the saddle (-1.02, -0.12), 11.0 kT; x0 first through (0.94, 0.13), 12.3 kT).
+# Exact committor of the simulated chain and the MD rate: loop/exact_wq.py. Settings as loop_stag (two-channel,
+# Brownian). Runs 2 and 3: loop_wq22 (22D simulation and fit), loop_wq22_fit2 (22D simulation, fit on x0, x1).
+inherit = "loop_flat1d"
+name = "loop_wq2"
+system = "wq2_br"
+
+[run]
+workers = 4
+mode = "staple"
+cycles_per_pass = 2000
+confirm_passes = false
+screen = 100
+
+[pass0]
+mode = "retis"
+steps_per_iter = 200
+max_iter = 12
+n_b = 20
+
+[student]
+epochs = 48
+holdout_resid = 1.0
+
+[screen]
+enabled = false
+cvs = ["x0", "x1"]                  # positions only; s (a function of x0, x1) defines the states, not a fit CV
+
+[teacher]
+max_iter = 10000
+features = []
+
+[interfaces]
+# The protocol of loop_z_dp_u (dp placement with measured levels incl. the anchor at lambda_A, uniform shooting regions,
+# loosened checks), identical except length_budget (system size) and no n_interfaces (plan method only). Runs before
+# this change (plan placement, loop_wq2_loose checks): op_loop/archive_2026-11-28/.
+# 2026-11-28 (2nd): checks loosened further so that local p 0.2-0.3 is within reach with the coarse step (replay on the
+# archived loop_wq2 pass 7: first pairs p 0.02/0.01 -> 0.30/0.25): skip_eps 0.25, skip2_eps 0.05, c 0.15, n_a 0.7, n_sh 1,
+# max_empty 0.1, eps 0.2 (single-step turns), place_margin 1.0 (no hysteresis). Before: skip 0.05/0.01, c 0.6, n_a 1.5,
+# n_sh 2, max_empty 0.02, eps 0.05, margin 1.5.
+method = "dp"
+target_p = 0.3
+long_ratio = 2.0
+split_gain = 0.15
+split_rule = "uniform"
+even_max_moves = 12
+n_sh = 1
+balance = true
+p_max = 0.9
+balance_p_weight = 0.3
+place_margin = 1.2                  # 1.0 (previous run, op_loop/archive_2026-11-28/loop_wq2_margin1.0): own-path skips 0.25-0.45 at the 0.25 limit, 7 of 10 re-checks and all 3 verifications failed
+levels = "measured"
+levels_run = "production_refill"
+merge_p_min = 0.2
+balance_p_min = 0.2
+place_gap_always = false
+c = 0.15
+skip_eps = 0.25
+n_a = 0.7
+eps = 0.2                            # general tolerance: here only the single-step-turn test (max_empty, skip_eps, skip2_eps set below); loop_z_dp_u: default 0.01
+max_empty = 0.1
+skip2_eps = 0.05
+length_budget = 20000
+
+[stop]
+max_passes = 10
+interface_tol = 0.1
+max_md_steps = 400000000
+
+[production]
+cycles = 20000
+verify_cycles = 3000
+verify_rounds = 3
+
+[production.run]
+staple_infinite_swap = true
+
+[plots]
+x_cv = "x0"                         # the loop's panels are (s, x0) at the median x1; the (x0, x1) maps are made apart

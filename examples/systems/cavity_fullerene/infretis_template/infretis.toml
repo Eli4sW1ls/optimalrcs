@@ -1,0 +1,45 @@
+# NOTE: keys follow examples/data/infretis_inputs/*/infretis.toml; check against your infretis version (wf moves, staple mode, etc.).
+# infretis template for the cavity + C60 system (GROMACS engine). Fill in the interfaces after the basin runs.
+# gromacs_input/ must hold: conf.g96 (or conf.gro), topol.top, index.ndx, grompp.mdp (copy of ../mdp/infretis.mdp,
+# with ../mdp/pull_ceiling.inc or pull_axial.inc appended).  The wall is frozen: the pocket frame in geometry.json
+# stays valid for every frame.
+[runner]
+workers = 1
+files = []
+wmdrun = ["gmx mdrun -ntmpi 1 -ntomp 4 -nb gpu -pme gpu"]
+
+[simulation]
+interfaces = [0.30, 0.45, 0.60, 0.75, 0.90, 1.05, 1.20, 1.35, 1.50]   # d (nm) placeholders: lambda_A = bound, lambda_B = unbound
+steps = 1000
+seed = 0
+load_dir = "load"
+shooting_moves = ["sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh"]
+
+[simulation.tis_set]
+maxlength = 200000
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+gmx = "gmx"
+input_path = "gromacs_input"
+timestep = 0.002
+subcycles = 10            # 0.02 ps per order-parameter frame
+temperature = 300
+gmx_format = "g96"
+maxwarn = 1               # 'Wall' T-group not coupled (frozen, 0 DOF)
+
+[orderparameter]
+class = "CavityCV"
+module = "../cavity_orderp.py"
+geometry = "gromacs_input/geometry.json"
+state = "d"               # "z" for the axial (pull_axial.inc) case
+
+[output]
+data_dir = "./"
+screen = 10
+pattern = false
+delete_old = true

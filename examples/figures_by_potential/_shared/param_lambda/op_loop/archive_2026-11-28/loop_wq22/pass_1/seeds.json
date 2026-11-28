@@ -1,0 +1,56 @@
+{
+ "report": {
+  "0": {
+   "pass_index": 3,
+   "pnr": 601,
+   "frames": [
+    0,
+    2
+   ],
+   "tainted": false
+  },
+  "1": {
+   "pass_index": 3,
+   "pnr": 609,
+   "frames": [
+    0,
+    35
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1,
+    10
+   ]
+  },
+  "2": {
+   "pass_index": 3,
+   "pnr": 608,
+   "frames": [
+    0,
+    44
+   ],
+   "tainted": false,
+   "pptype": "LML",
+   "sh_region": [
+    1,
+    43
+   ]
+  },
+  "3": {
+   "pass_index": 3,
+   "pnr": 611,
+   "frames": [
+    0,
+    80
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    4,
+    79
+   ]
+  }
+ },
+ "written": "2026-11-28 10:59:22"
+}

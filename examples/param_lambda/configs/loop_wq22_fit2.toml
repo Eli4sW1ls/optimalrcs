@@ -1,0 +1,8 @@
+# Wolfe-Quapp, run 3 of 3: the 22D system in simulation, fits on (x0, x1) only (the harmonic dimensions carried
+# through the shooting points but not given to teacher and student). Otherwise loop_wq22.
+inherit = "loop_wq22"
+name = "loop_wq22_fit2"
+
+[screen]
+enabled = false
+cvs = ["x0", "x1"]

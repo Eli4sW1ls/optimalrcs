@@ -1,0 +1,38 @@
+{
+ "kind": "pass",
+ "lambda_version": "29d65d2562720fa8158d6d933ce217fd",
+ "lambda_model": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/models/lambda_8.npz",
+ "interfaces": [
+  0.0,
+  0.23414791730818302,
+  0.42867760257564524,
+  0.5324106515317627,
+  0.7066197676455905,
+  0.8680764789341833,
+  0.9494610491397609,
+  0.9793544420074894,
+  0.9922692545749335,
+  0.998717303055562,
+  1.0
+ ],
+ "mode": "staple",
+ "lambda_a": 0.0,
+ "lambda_b": 1.0,
+ "cv_names": [
+  "s",
+  "x0",
+  "x1"
+ ],
+ "state_cv": 0,
+ "n_rows": 944,
+ "workdir": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/pass_8/run",
+ "md_steps": 28822,
+ "wall_seconds": 104.07989192008972,
+ "cycles": 2000,
+ "pass_index": 14,
+ "n_pieces": 2607,
+ "n_frames": 40616,
+ "n_paths": 944,
+ "weighting": "rejections",
+ "reversed_pieces": true
+}

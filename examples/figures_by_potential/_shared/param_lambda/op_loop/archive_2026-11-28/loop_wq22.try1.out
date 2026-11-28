@@ -1,0 +1,119 @@
+== loop loop_wq22 (wq22_br, infretis) in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22
+pass 0: infinit in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0
+pass 0: 4 iterations, reached B: True, 58829 saved frames, final interfaces [0.0, 0.073, 0.108, 0.144, 0.201, 0.251, 0.345, 0.467, 0.517, 0.567, 1.0]
+Weights: staple (path_f / path_w), the default for this run: RETIS/REPPTIS: every move samples with w
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0: mode retis, infinite swap True, 5 ensembles, 181 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0/infretis_data_1.txt
+Interfaces: [0.0, 0.005901656741433275, 0.01180331348286655, 0.017704970224299826, 1.0]
+  path_w != 1 for 162 (path, ensemble) pairs, 40.4% of the occupancy; path_f and path_f / path_w differ there by a factor [0.019 0.029 0.032 0.043 0.045 0.053 0.056 0.062 0.067 0.071 0.077 0.083
+ 0.091 0.1   0.111 0.125 0.143 0.167 0.2   0.25  0.333 0.5  ]
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0/load: 145 paths read
+  ensemble 001: 74 paths, 74 pieces, 429 frames, total weight 80.4, cut at M = 0.0 (+ 74 history frames before the cuts)
+  ensemble 002: 77 paths, 77 pieces, 480 frames, total weight 62.2, cut at M = 0.005901656741433275 (+ 77 history frames before the cuts)
+  ensemble 003: 77 paths, 77 pieces, 557 frames, total weight 73.9, cut at M = 0.01180331348286655 (+ 77 history frames before the cuts)
+  ensemble 004: 74 paths, 74 pieces, 399 frames, total weight 70.5, cut at M = 0.017704970224299826 (+ 74 history frames before the cuts)
+Loaded 302 pieces, 1865 frames total (+ 302 history frames, weight 0)
+pool: pass 0 (infinit iteration 0): 302 pieces, 2167 frames, 181 paths
+Weights: staple (path_f / path_w), the default for this run: RETIS/REPPTIS: every move samples with w
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0: mode retis, infinite swap True, 9 ensembles, 205 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0/infretis_data_2.txt
+Interfaces: [0.0, 0.057, 0.095, 0.121, 0.147, 0.2, 0.29, 0.441, 1.0]
+  path_w != 1 for 487 (path, ensemble) pairs, 62.9% of the occupancy; path_f and path_f / path_w differ there by a factor [0.006 0.007 0.008 0.009 0.01  0.011 0.012 0.013 0.014 0.015 0.016 0.017
+ 0.018 0.019 0.02  0.021 0.022 0.023 0.024 0.025 0.026 0.028 0.029 0.03
+ 0.031 0.032 0.033 0.034 0.036 0.037 0.038 0.04  0.042 0.043 0.045 0.048
+ 0.05  0.053 0.056 0.059 0.062 0.067 0.071 0.077 0.083 0.091 0.1   0.111
+ 0.125 0.143 0.167 0.2   0.25  0.333 0.5  ]
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0/load: 178 paths read
+  ensemble 001: 60 paths, 60 pieces, 1139 frames, total weight 150.8, cut at M = 0.0 (+ 60 history frames before the cuts)
+  ensemble 002: 98 paths, 98 pieces, 2463 frames, total weight 130.2, cut at M = 0.057 (+ 98 history frames before the cuts)
+  ensemble 003: 94 paths, 94 pieces, 2562 frames, total weight 133.7, cut at M = 0.095 (+ 94 history frames before the cuts)
+  ensemble 004: 102 paths, 102 pieces, 3452 frames, total weight 132.9, cut at M = 0.121 (+ 102 history frames before the cuts)
+  ensemble 005: 87 paths, 87 pieces, 3286 frames, total weight 100.4, cut at M = 0.147 (+ 87 history frames before the cuts)
+  ensemble 006: 67 paths, 67 pieces, 2945 frames, total weight 113.3, cut at M = 0.2 (+ 67 history frames before the cuts)
+  ensemble 007: 57 paths, 57 pieces, 3290 frames, total weight 102.9, cut at M = 0.29 (+ 57 history frames before the cuts)
+  ensemble 008: 48 paths, 48 pieces, 3046 frames, total weight 108.8, cut at M = 0.441 (+ 48 history frames before the cuts)
+Loaded 613 pieces, 22183 frames total (+ 613 history frames, weight 0)
+pool: pass 1 (infinit iteration 1): 613 pieces, 22796 frames, 205 paths
+Weights: staple (path_f / path_w), the default for this run: RETIS/REPPTIS: every move samples with w
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0: mode retis, infinite swap True, 11 ensembles, 190 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0/infretis_data_3.txt
+Interfaces: [0.0, 0.071, 0.114, 0.149, 0.201, 0.255, 0.347, 0.482, 0.531, 0.568, 1.0]
+  path_w != 1 for 589 (path, ensemble) pairs, 69.5% of the occupancy; path_f and path_f / path_w differ there by a factor [0.005 0.006 0.007 0.008 0.009 0.01  0.011 0.012 0.013 0.014 0.015 0.016
+ 0.017 0.018 0.019 0.02  0.021 0.022 0.023 0.024 0.025 0.026 0.027 0.028
+ 0.029 0.03  0.031 0.032 0.033 0.034 0.036 0.037 0.038 0.04  0.042 0.043
+ 0.045 0.048 0.05  0.053 0.056 0.059 0.062 0.067 0.071 0.077 0.083 0.091
+ 0.1   0.111 0.125 0.143 0.167 0.2   0.25  0.333 0.5  ]
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0/load: 165 paths read
+  ensemble 001: 69 paths, 69 pieces, 2213 frames, total weight 142.6, cut at M = 0.0 (+ 69 history frames before the cuts)
+  ensemble 002: 85 paths, 85 pieces, 3477 frames, total weight 153.4, cut at M = 0.071 (+ 85 history frames before the cuts)
+  ensemble 003: 106 paths, 106 pieces, 4346 frames, total weight 136.0, cut at M = 0.114 (+ 106 history frames before the cuts)
+  ensemble 004: 94 paths, 94 pieces, 4310 frames, total weight 133.1, cut at M = 0.149 (+ 94 history frames before the cuts)
+  ensemble 005: 94 paths, 94 pieces, 4757 frames, total weight 130.5, cut at M = 0.201 (+ 94 history frames before the cuts)
+  ensemble 006: 76 paths, 76 pieces, 4239 frames, total weight 117.3, cut at M = 0.255 (+ 76 history frames before the cuts)
+  ensemble 007: 75 paths, 75 pieces, 4214 frames, total weight 118.1, cut at M = 0.347 (+ 75 history frames before the cuts)
+  ensemble 008: 47 paths, 47 pieces, 2465 frames, total weight 157.0, cut at M = 0.482 (+ 47 history frames before the cuts)
+  ensemble 009: 34 paths, 34 pieces, 1438 frames, total weight 118.4, cut at M = 0.531 (+ 34 history frames before the cuts)
+  ensemble 010: 25 paths, 25 pieces, 947 frames, total weight 105.6, cut at M = 0.568 (+ 25 history frames before the cuts)
+Loaded 705 pieces, 32406 frames total (+ 705 history frames, weight 0)
+pool: pass 2 (infinit iteration 2): 705 pieces, 33111 frames, 190 paths
+Weights: staple (path_f / path_w), the default for this run: RETIS/REPPTIS: every move samples with w
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0: mode retis, infinite swap True, 11 ensembles, 176 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0/infretis_data_4.txt
+Interfaces: [0.0, 0.073, 0.109, 0.148, 0.201, 0.251, 0.345, 0.458, 0.515, 0.553, 1.0]
+  path_w != 1 for 408 (path, ensemble) pairs, 59.6% of the occupancy; path_f and path_f / path_w differ there by a factor [0.003 0.004 0.005 0.006 0.007 0.008 0.009 0.01  0.011 0.012 0.013 0.014
+ 0.015 0.016 0.017 0.018 0.019 0.02  0.021 0.022 0.023 0.024 0.025 0.026
+ 0.027 0.028 0.029 0.03  0.031 0.032 0.033 0.034 0.036 0.037 0.038 0.04
+ 0.042 0.043 0.045 0.048 0.05  0.053 0.056 0.059 0.062 0.067 0.071 0.077
+ 0.083 0.091 0.1   0.111 0.125 0.143 0.167 0.2   0.25  0.333 0.5  ]
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0/load: 148 paths read
+  ensemble 001: 44 paths, 44 pieces, 814 frames, total weight 163.9, cut at M = 0.0 (+ 44 history frames before the cuts)
+  ensemble 002: 62 paths, 62 pieces, 1454 frames, total weight 138.2, cut at M = 0.073 (+ 62 history frames before the cuts)
+  ensemble 003: 63 paths, 63 pieces, 2058 frames, total weight 99.3, cut at M = 0.109 (+ 63 history frames before the cuts)
+  ensemble 004: 64 paths, 64 pieces, 2380 frames, total weight 126.4, cut at M = 0.148 (+ 64 history frames before the cuts)
+  ensemble 005: 71 paths, 71 pieces, 3187 frames, total weight 130.5, cut at M = 0.201 (+ 71 history frames before the cuts)
+  ensemble 006: 69 paths, 69 pieces, 3156 frames, total weight 117.7, cut at M = 0.251 (+ 69 history frames before the cuts)
+  ensemble 007: 57 paths, 57 pieces, 3115 frames, total weight 119.2, cut at M = 0.345 (+ 57 history frames before the cuts)
+  ensemble 008: 40 paths, 40 pieces, 2053 frames, total weight 59.9, cut at M = 0.458 (+ 40 history frames before the cuts)
+  ensemble 009: 25 paths, 25 pieces, 1082 frames, total weight 57.3, cut at M = 0.515 (+ 25 history frames before the cuts)
+  ensemble 010: 15 paths, 15 pieces, 587 frames, total weight 56.8, cut at M = 0.553 (+ 15 history frames before the cuts)
+Loaded 510 pieces, 19886 frames total (+ 510 history frames, weight 0)
+pool: pass 3 (infinit iteration 3): 510 pieces, 20396 frames, 176 paths
+pass 0: figure /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0/interfaces_paths_x1+1.12.png, /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_0/interfaces_paths_x1+1.47.png
+== pass 1
+gpu: waiting for the lock /home/elias/.cache/op_loop_gpu.lock (another loop is fitting)
+gpu: free after 0.5 min; starting the fits of pass 1
+#=250, dr2=120.233, zqs_z=2.43271, sdzqs=1.95966, |dx|=0.317435, time=1.63396
+#=500, dr2=112.578, zqs_z=2.39481, sdzqs=0.85247, |dx|=0.069824, time=2.6266
+#=750, dr2=101.52, zqs_z=1.14039, sdzqs=0.742133, |dx|=0.0474638, time=3.68775
+#=1000, dr2=99.155, zqs_z=2.52428, sdzqs=0.80024, |dx|=0.0475396, time=4.81693
+#=1250, dr2=96.3449, zqs_z=1.96706, sdzqs=0.797029, |dx|=0.0538261, time=5.83292
+#=1500, dr2=95.0993, zqs_z=0.571577, sdzqs=0.782167, |dx|=0.0449797, time=6.827
+#=1750, dr2=93.5005, zqs_z=3.43482, sdzqs=0.825294, |dx|=0.0375366, time=7.9226
+#=2000, dr2=87.4875, zqs_z=2.59323, sdzqs=0.790796, |dx|=0.0424902, time=8.91513
+#=2250, dr2=81.9569, zqs_z=1.50187, sdzqs=0.786188, |dx|=0.0370367, time=9.8945
+#=2500, dr2=77.2901, zqs_z=1.28818, sdzqs=0.810134, |dx|=0.0313437, time=10.832
+#=2750, dr2=82.4252, zqs_z=1.15225, sdzqs=0.784057, |dx|=0.0235603, time=11.8144
+#=3000, dr2=81.3352, zqs_z=1.75905, sdzqs=0.796009, |dx|=0.033182, time=12.6873
+#=3250, dr2=81.3328, zqs_z=1.63628, sdzqs=0.796107, |dx|=0.0294338, time=13.6636
+#=3500, dr2=78.1376, zqs_z=1.42218, sdzqs=0.794371, |dx|=0.0297031, time=14.6033
+#=3750, dr2=78.2245, zqs_z=0.87917, sdzqs=0.797765, |dx|=0.0136723, time=15.6093
+#=4000, dr2=72.735, zqs_z=1.23772, sdzqs=0.771128, |dx|=0.0354972, time=16.7151
+#=4250, dr2=73.0142, zqs_z=1.4876, sdzqs=0.790522, |dx|=0.024636, time=18.2053
+#=4500, dr2=72.178, zqs_z=1.32062, sdzqs=0.795534, |dx|=0.0311606, time=19.2778
+#=4750, dr2=72.4311, zqs_z=1.48742, sdzqs=0.795615, |dx|=0.0360831, time=20.2329
+#=5000, dr2=71.2841, zqs_z=0.844722, sdzqs=0.796793, |dx|=0.0377755, time=23.402
+#=5250, dr2=71.2879, zqs_z=0.849951, sdzqs=0.798034, |dx|=0.0219471, time=27.1102
+#=5500, dr2=69.5213, zqs_z=1.11769, sdzqs=0.79168, |dx|=0.0239811, time=30.7452
+#=5750, dr2=69.2134, zqs_z=1.26367, sdzqs=0.799538, |dx|=0.0197018, time=34.4563
+#=6000, dr2=66.8901, zqs_z=1.53571, sdzqs=0.807026, |dx|=0.029762, time=38.2213
+teacher: 64303 frames, 6000 iterations, 39 s
+teacher: {'n_frames': 64303, 'seconds': 38.56298851966858, 'iterations': 6000, 'provisional_b': None, 'cvs': ['x0', 'x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'x9', 'x10', 'x11', 'x12', 'x13', 'x14', 'x15', 'x16', 'x17', 'x18', 'x19', 'x20', 'x21'], 'final': {'iter': 6000.0, 'delta_r2': 66.89010134043855, 'max_z_zq_stopped': 1.5357132876035873, 'max_sd_zq_stopped': 0.8070264758163619, 'delta_x': 0.029762038450202047, 'time_elapsed': 38.22126293182373}, 'rms_vs_exact': 0.08575665824499834}
+   student epoch   3: sdzqs    9.624 spread 5.4562
+   student epoch   6: sdzqs    3.294 spread 13.6852
+   student epoch   9: sdzqs    5.516 spread 18.2052
+   student epoch  12: sdzqs    5.478 spread 11.2289
+   student epoch  15: sdzqs    3.432 spread 13.9428
+   student epoch  18: sdzqs    2.336 spread 12.8111
+   student epoch  21: sdzqs    2.255 spread 15.1102
+   student epoch  24: sdzqs    2.498 spread 13.1505
+export: sigma_s 0.04818, kappa_A 0.694, kappa_B 0.0513, maha thr 59
+diagnostics: SD(Z_q) new 6.383; exact: spread 7.0621, logit RMSE 2.366
+plan: 10 interior levels (natural coordinate, ratio <= 10); predicted longest median 20 frames (budget 20000); levels q = [0.0007, 0.0017, 0.0039, 0.0066, 0.0101, 0.0357, 0.1015, 0.3178, 0.6223, 0.8601]
+placement: 4 interfaces kept of 12 planned; removed 0.0751 (skip_dn 0.334; gap 0.42; dist_a 0.8), 0.1462 (skip_dn 0.036; gap 0.76; dist_a 1.8), 0.2290 (dist_a 2.9), 0.3489 (skip_up 0.008), 0.6701 (skip_up 0.106; skip_dn 0.447), 0.8344 (skip_up 0.012), 0.9782 (gap 0.11), 0.9314 (last interface too close to B)
+run: 4 interfaces, 1000 cycles in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_1/run

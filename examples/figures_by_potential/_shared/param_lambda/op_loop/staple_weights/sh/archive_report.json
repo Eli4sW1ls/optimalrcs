@@ -1,0 +1,29 @@
+{
+ "run": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/staple_weights/sh",
+ "time": "2026-11-28 12:44:58",
+ "finished": "20000 cycles",
+ "archive_seconds": 142.0830955505371,
+ "archive_bytes": 240466301,
+ "check": {
+  "ok": true,
+  "n_dirs": 13600,
+  "n_data_paths": 13595,
+  "missing_dirs": [],
+  "n_missing_dirs": 0,
+  "data_paths_without_dir": 0,
+  "sample": 50,
+  "sample_mismatch": []
+ },
+ "prune": {
+  "kept": [
+   "13589",
+   "13593",
+   "13597",
+   "13598",
+   "13599"
+  ],
+  "removed": 13595,
+  "missing_active": []
+ },
+ "load_pruned": true
+}

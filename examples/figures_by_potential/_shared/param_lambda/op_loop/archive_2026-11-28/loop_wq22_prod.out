@@ -1,0 +1,4 @@
+== loop loop_wq22 (wq22_br, infretis) in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22
+pass 0: 4 iterations, reached B: True, 58829 saved frames, final interfaces [0.0, 0.073, 0.108, 0.144, 0.201, 0.251, 0.345, 0.467, 0.517, 0.567, 1.0]
+production: running /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/production
+production: P_cross 4.784e-05 (rel. error 0.84), rate 0.0001653 per time unit (rel. error 0.84); exact rate 6.116e-05

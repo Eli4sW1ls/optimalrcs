@@ -1,0 +1,9 @@
+{
+ "n_x1_first": 69664,
+ "n_x0_first": 23489,
+ "frac_x1_first": 0.7478449432653806,
+ "se": 0.0014227912927490124,
+ "walkers": 131072,
+ "steps": 300000,
+ "note": "channel = sign of x0 at the last x1 = 0 crossing before B"
+}

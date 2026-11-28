@@ -1,0 +1,121 @@
+{
+ "iterations": [
+  {
+   "cstep": 0,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    0.005901656741433275,
+    0.01180331348286655,
+    0.017704970224299826,
+    1.0
+   ],
+   "data_file": "./infretis_data_1.txt",
+   "saved_frames": 4414,
+   "saved_frames_total": 4414,
+   "n_reached_b": 0,
+   "wall_seconds": 12.00653600692749,
+   "toml": "infretis_1.toml"
+  },
+  {
+   "cstep": 1,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    0.057,
+    0.095,
+    0.121,
+    0.147,
+    0.2,
+    0.29,
+    0.441,
+    1.0
+   ],
+   "data_file": "infretis_data_2.txt",
+   "saved_frames": 13945,
+   "saved_frames_total": 18359,
+   "n_reached_b": 1,
+   "wall_seconds": 15.283822059631348,
+   "toml": "infretis_2.toml"
+  },
+  {
+   "cstep": 2,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    0.071,
+    0.114,
+    0.149,
+    0.201,
+    0.255,
+    0.347,
+    0.482,
+    0.531,
+    0.568,
+    1.0
+   ],
+   "data_file": "infretis_data_3.txt",
+   "saved_frames": 18533,
+   "saved_frames_total": 36892,
+   "n_reached_b": 18,
+   "wall_seconds": 19.159239292144775,
+   "toml": "infretis_3.toml"
+  },
+  {
+   "cstep": 3,
+   "steps": 200,
+   "interfaces": [
+    0.0,
+    0.073,
+    0.109,
+    0.148,
+    0.201,
+    0.251,
+    0.345,
+    0.458,
+    0.515,
+    0.553,
+    1.0
+   ],
+   "data_file": "infretis_data_4.txt",
+   "saved_frames": 21937,
+   "saved_frames_total": 58829,
+   "n_reached_b": 29,
+   "wall_seconds": 19.58130955696106,
+   "toml": "infretis_4.toml"
+  }
+ ],
+ "n_b": 20,
+ "reached_b": true,
+ "zero_paths": {
+  "max_op": 0.0236066269657331,
+  "interfaces": [
+   0.0,
+   0.005901656741433275,
+   0.01180331348286655,
+   0.017704970224299826,
+   1.0
+  ]
+ },
+ "final_interfaces": [
+  0.0,
+  0.073,
+  0.108,
+  0.144,
+  0.201,
+  0.251,
+  0.345,
+  0.467,
+  0.517,
+  0.567,
+  1.0
+ ],
+ "data_files": [
+  "./infretis_data_1.txt",
+  "infretis_data_2.txt",
+  "infretis_data_3.txt",
+  "infretis_data_4.txt"
+ ],
+ "saved_frames": 58829,
+ "wall_seconds": 67.20692205429077
+}

@@ -1,0 +1,16 @@
+# loop_wq2 with looser interface checks (the coarse step: RMS 0.2 per frame against a state radius of 0.25, transition
+# paths ~20 frames, q from 0.1 to 0.9 over ~2 steps). loop_wq2 kept 3-6 of 12 planned interfaces and its final set
+# had one window from q ~ 0.002 to 0.99. Loosened: one interface skipped in a step <= 5 % (as loop_z_dp_u), two
+# skipped <= 1 % (unchanged), gap >= 0.5 delta, >= 1.5 RMS steps of s from A and B (was 3), >= 1 frame inside a
+# shooting region (was 3), empty region and single-step turns <= 5 % (was 1 %). place_margin 1.25 as before.
+inherit = "loop_wq2"
+name = "loop_wq2_loose"
+
+[interfaces]
+eps = 0.05
+skip_eps = 0.05
+skip2_eps = 0.01
+max_empty = 0.05
+c = 0.5
+n_a = 1.5
+n_sh = 1

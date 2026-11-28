@@ -10,7 +10,7 @@
 # crossings, pairs at >= 1.2 delta ~0.1%. The placement gate allowed those gaps because it waives the gap rule where
 # the pool measures the skip rate, and the pool rate was low.
 inherit = "loop_z_dp_c"
-name = "loop_z_dp_u"
+name = "loop_z_dp_v"
 
 [run]
 confirm_passes = false              # runs through without waiting (loop_z_dp_c paused after every pass)
@@ -34,8 +34,14 @@ c = 0.6                             # gap rule (where < 100 crossings measure th
                                     # rates by gap (loop_z_dp + loop_z_dp_c): 1.3% at 0-0.6 delta, 1.1-1.8% at 0.6-1.2, far
                                     # below skip_eps 5%. Placement keeps c x place_margin = 0.9 delta (hysteresis)
 skip_eps = 0.05                     # one interface skipped in a step: <= 5% (re-check; placement 5% / place_margin)
-skip2_eps = 0.01                    # two interfaces skipped in a step: <= 1% (re-check; placement 1% / place_margin)
+n_a = 1.0                           # first/last interface >= 1.0 step widths from A/B (default 3; placement 1.0 x place_margin = 1.5).
+                                    # Replay (loop_z_dp): first-pair p 0.26 at n_a 1.5 (placement 2.25 > the 2.0 sigma of p 0.3), 0.30 at 1.0
+max_empty = 0.05                    # empty shooting region: <= 5% of excursions (default eps 1%; placement 5% / place_margin = 3.3%).
+                                    # Replay (loop_z_dp): first pair p 0.2 at 0.8% (default), 0.26 at 1.3%, 0.3 at ~3%
+skip2_eps = 0.01                   # two interfaces skipped in a step: <= 1% (re-check; placement 1% / place_margin)
 
 [production]
+cycles = 60000                      # loop_z had 20 000: loop_z_dp_u's production gave rate 1.69e-5 +- 38% (exact 1.13e-5) from 9983 paths, loop_wq2's 20 000 cycles +- 31%;
+                                    # the relative error is statistical, so 3x the cycles gives ~0.22 (loop_wq2 5x-production test pending)
 verify_rounds = 3                   # loop_z_dp_c used both of its 2 rounds and stopped failing
 verify_cycles = 3000                # verification runs of the freeze (loop_z had 2000): more crossings per interface for the re-check

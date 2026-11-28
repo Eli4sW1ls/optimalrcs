@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/run.py", line 87, in <module>
+    main()
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/run.py", line 74, in main
+    controller.cmd_loop(controller.load_loop_config(name), args)
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/controller.py", line 160, in cmd_loop
+    passes.run_passes(cfg, state, pool, log=log, max_passes=getattr(args, 'max_passes', None))
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/passes.py", line 166, in run_passes
+    rec = one_pass(cfg, pool, k, prev_model, prev_params, mode, log, cvs=cvs,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/passes.py", line 378, in one_pass
+    cost, raw, recheck = run_and_check(cfg, pool, pdir, model, model_path, intfs, mode,
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/passes.py", line 626, in run_and_check
+    cost = be.run(run_dir)
+           ^^^^^^^^^^^^^^^
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/backends/infretis_backend.py", line 165, in run
+    raise RuntimeError(f'infretisrun failed in {workdir} (see {log})')
+RuntimeError: infretisrun failed in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/pass_1/run (see infretis.out)

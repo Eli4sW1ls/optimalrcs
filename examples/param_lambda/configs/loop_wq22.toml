@@ -1,0 +1,10 @@
+# Wolfe-Quapp, run 2 of 3: the 22D system (ase_systems.wq22_br: the WQ plane plus 20 uncoupled harmonic dimensions,
+# omega_j of the paper) in simulation and fits (all 22 positions). Otherwise loop_wq2.
+inherit = "loop_wq2"
+name = "loop_wq22"
+system = "wq22_br"
+
+[screen]
+enabled = false
+cvs = ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16",
+       "x17", "x18", "x19", "x20", "x21"]

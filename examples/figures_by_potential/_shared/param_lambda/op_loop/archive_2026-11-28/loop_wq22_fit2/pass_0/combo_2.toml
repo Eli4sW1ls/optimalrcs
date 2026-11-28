@@ -1,0 +1,7 @@
+[simulation]
+interfaces = [
+    0.0,
+    0.078,
+    0.147,
+    1.0,
+]

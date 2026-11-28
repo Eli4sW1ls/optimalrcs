@@ -1,0 +1,2 @@
+/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/inftools/inftools/istar/reading.py:134: UserWarning: loadtxt: input contained no data: "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/pass_0/infretis_data.txt"
+  data = np.loadtxt(data_file, dtype=str, usecols=np.arange(n_cols))

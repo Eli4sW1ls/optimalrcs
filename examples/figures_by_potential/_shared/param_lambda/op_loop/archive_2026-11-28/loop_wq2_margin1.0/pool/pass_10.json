@@ -1,0 +1,40 @@
+{
+ "kind": "pass",
+ "lambda_version": "6cb44b3d7e332d1c8c489d8b1f25f2bf",
+ "lambda_model": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/models/lambda_4.npz",
+ "interfaces": [
+  0.0,
+  0.15621817549450506,
+  0.24563748194936064,
+  0.33786302572556304,
+  0.44353977423124896,
+  0.5966251382897519,
+  0.7667861475179865,
+  0.9005956805081932,
+  0.9614594076802824,
+  0.9838053294312625,
+  0.9974271348951933,
+  0.9996485828227516,
+  1.0
+ ],
+ "mode": "staple",
+ "lambda_a": 0.0,
+ "lambda_b": 1.0,
+ "cv_names": [
+  "s",
+  "x0",
+  "x1"
+ ],
+ "state_cv": 0,
+ "n_rows": 972,
+ "workdir": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/pass_4/run",
+ "md_steps": 33255,
+ "wall_seconds": 105.93870639801025,
+ "cycles": 2000,
+ "pass_index": 10,
+ "n_pieces": 3373,
+ "n_frames": 57595,
+ "n_paths": 972,
+ "weighting": "rejections",
+ "reversed_pieces": true
+}

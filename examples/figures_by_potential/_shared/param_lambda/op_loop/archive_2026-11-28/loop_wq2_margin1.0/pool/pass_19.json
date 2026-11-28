@@ -1,0 +1,41 @@
+{
+ "kind": "verify",
+ "lambda_version": "f094422177dcdfe58cfa45fcec47f45b",
+ "lambda_model": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/models/lambda_10.npz",
+ "interfaces": [
+  0.0,
+  0.23755651570767564,
+  0.37363186258312486,
+  0.4769730591837507,
+  0.5819718519787989,
+  0.7033650326820752,
+  0.8037907785507625,
+  0.9149182651273494,
+  0.9558372565393339,
+  0.9731840082713046,
+  0.9900387156918498,
+  0.9957051261102436,
+  0.9994273501480325,
+  1.0
+ ],
+ "mode": "staple",
+ "lambda_a": 0.0,
+ "lambda_b": 1.0,
+ "cv_names": [
+  "s",
+  "x0",
+  "x1"
+ ],
+ "state_cv": 0,
+ "n_rows": 1402,
+ "workdir": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/verify_3/run",
+ "md_steps": 39899,
+ "wall_seconds": 173.9201672077179,
+ "cycles": 3000,
+ "pass_index": 19,
+ "n_pieces": 5081,
+ "n_frames": 74210,
+ "n_paths": 1402,
+ "weighting": "rejections",
+ "reversed_pieces": true
+}

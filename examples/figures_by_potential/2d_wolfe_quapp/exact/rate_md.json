@@ -1,0 +1,15 @@
+{
+ "k_ab": 6.116095946677298e-05,
+ "k_ab_se": 1.6271863013170118e-07,
+ "steps_per_ab": 327005.9883685349,
+ "n_ab": 277781,
+ "n_ba": 232141,
+ "t_last_a": 90836050455,
+ "t_last_b": 40235949545,
+ "walkers": 131072,
+ "steps_per_walker": 1000000,
+ "dt": 0.05,
+ "gamma": 2.5,
+ "kT": 1.0,
+ "note": "2D Euler-Maruyama chain (loop/exact_wq.py md); k per time unit, last-visited-state convention"
+}

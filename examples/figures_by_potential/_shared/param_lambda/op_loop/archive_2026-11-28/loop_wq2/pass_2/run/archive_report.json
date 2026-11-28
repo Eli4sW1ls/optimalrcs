@@ -1,0 +1,29 @@
+{
+ "run": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/pass_2/run",
+ "time": "2026-11-28 13:15:00",
+ "finished": "1000 cycles",
+ "archive_seconds": 1.8219068050384521,
+ "archive_bytes": 6503303,
+ "check": {
+  "ok": true,
+  "n_dirs": 557,
+  "n_data_paths": 552,
+  "missing_dirs": [],
+  "n_missing_dirs": 0,
+  "data_paths_without_dir": 0,
+  "sample": 50,
+  "sample_mismatch": []
+ },
+ "prune": {
+  "kept": [
+   "548",
+   "553",
+   "554",
+   "555",
+   "556"
+  ],
+  "removed": 552,
+  "missing_active": []
+ },
+ "load_pruned": true
+}

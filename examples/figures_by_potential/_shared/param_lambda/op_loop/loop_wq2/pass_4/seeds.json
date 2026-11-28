@@ -1,0 +1,168 @@
+{
+ "report": {
+  "0": {
+   "pass_index": 7,
+   "pnr": 0,
+   "frames": [
+    0,
+    7
+   ],
+   "tainted": false
+  },
+  "1": {
+   "pass_index": 7,
+   "pnr": 2,
+   "frames": [
+    0,
+    58
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    51,
+    57
+   ]
+  },
+  "2": {
+   "pass_index": 7,
+   "pnr": 6,
+   "frames": [
+    0,
+    49
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    39,
+    48
+   ]
+  },
+  "3": {
+   "pass_index": 7,
+   "pnr": 5,
+   "frames": [
+    8,
+    28
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    2,
+    9
+   ]
+  },
+  "4": {
+   "pass_index": 7,
+   "pnr": 3,
+   "frames": [
+    0,
+    21
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    6,
+    11
+   ]
+  },
+  "5": {
+   "pass_index": 7,
+   "pnr": 13,
+   "frames": [
+    0,
+    33
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    19,
+    22
+   ]
+  },
+  "6": {
+   "pass_index": 7,
+   "pnr": 14,
+   "frames": [
+    0,
+    27
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    10,
+    14
+   ]
+  },
+  "7": {
+   "pass_index": 7,
+   "pnr": 1,
+   "frames": [
+    0,
+    53
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    22,
+    28
+   ]
+  },
+  "8": {
+   "pass_index": 7,
+   "pnr": 8,
+   "frames": [
+    0,
+    50
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    32,
+    37
+   ]
+  },
+  "9": {
+   "pass_index": 7,
+   "pnr": 7,
+   "frames": [
+    0,
+    52
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    2,
+    3
+   ]
+  },
+  "10": {
+   "pass_index": 7,
+   "pnr": 25,
+   "frames": [
+    0,
+    63
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    52,
+    52
+   ]
+  },
+  "11": {
+   "pass_index": 7,
+   "pnr": 9,
+   "frames": [
+    0,
+    20
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    1,
+    18
+   ]
+  }
+ },
+ "written": "2026-11-28 21:11:42"
+}

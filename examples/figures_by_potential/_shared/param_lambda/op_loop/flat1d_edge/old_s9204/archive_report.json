@@ -1,0 +1,36 @@
+{
+ "run": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/flat1d_edge/old_s9204",
+ "time": "2026-11-28 13:07:59",
+ "finished": "30000 cycles",
+ "archive_seconds": 84.62621426582336,
+ "archive_bytes": 241098071,
+ "check": {
+  "ok": true,
+  "n_dirs": 17498,
+  "n_data_paths": 17486,
+  "missing_dirs": [],
+  "n_missing_dirs": 0,
+  "data_paths_without_dir": 0,
+  "sample": 50,
+  "sample_mismatch": []
+ },
+ "prune": {
+  "kept": [
+   "17455",
+   "17473",
+   "17474",
+   "17477",
+   "17478",
+   "17484",
+   "17490",
+   "17491",
+   "17494",
+   "17495",
+   "17496",
+   "17497"
+  ],
+  "removed": 17486,
+  "missing_active": []
+ },
+ "load_pruned": true
+}

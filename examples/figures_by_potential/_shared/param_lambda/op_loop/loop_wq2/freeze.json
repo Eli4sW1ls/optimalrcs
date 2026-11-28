@@ -1,0 +1,42 @@
+{
+ "pass_index": 10,
+ "model": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/models/lambda_10.npz",
+ "interfaces": [
+  0.0,
+  0.23870986255995558,
+  0.4232936190470164,
+  0.6039177611278458,
+  0.7718771852292419,
+  0.9337882930905601,
+  0.9814774642931655,
+  0.994305109388031,
+  0.9990247303868787,
+  1.0
+ ],
+ "ok": true,
+ "fails": [],
+ "source": "verification 1",
+ "verification": [
+  {
+   "round": 1,
+   "interfaces": [
+    0.0,
+    0.23870986255995558,
+    0.4232936190470164,
+    0.6039177611278458,
+    0.7718771852292419,
+    0.9337882930905601,
+    0.9814774642931655,
+    0.994305109388031,
+    0.9990247303868787,
+    1.0
+   ],
+   "removed": [],
+   "refilled": [],
+   "ok": true,
+   "fails": [],
+   "md_steps": 48202
+  }
+ ],
+ "written": "2026-11-28 21:36:53"
+}

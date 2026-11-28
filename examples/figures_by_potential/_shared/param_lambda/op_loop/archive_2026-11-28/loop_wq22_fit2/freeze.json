@@ -1,0 +1,86 @@
+{
+ "pass_index": 7,
+ "model": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22_fit2/models/lambda_7.npz",
+ "interfaces": [
+  0.0,
+  0.3780435861706587,
+  0.6930991622244961,
+  0.9849354794261171,
+  1.0
+ ],
+ "ok": false,
+ "fails": [
+  [
+   "skip_up",
+   3,
+   0.038330799434743844
+  ]
+ ],
+ "source": "verification 2",
+ "verification": [
+  {
+   "round": 1,
+   "interfaces": [
+    0.0,
+    0.3780435861706587,
+    0.6930991622244961,
+    0.8994313494926222,
+    0.9716602778071364,
+    1.0
+   ],
+   "removed": [],
+   "refilled": [],
+   "ok": false,
+   "fails": [
+    [
+     "gap",
+     2,
+     0.9046102376790793
+    ]
+   ],
+   "md_steps": 57811
+  },
+  {
+   "round": 2,
+   "interfaces": [
+    0.0,
+    0.3780435861706587,
+    0.6930991622244961,
+    0.9849354794261171,
+    1.0
+   ],
+   "removed": [
+    [
+     0.8994313494926222,
+     "gap 0.90"
+    ],
+    [
+     0.9716602778071364,
+     "gap 1.22"
+    ]
+   ],
+   "refilled": [
+    {
+     "lam": 0.9849354794261171,
+     "q": 0.9010569908275441,
+     "between": [
+      0.6930991622244961,
+      1.0
+     ],
+     "ratio_before": 72.05192055036262,
+     "ratio_after": 8.902950326596027
+    }
+   ],
+   "ok": false,
+   "fails": [
+    [
+     "skip_up",
+     3,
+     0.038330799434743844
+    ]
+   ],
+   "md_steps": 40263
+  }
+ ],
+ "written": "2026-11-28 11:18:05"
+}
