@@ -1,0 +1,19 @@
+; unbiased NVT: frozen wall, free ligand. Basis for the bound/unbound basin runs and the TIS engine.
+integrator          = md
+dt                  = 0.002
+nsteps              = 5000000     ; 10 ns
+tcoupl              = v-rescale
+tc-grps             = Mobile Wall   ; Wall frozen: 0 DOF, not coupled (tau-t -1)
+tau-t               = 1.0 -1
+ref-t               = 300 300
+continuation        = no
+gen-vel             = yes
+gen-temp            = 300
+gen-seed            = -1
+freezegrps          = Wall
+freezedim           = Y Y Y
+comm-mode           = Linear
+comm-grps           = Mobile
+nstenergy           = 500
+nstxout-compressed  = 100         ; 0.2 ps
+compressed-x-grps   = Mobile

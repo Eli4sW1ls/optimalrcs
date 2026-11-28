@@ -1,0 +1,18 @@
+; 200 ps NVT: water fills the pocket gaps; wall frozen, ligand restrained in the bound pose
+define              = -DPOSRES_LIG
+integrator          = md
+dt                  = 0.002
+nsteps              = 100000
+tcoupl              = v-rescale
+tc-grps             = Mobile Wall   ; Wall frozen: 0 DOF, not coupled (tau-t -1)
+tau-t               = 0.5 -1
+ref-t               = 300 300
+gen-vel             = yes
+gen-temp            = 300
+gen-seed            = -1
+freezegrps          = Wall
+freezedim           = Y Y Y
+comm-mode           = Linear
+comm-grps           = Mobile
+nstenergy           = 500
+nstxout-compressed  = 5000

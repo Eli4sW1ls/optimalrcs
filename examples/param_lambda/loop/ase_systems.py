@@ -105,6 +105,25 @@ SYSTEMS = {
                                    source='loop/md_well_lgv.py: 4096 walkers x 1M steps of the ASE Langevin chain, '
                                           'k = n(A->B) / time last in A (figures_by_potential/1d_cos_well/langevin_md_ase/rate.json)'),
                      exact=dict(kind='lgv_grid1d', file='examples/figures_by_potential/1d_cos_well/exact/q_exact_ASE.npz')),
+    # Wolfe-Quapp (Breebaart et al. 2025, AIMMD-TIS; loop/wq.py): their settings (kT 1, Delta G 10 kT, dt 0.05,
+    # gamma 2.5, m 1) as overdamped Euler-Maruyama (ASE OverdampedLangevin), circular states of radius 0.25 at
+    # (-1.15, 1.5) and (1.15, -1.5) through the state CV s (A: s <= 0, B: s >= 1; loop/wq.py). Two reactive channels.
+    # wq2_br: the WQ plane only; wq22_br: plus the 20 harmonic dimensions (8 atoms, flat coordinates x0..x21).
+    # CVs (s, x0, x1[, x2, ..., x21]); the fits use the positions only ([screen] cvs). Exact committor of the
+    # discrete chain and its rate: loop/exact_wq.py (the harmonic dimensions do not couple, so both systems share them).
+    'wq2_br': dict(dim=2, kT=1.0, gamma=2.5, dt=0.05, lambda_a=0.0, lambda_b=1.0, cv_names=['s', 'x0', 'x1'], state_cv=0,
+                   calculator=dict(**{'class': 'WolfeQuapp'}, dim=2), state_source='wq',
+                   start=[-1.15, 1.5, 0.0], seed_interfaces=[0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+                   maxlength=200000,
+                   exact=dict(kind='wq_grid', file='examples/figures_by_potential/2d_wolfe_quapp/exact/q_exact_h0.01.npz'),
+                   rate_ref=dict(file='examples/figures_by_potential/2d_wolfe_quapp/exact/rate_md.json')),
+    'wq22_br': dict(dim=22, kT=1.0, gamma=2.5, dt=0.05, lambda_a=0.0, lambda_b=1.0,
+                    cv_names=['s'] + [f'x{j}' for j in range(22)], state_cv=0,
+                    calculator=dict(**{'class': 'WolfeQuapp'}, dim=22), state_source='wq',
+                    start=[-1.15, 1.5] + [0.0] * 20, seed_interfaces=[0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+                    maxlength=200000,
+                    exact=dict(kind='wq_grid', file='examples/figures_by_potential/2d_wolfe_quapp/exact/q_exact_h0.01.npz'),
+                    rate_ref=dict(file='examples/figures_by_potential/2d_wolfe_quapp/exact/rate_md.json')),
 }
 
 
@@ -112,6 +131,19 @@ def get(name, overrides=None):
     s = dict(SYSTEMS[name], name=name)
     s.update(overrides or {})
     return s
+
+
+def n_atoms(s):
+    """Atoms carrying the flat coordinates x0..x(dim-1): three per atom."""
+    return max(1, -(-int(s['dim']) // 3))
+
+
+def atom_positions(s, pos=None):
+    """(n_atoms, 3) positions of the flat coordinate vector (the system's start by default), zero-padded."""
+    p = np.zeros(3 * n_atoms(s))
+    v = list(s['start'] if pos is None else pos)[:s['dim']]
+    p[:len(v)] = v
+    return p.reshape(-1, 3)
 
 
 def engine_table(s, subcycles=1, dt_factor=1):
@@ -126,7 +158,7 @@ def engine_table(s, subcycles=1, dt_factor=1):
         'timestep': s['dt'] * TIME_FS / f, 'subcycles': int(subcycles) * f, 'integrator': s.get('integrator', 'overdamped_lgv'),
         'langevin_fixcm': False, 'langevin_friction': s['gamma'] / TIME_FS,
         'calculator_settings': calc,
-        'particles': {'mass': [1.0], 'name': ['H'], 'pos': [list(s['start'][:s['dim']])]},
+        'particles': {'mass': [1.0] * n_atoms(s), 'name': ['H'] * n_atoms(s), 'pos': atom_positions(s).tolist()},
         'box': {'periodic': [False] * s['dim']},
     }
 
@@ -134,19 +166,23 @@ def engine_table(s, subcycles=1, dt_factor=1):
 def cv_tables(s):
     """CV sources: the particle's positions, in the toytis order (y, x, ...), then its velocities along
     `velocity_cvs` (underdamped systems)."""
+    if s.get('state_source') == 'wq':          # the Wolfe-Quapp state CV first (loop/wq.py), then the flat positions
+        return ([{'class': 'WQState', 'module': os.path.join(env.HERE, 'wq.py')}]
+                + [{'class': 'Position', 'index': [j // 3, j % 3], 'periodic': False} for j in range(s['dim'])])
     return ([{'class': 'Position', 'index': [0, j], 'periodic': False} for j in range(s['dim'])]
             + [{'class': 'Velocity', 'index': 0, 'dim': d} for d in s.get('velocity_cvs', [])])
 
 
 def write_initial(s, path, pos=None):
-    """initial.traj: one particle of mass 1 at `pos` (default the system's start, inside A), the unused
-    Cartesian components fixed."""
+    """initial.traj: the particle(s) of mass 1 at `pos` (flat coordinates; default the system's start, inside A),
+    the unused Cartesian components fixed."""
     from ase import Atoms
     from ase.constraints import FixCartesian
     from ase.io import write
-    p = list(s['start'] if pos is None else pos) + [0.0] * 3
-    atoms = Atoms('H', positions=[p[:3]], masses=[1.0])
-    atoms.set_constraint(FixCartesian(0, [False] * s['dim'] + [True] * (3 - s['dim'])))
+    n = n_atoms(s)
+    atoms = Atoms('H' * n, positions=atom_positions(s, pos), masses=[1.0] * n)
+    fixed = [[3 * a + c >= s['dim'] for c in range(3)] for a in range(n)]
+    atoms.set_constraint([FixCartesian(a, m) for a, m in enumerate(fixed) if any(m)])
     write(path, atoms)
     return path
 
@@ -194,6 +230,18 @@ def exact_committor(s):
                                                           x[idx], v[idx])
             out = np.clip(out, 0, 1)
             out[x >= s['lambda_b']] = 1
+            return out
+        return q
+    if ex['kind'] == 'wq_grid':                       # loop/exact_wq.py: q = w(x + mu F(x)) of the 2D EM chain
+        from loop import exact_wq
+        sol = dict(np.load(os.path.join(env.REPO, ex['file'])))
+
+        def q(cv):
+            cv = np.atleast_2d(cv)
+            out = np.empty(len(cv))
+            for i in range(0, len(cv), 2_000_000):
+                c = cv[i:i + 2_000_000]
+                out[i:i + 2_000_000] = exact_wq.eval_q(sol, c[:, 1], c[:, 2])
             return out
         return q
     if ex['kind'] == 'tpt_grid3':                     # loop/exact_zw.py: q[iy, ix, iw] on the grid (y, x, w)

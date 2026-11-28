@@ -72,7 +72,7 @@ def base_config(system, run, interfaces, order_table, steps, mode, shooting='sh'
             sim['staple_swap_frac'] = float(run.get('staple_swap_frac', 0.5))
     elif mode == 'pp':
         sim['mode'] = 'pp'
-    workers = int(run.get('workers', 1))
+    workers = max(1, min(int(run.get('workers', 1)), n - 1))   # infretis: at most n_ensembles - 1 = n - 1
     return {
         'runner': {'workers': workers, 'files': [], 'wmdrun': ['not used'] * max(8, workers)},
         'simulation': sim,

@@ -1,0 +1,17 @@
+; path-sampling engine settings (prepend _common.inc; append pull_ceiling.inc or pull_axial.inc).
+; md-vv: full-step velocities in the frames infretis reverses/shoots from. nsteps/output are set by infretis.
+integrator          = md-vv
+dt                  = 0.002
+nsteps              = 0
+tcoupl              = v-rescale
+tc-grps             = Mobile Wall
+tau-t               = 1.0 -1
+ref-t               = 300 300
+continuation        = yes
+gen-vel             = no
+freezegrps          = Wall
+freezedim           = Y Y Y
+comm-mode           = Linear
+comm-grps           = Mobile
+nstcalcenergy       = 10
+nstenergy           = 10

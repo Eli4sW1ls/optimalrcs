@@ -603,7 +603,8 @@ def level_model(model, run_dir, cfg, log=None):
     if cfg.get('levels', 'model') != 'measured' or not run_dir:
         return model
     try:
-        meas = measured_levels(run_dir, model, burn_in=float(cfg.get('levels_burn_in', 0.1)))
+        meas = measured_levels(run_dir, model, burn_in=float(cfg.get('levels_burn_in', 0.1)),
+                               include_a=bool(cfg.get('levels_include_a', True)))   # anchors lambda_A: first pair
         if len(meas['interfaces']) < 2:
             raise ValueError(f'{len(meas["interfaces"])} usable interfaces')
         lm = LevelMap(model, meas)

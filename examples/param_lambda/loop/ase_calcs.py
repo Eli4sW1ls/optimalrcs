@@ -10,6 +10,7 @@ Units: reduced units of the toy systems map one to one onto ASE units with sigma
 (ase_systems.py converts the engine settings: time unit 10.18 fs, kT = kB T).
 """
 import importlib
+import importlib.util
 import os
 import sys
 
@@ -81,3 +82,33 @@ class ToytisPotential(Calculator):
                 forces[i, j] = -4.0 * self.dV * (r * r - 1.0) * r / self.w0
         self.results['energy'] = energy
         self.results['forces'] = forces
+
+
+def _load_wq():
+    """loop/wq.py by path (this file is loaded by infretis outside the package)."""
+    spec = importlib.util.spec_from_file_location('_wq_defs', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wq.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class WolfeQuapp(Calculator):
+    """Wolfe-Quapp plane plus harmonic dimensions (loop/wq.py) on the flat coordinate vector
+    x = atoms.positions.ravel()[:dim] (dim 2: one atom; dim 22: 8 atoms, the last atom's y, z fixed by a constraint).
+    The forces on the components beyond dim are zero."""
+    implemented_properties = ['energy', 'forces']
+
+    def __init__(self, dim=2, **kwargs):
+        super().__init__(**kwargs)
+        self.dim = int(dim)
+        self.wq = _load_wq()
+
+    def calculate(self, atoms=None, properties=('energy',), system_changes=all_changes):
+        super().calculate(atoms, properties, system_changes)
+        pos = atoms.get_positions()
+        flat = pos.ravel()
+        u, f = self.wq.potential_force(flat[:self.dim])
+        forces = np.zeros(flat.size)
+        forces[:self.dim] = f
+        self.results['energy'] = float(u)
+        self.results['forces'] = forces.reshape(pos.shape)

@@ -90,7 +90,7 @@ def _save_arms(exp, arms):
 
 def _pass_id(kind, seed):
     """Pool pass index of an arm's data: 100 + 10 seed + {P 0, Ph 1, L 2, Lh 3}."""
-    return 100 + 10 * int(seed) + {'P': 0, 'Ph': 1, 'L': 2, 'Lh': 3}[kind]
+    return 100 + 10 * int(seed) + {'P': 0, 'Ph': 1, 'L': 2, 'Lh': 3, 'Pst': 4, 'Pnm': 5, 'Pstnm': 6, 'Pab': 7, 'Pstab': 8, 'Ltr': 9}[kind]
 
 
 def _lz(q):
@@ -139,9 +139,10 @@ def run_p(a):
     common.say(f'P run seed {a.seed}: {be.cost(rd)} ({time.time() - t0:.0f} s)', log=_log(exp))
 
 
-def _store_run(pool, k, rd, data_file, meta_extra, system, cap):
-    pieces = be.load_pieces(rd, burn_in_fraction=0.0, paths_per_ensemble=cap, weighting='rejections', data_file=data_file)
-    raw = be.raw_paths(rd, data_file=data_file)
+def _store_run(pool, k, rd, data_file, meta_extra, system, cap, weighting='rejections', reversed_pieces=None):
+    pieces = be.load_pieces(rd, burn_in_fraction=0.0, paths_per_ensemble=cap, weighting=weighting, data_file=data_file,
+                            reversed_pieces=reversed_pieces)
+    raw = be.raw_paths(rd, data_file=data_file, weighting=weighting)
     pieces['q_exact'] = ase_systems.exact_committor(system)(pieces['cv'][:, 1:]).astype(np.float32)
     meta = dict(kind='pass', mode='staple', lambda_a=system['lambda_a'], lambda_b=system['lambda_b'],
                 cv_names=system['cv_names'], state_cv=system['state_cv'], n_rows=len(raw['rows']), workdir=rd, **meta_extra)
@@ -171,6 +172,90 @@ def ingest(a):
         arms[f'{kind}_s{a.seed}'] = dict(pass_index=k, md_steps=int(md), frames=m['n_frames'], pieces=m['n_pieces'])
         common.say(f'ingest seed {a.seed} {kind}: pass {k}, {m["n_frames"]} frames, {m["n_pieces"]} pieces, '
                    f'{md} MD steps', log=_log(exp))
+    _save_arms(exp, arms)
+
+
+ABLATE = {'Pst': ('staple', None), 'Pnm': ('rejections', False), 'Pstnm': ('staple', False)}
+# derived passes (derive stage): 'ab' keeps the pieces whose last frame lies in A or B; 'trunc' stops every piece at its
+# first exit from the window (lambda_{j-1}, lambda_{j+2}) of the interface j below its start (or at A / B)
+DERIVED = {'Pab': ('P', 'ab'), 'Pstab': ('Pst', 'ab'), 'Ltr': ('L', 'trunc')}
+
+
+def _derive_pass(pool, src_k, dst_k, mode, la, lb, intfs):
+    """Pass dst_k from pass src_k: whole pieces dropped ('ab'), or every piece cut short ('trunc'). The raw paths are
+    left out (the pool's selection reads only the pieces)."""
+    z = dict(np.load(pool.path(src_k)))
+    z = {k: v for k, v in z.items() if not k.startswith('raw_')}
+    n = z['piece_n']
+    st = np.r_[0, np.cumsum(n)[:-1]]
+    lam, y = z['cv'][:, 0].astype(float), z['cv'][:, 1].astype(float)
+    if mode == 'ab':
+        last = y[st + n - 1]
+        keep = (last <= la) | (last >= lb)
+        newn = n.copy()
+    else:
+        iv = np.asarray(intfs, float)
+        newn = n.copy()
+        for i in range(len(n)):
+            sl = slice(st[i], st[i] + n[i])
+            j = int(np.clip(np.searchsorted(iv, lam[st[i]], side='right') - 1, 0, len(iv) - 1))
+            lo, hi = iv[max(j - 1, 0)], iv[min(j + 2, len(iv) - 1)]
+            out = np.flatnonzero((lam[sl][1:] < lo) | (lam[sl][1:] >= hi) | (y[sl][1:] <= la) | (y[sl][1:] >= lb))
+            if out.size:
+                newn[i] = out[0] + 2                           # frames 0 .. out[0] + 1: the exit frame is the last
+        keep = np.ones(len(n), bool)
+    fmask = np.zeros(len(lam), bool)
+    for i in np.flatnonzero(keep):
+        fmask[st[i]:st[i] + newn[i]] = True
+    kn = newn[keep]
+    out = {k: v[fmask] for k, v in z.items() if k in ('cv', 't', 'q_exact', 'q_np')}
+    for k in ('piece_w', 'piece_pnr', 'piece_ens', 'piece_row', 'piece_mirrored', 'piece_core', 'piece_tainted'):
+        out[k] = z[k][keep]
+    out['piece_n'] = kn
+    out['piece'] = np.repeat(np.arange(len(kn), dtype=np.int32), kn)
+    np.savez(pool.path(dst_k), **out)
+    m = dict(pool.meta(src_k), pass_index=int(dst_k), n_pieces=int(len(kn)), n_frames=int(len(out['cv'])),
+             derived_from=int(src_k), derived_mode=mode)
+    json.dump(m, open(pool.meta_path(dst_k), 'w'), indent=1)
+    endy = out['cv'][np.cumsum(kn) - 1, 1]
+    return dict(pass_index=int(dst_k), frames=int(len(out['cv'])), pieces=int(len(kn)), kept_of=int(len(n)),
+                end_in_A=float(np.mean(endy <= la)), end_in_B=float(np.mean(endy >= lb)),
+                md_steps=int(m.get('md_steps', 0)))
+
+
+def derive(a):
+    exp = _exp(a.exp)
+    cfg, model_path, intfs = _src()
+    system = cfg['system_spec']
+    pool = pool_mod.Pool(exp)
+    arms = _arms(exp)
+    for kind, (srck, mode) in DERIVED.items():
+        r = _derive_pass(pool, _pass_id(srck, a.seed), _pass_id(kind, a.seed), mode, system['lambda_a'], system['lambda_b'], intfs)
+        arms[f'{kind}_s{a.seed}'] = dict(r, mode=mode, source=srck)
+        common.say(f'derive seed {a.seed} {kind} <- {srck} ({mode}): {r["pieces"]} of {r["kept_of"]} pieces, {r["frames"]} frames; '
+                   f'pieces ending in A {r["end_in_A"]:.2f}, in B {r["end_in_B"]:.3f}', log=_log(exp))
+    _save_arms(exp, arms)
+
+
+def ablate(a):
+    """Ablation of the P data (same run, same rows): weighting 'rejections' = path_f (the P arm), 'staple' = path_f /
+    path_w; mirrored pieces (reversed_pieces None = the staple default, True) or none (False)."""
+    exp = _exp(a.exp)
+    cfg, model_path, intfs = _src()
+    system, cap = cfg['system_spec'], cfg['pool'].get('cap_paths_per_ensemble')
+    pool = pool_mod.Pool(exp)
+    rd = os.path.join(exp, f'p_s{a.seed}', 'run')
+    cost = be.cost(rd)
+    arms = _arms(exp)
+    for kind, (wt, rev) in ABLATE.items():
+        k = _pass_id(kind, a.seed)
+        m = _store_run(pool, k, rd, os.path.join(rd, 'infretis_data.txt'),
+                       dict(interfaces=intfs, lambda_model=model_path, md_steps=int(cost['md_steps']), cycles=cost['cycles']),
+                       system, cap, weighting=wt, reversed_pieces=rev)
+        arms[f'{kind}_s{a.seed}'] = dict(pass_index=k, md_steps=int(cost['md_steps']), frames=m['n_frames'],
+                                         pieces=m['n_pieces'], weighting=wt, mirrored=(rev is not False))
+        common.say(f'ablate seed {a.seed} {kind}: weighting {wt}, mirrored {rev is not False}: {m["n_frames"]} frames, '
+                   f'{m["n_pieces"]} pieces', log=_log(exp))
     _save_arms(exp, arms)
 
 
@@ -368,6 +453,8 @@ def arm_view(a, pool, arm, mode, cfg):
         parts.append(select(pool, [_pass_id('P', a.seed)], bi, cap, None, a.seed))
     elif arm == 'L':
         parts.append(select(pool, [_pass_id('L', a.seed)], bi, None, None, a.seed))
+    elif arm in ABLATE or arm in DERIVED:
+        parts.append(select(pool, [_pass_id(arm, a.seed)], bi, None if arm == 'Ltr' else cap, None, a.seed))
     elif arm == 'M':
         parts.append(select(pool, [_pass_id('Ph', a.seed)], bi, cap, None, a.seed))
         parts.append(select(pool, [_pass_id('Lh', a.seed)], bi, None, None, a.seed))
@@ -465,7 +552,9 @@ def report(a):
     groups = {}
     for r in rs:
         groups.setdefault((r['arm'], r['mode']), []).append(r)
-    order = [('base', 'inf'), ('P', 'inf'), ('L', 'inf'), ('M', 'inf'), ('P', 'alone'), ('L', 'alone'), ('M', 'alone')]
+    order = [('base', 'inf'), ('P', 'inf'), ('L', 'inf'), ('M', 'inf'), ('P', 'alone'), ('L', 'alone'), ('M', 'alone'),
+             ('Pst', 'alone'), ('Pnm', 'alone'), ('Pstnm', 'alone'),
+             ('Pab', 'alone'), ('Pstab', 'alone'), ('Ltr', 'alone')]
     bands = [f'{b[0]:.0e}-{b[1]:.2g}' for b in zip(BANDS[:-1], BANDS[1:])]
 
     def ms(vals):
@@ -505,6 +594,8 @@ def main():
     s = sub.add_parser('setup'); s.add_argument('--seeds', type=int, nargs='+', default=[1, 2, 3]); s.add_argument('--cycles', type=int, default=3400)
     for name in ('run-p', 'ingest'):
         s = sub.add_parser(name); s.add_argument('seed', type=int)
+    s = sub.add_parser('ablate'); s.add_argument('seed', type=int)
+    s = sub.add_parser('derive'); s.add_argument('seed', type=int)
     s = sub.add_parser('launch'); s.add_argument('seed', type=int)
     s.add_argument('--ls', type=int, default=200, help='steps of a short trajectory')
     s.add_argument('--abs-frac', type=float, default=0.25, help='share of the budget run to absorption')
@@ -513,7 +604,7 @@ def main():
     s.add_argument('--candidates', type=int, default=2_000_000, help='candidate launch frames drawn from the infinit paths')
     s.add_argument('--abs-batch', type=int, default=8, help='runs to absorption per batch (the budget overshoots by <= one batch)')
     s.add_argument('--short-batch', type=int, default=4000)
-    s = sub.add_parser('fit'); s.add_argument('seed', type=int); s.add_argument('arm', choices=['base', 'P', 'L', 'M'])
+    s = sub.add_parser('fit'); s.add_argument('seed', type=int); s.add_argument('arm', choices=['base', 'P', 'L', 'M', 'Pst', 'Pnm', 'Pstnm', 'Pab', 'Pstab', 'Ltr'])
     s.add_argument('mode', choices=['inf', 'alone'])
     s.add_argument('--iters', type=int, help='teacher iterations (default: the fit config)')
     s.add_argument('--inf-frames', type=int, default=2_500_000, help='frames of the infinit subsample (+inf fits)')
@@ -521,7 +612,7 @@ def main():
     a = ap.parse_args()
     if a.cmd == 'fit' and a.arm == 'base':
         a.mode = 'inf'
-    {'setup': setup, 'run-p': run_p, 'ingest': ingest, 'launch': launch, 'fit': fit, 'report': report}[a.cmd](a)
+    {'setup': setup, 'run-p': run_p, 'ingest': ingest, 'ablate': ablate, 'derive': derive, 'launch': launch, 'fit': fit, 'report': report}[a.cmd](a)
 
 
 if __name__ == '__main__':

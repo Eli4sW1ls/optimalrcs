@@ -1,0 +1,5 @@
+integrator          = steep
+emtol               = 500
+nsteps              = 5000
+freezegrps          = Wall
+freezedim           = Y Y Y
