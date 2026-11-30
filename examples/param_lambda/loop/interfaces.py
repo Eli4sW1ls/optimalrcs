@@ -1607,7 +1607,9 @@ def even_regions(model, paths, placed, cfg, mode, log=None, max_moves=12, n_cand
                        key=lambda e: med[e])
         done = False
         for e in long_[:1]:
-            tried.add(('split', lv[e - 1]))
+            # a window whose attempt failed is not tried again (`tried`); one that was split stays eligible, since its
+            # middle interface can still have a long window afterwards (loop_z_dp_w pass 4: windows of 4730 and 2451
+            # frames stayed unsplit because the memo was written before the attempt, whatever its outcome)
             k = e - 1                                              # middle interface of ensemble e
             # every candidate of both pairs of the ensemble, ranked by the longest shooting region of the windows the
             # split creates or changes (own paths, turn-aware: window_frames); the best one that passes the gate is
@@ -1665,6 +1667,8 @@ def even_regions(model, paths, placed, cfg, mode, log=None, max_moves=12, n_cand
                                   spread=(U0, cands[0][0]) if rule == 'uniform' else None,
                                   refused=refused[:3], n_refused=len(refused)))
                 done = None
+            if not done:
+                tried.add(('split', lv[e - 1]))
         if not done and cfg.get('even_merge', True):
             for e in short[:1]:
                 tried.add(('merge', lv[e - 1]))

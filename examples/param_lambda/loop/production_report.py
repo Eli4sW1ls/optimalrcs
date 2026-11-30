@@ -17,8 +17,11 @@ worker*.log, and load/ or archive.h5 (inftools' error analysis reads the order f
   production_flow.png         flow of the replicas through the ensembles (`inft calc_flow` on sim.log); round trips
                               between [0] and the top ensemble are counted. sim.log is rewritten by a resume, so a
                               resumed run shows only its last stretch.
-References (Z system, 2026-11-26; see memory z-potential-gravity): P_B 1.685e-6, flux 0.013875625 / frame (brute force),
-rate = the grid TPT rate x 1.035 (first-order Euler-Maruyama correction); change with --p-ref --flux-ref --em-factor."""
+References from the loop's system (loop/ase_systems.py, via loop.rates): reference_flux (`flux_ref`: P_B and the flux per
+frame of the chain, e.g. z_br brute force 2026-11-26, wq2_br/wq22_br 2d_wolfe_quapp/exact/flux_md.json) and
+reference_em_factor (`rate_em_factor`: z_br 1.035, the grid TPT rate against the Euler-Maruyama chain; 1 otherwise);
+systems with a `rate_ref` naming another system take its values. No flux_ref: no dashed lines. Override with
+--p-ref --flux-ref --em-factor."""
 import argparse
 import json
 import os
@@ -93,8 +96,10 @@ def fig_convergence(runs, a, out):
         if np.isfinite(r['rel_r']):
             band = r['rel_r'] * np.sqrt(r['x_r'][-1] / r['x_r'])[okr]
             ax[0, 2].fill_between(r['x_r'][okr], y / (1 + band), y * (1 + band), color=r['col'], alpha=0.15, lw=0)
-    ax[0, 0].axhline(a.p_ref, color=INK2, ls='--', lw=0.9, label='reference P_B')
-    ax[0, 1].axhline(a.flux_ref, color=INK2, ls='--', lw=0.9, label='reference flux')
+    if a.p_ref:
+        ax[0, 0].axhline(a.p_ref, color=INK2, ls='--', lw=0.9, label='reference P_B')
+    if a.flux_ref:
+        ax[0, 1].axhline(a.flux_ref, color=INK2, ls='--', lw=0.9, label='reference flux')
     if ref_rate:
         ax[0, 2].axhline(1, color=INK2, ls='--', lw=0.9)
     ax[0, 0].set(yscale='log', xlabel=runs[0]['x_label'], ylabel='P_cross(lambda_B)', title='running P_cross, +-1 block error')
@@ -249,11 +254,18 @@ def main():
     ap.add_argument('--redo-errors', action='store_true')
     ap.add_argument('--no-flow', action='store_true')
     ap.add_argument('--out')
-    ap.add_argument('--p-ref', type=float, default=1.685164626819038e-06)
-    ap.add_argument('--flux-ref', type=float, default=0.013875625)
-    ap.add_argument('--em-factor', type=float, default=1.035)
+    ap.add_argument('--p-ref', type=float, help='reference P(lambda_B | lambda_A) (default: the system\'s flux_ref)')
+    ap.add_argument('--flux-ref', type=float, help='reference flux per frame (default: the system\'s flux_ref)')
+    ap.add_argument('--em-factor', type=float, help='reference rate = exact x this (default: the system\'s rate_em_factor, else 1)')
     a = ap.parse_args()
     cfg = controller.load_loop_config(a.config)
+    from loop import rates
+    fr = rates.reference_flux(cfg['system_spec']) or {}
+    a.p_ref = a.p_ref if a.p_ref is not None else fr.get('p_b')
+    a.flux_ref = a.flux_ref if a.flux_ref is not None else fr.get('flux')
+    a.em_factor = a.em_factor if a.em_factor is not None else rates.reference_em_factor(cfg['system_spec'])
+    print(f"references ({cfg['system']}): P_B {a.p_ref}, flux {a.flux_ref} per frame, rate = exact x {a.em_factor:g}"
+          + (f"; {fr['source']}" if fr.get('source') else '; no flux_ref for this system'))
     out = a.out or os.path.join(cfg['loop_dir'], 'figures'); os.makedirs(out, exist_ok=True)
     prod = os.path.join(cfg['loop_dir'], a.prod)
     runs = [load_run(prod, f"{cfg['name']}/{a.prod} (learned lambda)", BLUE, a.x, a.burn_in, a.redo_errors)]

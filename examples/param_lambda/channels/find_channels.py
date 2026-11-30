@@ -26,13 +26,14 @@ form one connected sheet in CV space, with two channels two sheets that no short
     also with q_exact when present) are reported, as an indication only.
  5. Path labels. Each path takes the channel carrying most of its band energy; paths without band steps stay
     unlabelled.
- 6. Channel map. The frames of labelled paths vote on a uniform sample S of all frames between the states (k_map
-    nearest, within d_cover steps): one channel with >= purity_common of the vote -> its label, mixed -> 0 (common).
-    These frames are sources; every other frame of S takes the label of its geodesically nearest source on a kNN graph
-    of S (edges <= r_graph steps), so channel labels run along each channel into its entrance, which pieces that
-    cross the band rarely visit (staple pieces start at M). Frames the graph does not reach: -1 (unknown).
-    ChannelMap (a kNN vote over S) labels any new point: the classifier a channel-aware order parameter needs, since
-    the clustering itself labels only the steps it saw.
+ 6. Channel map (default `--map balanced`). Inside frames take the channel of the band step of their own piece
+    nearest in time; a sample of them votes on new points (k nearest, weighted). Each reference frame is weighted by
+    1 / (frames of its channel in its q bin), so all channels have the same prior at every q and the map does not
+    inherit the sampled channel mix (which in a path sampler is not the physical one): c(x) = c where channel c has
+    >= 0.8 of the weighted vote, 0 (common) where the channels share the region, -1 beyond d_cover steps. ChannelMap
+    labels any new point: the classifier the channel-resolved MSM (channel_msm.py) and a channel-aware order parameter
+    need. `--map geodesic` is the older map (piece-majority labels, purity vote, labels spread geodesically from the
+    confident frames); on the wq2 pool it is patchier and its path labels give a channel share 0.03-0.08 too low.
  7. Unexplored branches. Frames of unlabelled paths farther than d_cover from every labelled frame, clustered
     (DBSCAN): regions the sampler visits but no path crosses the band from. A channel the data enter but never cross
     shows up here (loop_stag's lower channel), but so can a basin-side region no reactive path passes: read them with
@@ -69,8 +70,9 @@ def from_npz(path, cv_cols=(0, 1), q_key='q_fit', cv_names=None):
     return d
 
 
-def from_loop(name, max_frames=6_000_000):
-    """The labelled pool of a loop directory (all passes; the teacher's q_np of the last fit)."""
+def from_loop(name, max_frames=6_000_000, cv_cols=None):
+    """The labelled pool of a loop directory (all passes; the teacher's q_np of the last fit). cv_cols index the
+    pool's CVs (cv_names; for the 2D loops 0 = the state CV s, 1, 2 = x0, x1); default all."""
     sys.path.insert(0, PARAM_LAMBDA)
     from loop import env  # noqa: F401  (paths of the samplers)
     from loop import pool as pool_mod
@@ -78,8 +80,9 @@ def from_loop(name, max_frames=6_000_000):
     v = pool_mod.Pool(os.path.join(common.OUT_ROOT, 'op_loop', name)).select(need_labels=True, max_frames=max_frames)
     ok = np.isfinite(v.q_np) | v.A | v.B
     q = np.where(v.A, 0.0, np.where(v.B, 1.0, v.q_np.astype(np.float64)))
-    d = dict(cv=v.cv.astype(np.float64), piece=v.piece, group=v.path, w=v.w.astype(np.float64), A=v.A, B=v.B, q=q,
-             cv_names=list(v.cv_names))
+    cols = list(range(v.cv.shape[1])) if cv_cols is None else list(cv_cols)
+    d = dict(cv=v.cv[:, cols].astype(np.float64), piece=v.piece, group=v.path, w=v.w.astype(np.float64), A=v.A,
+             B=v.B, q=q, cv_names=[str(v.cv_names[c]) for c in cols])
     if v.has_exact:
         d['q_exact'] = v.q_exact.astype(np.float64)
     if not ok.all():
@@ -152,7 +155,8 @@ def dirichlet_energy(q, w, piece):
 
 
 def find_channels(d, band=(0.3, 0.7), n_band=40000, method='knn', k=10, r_max=6.0, r_merge=20.0, min_paths=5, n_map=120000, n_ref=60000,
-                  k_map=25, purity_common=0.9, d_cover=8.0, r_graph=15.0, seed=0, rank_opts=None):
+                  k_map=25, purity_common=0.9, d_cover=8.0, r_graph=15.0, seed=0, rank_opts=None, map_method='balanced',
+                  k_soft=50, thr_soft=0.8, n_qbins=10):
     rng = np.random.default_rng(seed)
     cv, q, w, piece, A, B = d['cv'], d['q'], d['w'], d['piece'], d['A'], d['B']
     inside = ~A & ~B
@@ -262,7 +266,10 @@ def find_channels(d, band=(0.3, 0.7), n_band=40000, method='knn', k=10, r_max=6.
     src_idx = np.flatnonzero(is_src)
     gd, _, nearest = dijkstra(g + g.T, directed=False, indices=src_idx, min_only=True, return_predecessors=True)
     labS = np.where(np.isfinite(gd) & (nearest >= 0), src_lab[np.maximum(nearest, 0)], -1)
-    cmap = ChannelMap(xs_all[S], labS, scale, n_ch, k=5, d_unknown=d_cover)
+    if map_method == 'geodesic':
+        cmap = ChannelMap(xs_all[S], labS, scale, n_ch, k=5, d_unknown=d_cover)
+    else:
+        cmap = balanced_map(d, xs_all, tb, band_lab, scale, n_ch, rng, n_ref, k_soft, thr_soft, n_qbins, d_cover)
 
     # 7: unexplored branches: frames of unlabelled pieces far (> d_cover steps) from every frame of a labelled piece
     unl = np.flatnonzero(inside & (lab_of_frame == 0))
@@ -295,6 +302,49 @@ def find_channels(d, band=(0.3, 0.7), n_band=40000, method='knn', k=10, r_max=6.
                    unexplored_branches=branches)
     return summary, dict(tb=tb, mid_cv=0.5 * (cv[tb] + cv[tb + 1]), band_lab=band_lab, cmap=cmap,
                          lab_of_frame=lab_of_frame, branches_far=far, branches_cluster=bl)
+
+
+def nearest_band_label(piece, tb, band_lab):
+    """Per frame: the channel of the band step of its own piece nearest in time (0: none, or an unassigned step).
+    A frame belongs to the transition it is closest to; a piece that crosses the band twice in different channels
+    is split between them instead of taking its majority channel."""
+    order = np.argsort(tb)
+    tbs, bls = tb[order], band_lab[order]
+    idx = np.arange(len(piece))
+    j = np.searchsorted(tbs, idx)
+    lab = np.zeros(len(piece), int)
+    best = np.full(len(piece), np.inf)
+    for jj in (j - 1, j):
+        ok = (jj >= 0) & (jj < len(tbs))
+        jc = np.clip(jj, 0, max(len(tbs) - 1, 0))
+        same = ok & (piece[tbs[jc]] == piece)
+        dist = np.abs(tbs[jc] - idx).astype(float)
+        better = same & (dist < best)
+        lab[better] = bls[jc][better]
+        best[better] = dist[better]
+    return lab
+
+
+def balanced_map(d, xs_all, tb, band_lab, scale, n_ch, rng, n_ref, k, thr, n_qbins, d_unknown):
+    """Channel map from a class-balanced soft vote. Reference frames: inside frames labelled by their nearest band
+    step. Each reference frame is weighted by 1 / (frames of its channel in its q bin), so every channel has the same
+    prior at every q: the vote reads "is this region specific to one channel", not the channel mix the sampler
+    happened to produce (the loop_wq2 pool holds about twice as many x0-first as x1-first pieces, and an unweighted
+    vote gives shared regions to the majority channel). c(x) = c where its weighted share among the k nearest
+    reference frames is >= thr, 0 (common) otherwise, -1 (unknown) beyond d_unknown RMS steps."""
+    inside = ~d['A'] & ~d['B']
+    lab_near = nearest_band_label(d['piece'], tb, band_lab)
+    pool = np.flatnonzero(inside & (lab_near > 0))
+    ref = rng.choice(pool, size=min(n_ref, len(pool)), replace=False)
+    lab = lab_near[ref]
+    qb = np.minimum((np.clip(d['q'][ref], 0, 1) * n_qbins).astype(int), n_qbins - 1)
+    w = np.zeros(len(ref))
+    for b in range(n_qbins):
+        for c in range(1, n_ch + 1):
+            m = (qb == b) & (lab == c)
+            if m.any():
+                w[m] = 1.0 / m.sum()
+    return ChannelMap(xs_all[ref], lab, scale, n_ch, k=k, d_unknown=d_unknown, w=w, thr=thr)
 
 
 RANK_DEFAULTS = dict(min_weight=1e-4, min_depth_ratio=0.5, a_contact=3.0)
@@ -435,15 +485,30 @@ class ChannelMap:
     the labelled map points (frames of the data). This is the classifier the channel-aware order parameter needs:
     the clustering labels only the frames it saw."""
 
-    def __init__(self, ref_scaled, ref_lab, scale, n_ch, k=5, d_unknown=8.0):
+    def __init__(self, ref_scaled, ref_lab, scale, n_ch, k=5, d_unknown=8.0, w=None, thr=None):
+        """thr None: plain vote over the labels -1..n_ch of the reference points (the geodesic map). thr set: the
+        reference labels are channels 1..n_ch with weights w; label c if its weighted share >= thr, else 0."""
         self.ref, self.lab, self.scale, self.n_ch = ref_scaled, np.asarray(ref_lab), np.asarray(scale), n_ch
         self.k, self.d_unknown = k, d_unknown
+        self.w = np.ones(len(self.lab)) if w is None else np.asarray(w, float)
+        self.thr = thr
         self.nn = NearestNeighbors(n_neighbors=k).fit(ref_scaled)
 
     def distance(self, cv):
         return self.nn.kneighbors(np.atleast_2d(cv) / self.scale, n_neighbors=1)[0][:, 0]
 
+    def probs(self, cv):
+        """(n, n_ch) weighted channel shares among the k nearest reference points, and the nearest distance."""
+        dist, idx = self.nn.kneighbors(np.atleast_2d(cv) / self.scale)
+        wi = self.w[idx]
+        P = np.stack([((self.lab[idx] == c) * wi).sum(1) for c in range(1, self.n_ch + 1)], axis=1)
+        return P / np.maximum(wi.sum(1, keepdims=True), 1e-300), dist[:, 0]
+
     def __call__(self, cv):
+        if self.thr is not None:
+            P, d0 = self.probs(cv)
+            lab = np.where(P.max(1) >= self.thr, P.argmax(1) + 1, 0)
+            return np.where(d0 > self.d_unknown, -1, lab), P.max(1)
         dist, idx = self.nn.kneighbors(np.atleast_2d(cv) / self.scale)
         labs = self.lab[idx]
         cand = np.arange(-1, self.n_ch + 1)
@@ -454,12 +519,15 @@ class ChannelMap:
 
     def save(self, path):
         np.savez(path, ref=self.ref.astype(np.float32), lab=self.lab.astype(np.int8), scale=self.scale,
-                 n_ch=self.n_ch, k=self.k, d_unknown=self.d_unknown)
+                 n_ch=self.n_ch, k=self.k, d_unknown=self.d_unknown, w=self.w,
+                 thr=np.nan if self.thr is None else self.thr)
 
     @classmethod
     def load(cls, path):
         z = np.load(path)
-        return cls(z['ref'], z['lab'], z['scale'], int(z['n_ch']), int(z['k']), float(z['d_unknown']))
+        thr = float(z['thr']) if 'thr' in z.files and np.isfinite(z['thr']) else None
+        return cls(z['ref'], z['lab'], z['scale'], int(z['n_ch']), int(z['k']), float(z['d_unknown']),
+                   w=z['w'] if 'w' in z.files else None, thr=thr)
 
 
 # -- figure -----------------------------------------------------------------------------------------------------
@@ -524,12 +592,16 @@ def main():
     ap.add_argument('--system', help='ase_systems name for --infretis (exact committor)')
     ap.add_argument('--paths-per-ensemble', type=int, default=1000)
     ap.add_argument('--name', required=True)
-    ap.add_argument('--cv-cols', type=int, nargs='+', default=[0, 1])
+    ap.add_argument('--cv-cols', type=int, nargs='+',
+                    help='CV columns (default: 0 1 for --npz, all pool CVs for --loop, 1 2 for --infretis)')
     ap.add_argument('--cv-names', nargs='+')
     ap.add_argument('--q-key', default='q_fit')
     ap.add_argument('--band', type=float, nargs=2, default=[0.3, 0.7])
     ap.add_argument('--method', choices=['knn', 'dbscan', 'hdbscan'], default='knn')
     ap.add_argument('--k', type=int, default=10)
+    ap.add_argument('--map', dest='map_method', choices=['balanced', 'geodesic'], default='balanced',
+                    help='channel map: class-balanced soft vote over nearest-band-step labels, or the older '
+                         'purity vote + geodesic spreading')
     ap.add_argument('--n-band', type=int, default=40000)
     ap.add_argument('--r-max', type=float, default=6.0, help='longest graph edge, in RMS steps')
     ap.add_argument('--r-merge', type=float, default=20.0,
@@ -543,21 +615,21 @@ def main():
     a = ap.parse_args()
     if a.npz:
         npz = a.npz if os.path.isabs(a.npz) else os.path.join(REPO, a.npz)
-        d = from_npz(npz, a.cv_cols, a.q_key, a.cv_names)
+        d = from_npz(npz, a.cv_cols or (0, 1), a.q_key, a.cv_names)
         src_txt = npz
     elif a.infretis:
-        d = from_infretis(a.infretis, a.system, tuple(a.cv_cols), a.paths_per_ensemble)
+        d = from_infretis(a.infretis, a.system, tuple(a.cv_cols or (1, 2)), a.paths_per_ensemble)
         src_txt = f'infretis {a.infretis} (exact committor of {a.system})'
     else:
-        d = from_loop(a.loop)
+        d = from_loop(a.loop, cv_cols=a.cv_cols)
         src_txt = f'loop {a.loop}'
     summary, aux = find_channels(d, band=tuple(a.band), n_band=a.n_band, method=a.method, k=a.k, r_max=a.r_max, r_merge=a.r_merge,
-                                  min_paths=a.min_paths,
+                                  min_paths=a.min_paths, map_method=a.map_method,
                                   rank_opts=dict(min_weight=a.min_weight, min_depth_ratio=a.min_depth_ratio))
     summary['source'] = src_txt
     out = os.path.join(a.out, a.name)
     os.makedirs(out, exist_ok=True)
-    tag = '' if a.method == 'knn' else f'_{a.method}'
+    tag = ('' if a.method == 'knn' else f'_{a.method}') + ('' if a.map_method == 'balanced' else f'_{a.map_method}')
     with open(os.path.join(out, f'summary{tag}.json'), 'w') as f:
         json.dump(summary, f, indent=1)
     aux['cmap'].save(os.path.join(out, f'channel_map{tag}.npz'))

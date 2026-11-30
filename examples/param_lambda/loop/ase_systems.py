@@ -30,7 +30,13 @@ SYSTEMS = {
                                  params={'Lx': 0.3, 'angle': 45}, dim=2),
                  start=[0.02, 0.15, 0.0], seed_interfaces=[0.05, 0.13, 0.21, 0.29, 0.37, 0.45, 0.53, 0.61, 0.69, 0.77, 0.85],
                  maxlength=200000, exact=dict(kind='zpot', file='examples/figures_by_potential/2d_zpot/exact/q_exact_staple_h0.001.npz'),
-                 potential='sjoelbak_angle:RectangularGridWithAngledBarrierPotential', potential_kwargs={'Lx': 0.3, 'angle': 45}),
+                 potential='sjoelbak_angle:RectangularGridWithAngledBarrierPotential', potential_kwargs={'Lx': 0.3, 'angle': 45},
+                 # references of loop/production_report (rates.reference_flux / reference_em_factor): brute force of
+                 # the chain (2026-11-26) for the flux out of A per frame and P(lambda_B | lambda_A); the rate of the
+                 # chain is the grid TPT rate x 1.035 (first-order Euler-Maruyama correction)
+                 flux_ref=dict(flux=0.013875625, p_b=1.685164626819038e-06,
+                               source='brute force of the z_br chain, 2026-11-26 (formerly the production_report defaults)'),
+                 rate_em_factor=1.035),
     # toytis test_cc_br: curved channel, overdamped, gamma 10, kT 0.05, dt 0.005; A y <= 0.15, B y >= 0.85
     'cc_br': dict(dim=2, kT=0.05, gamma=10.0, dt=0.005, lambda_a=0.15, lambda_b=0.85, cv_names=['y', 'x'], state_cv=0,
                   calculator=dict(**{'class': 'ToytisPotential'}, spec='curved_channel:CurvedChannelDoubleWell', params={}, dim=2),
@@ -116,14 +122,17 @@ SYSTEMS = {
                    start=[-1.15, 1.5, 0.0], seed_interfaces=[0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
                    maxlength=200000,
                    exact=dict(kind='wq_grid', file='examples/figures_by_potential/2d_wolfe_quapp/exact/q_exact_h0.01.npz'),
-                   rate_ref=dict(file='examples/figures_by_potential/2d_wolfe_quapp/exact/rate_md.json')),
+                   rate_ref=dict(file='examples/figures_by_potential/2d_wolfe_quapp/exact/rate_md.json'),
+                   # flux out of A per frame and P(lambda_B | lambda_A) of the chain (exact/flux_md.py)
+                   flux_ref=dict(file='examples/figures_by_potential/2d_wolfe_quapp/exact/flux_md.json')),
     'wq22_br': dict(dim=22, kT=1.0, gamma=2.5, dt=0.05, lambda_a=0.0, lambda_b=1.0,
                     cv_names=['s'] + [f'x{j}' for j in range(22)], state_cv=0,
                     calculator=dict(**{'class': 'WolfeQuapp'}, dim=22), state_source='wq',
                     start=[-1.15, 1.5] + [0.0] * 20, seed_interfaces=[0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
                     maxlength=200000,
                     exact=dict(kind='wq_grid', file='examples/figures_by_potential/2d_wolfe_quapp/exact/q_exact_h0.01.npz'),
-                    rate_ref=dict(file='examples/figures_by_potential/2d_wolfe_quapp/exact/rate_md.json')),
+                    rate_ref=dict(file='examples/figures_by_potential/2d_wolfe_quapp/exact/rate_md.json'),
+                    flux_ref=dict(file='examples/figures_by_potential/2d_wolfe_quapp/exact/flux_md.json')),
 }
 
 

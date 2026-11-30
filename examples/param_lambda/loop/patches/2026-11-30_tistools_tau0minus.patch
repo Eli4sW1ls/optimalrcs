@@ -1,0 +1,20 @@
+diff --git a/lib/istar_pathlengths.py b/lib/istar_pathlengths.py
+index 4e119e1..5a663df 100644
+--- a/lib/istar_pathlengths.py
++++ b/lib/istar_pathlengths.py
+@@ -968,7 +968,14 @@ def get_tau_staple(orders, start, end, intfs, lm1=None):
+     else:
+         raise ValueError(f"Unknown start/end combination: {start}, {end}")
+     
+-    if 0 in (start, end) or len(intfs)-1 in (start, end):
++    # Paths that start or end in a state: count from the first / to the last
++    # frame outside it. Not for zero-minus paths (start == -1): their end == 0
++    # means "back across lambda_0", and the branch above already excludes the
++    # two end points outside A. Applying the end == 0 rule to them kept the
++    # last frame (outside A) and gave tau = L - 1 instead of L - 2, one frame
++    # too many per [0-] path (a 23% low flux on Wolfe-Quapp, whose [0-] paths
++    # are about 4 frames long).
++    if start >= 0 and (0 in (start, end) or len(intfs)-1 in (start, end)):
+         if start == 0:
+             a1 = np.where(orders[:, 0] >= intfs[0])[0][0]
+         elif start == len(intfs)-1:

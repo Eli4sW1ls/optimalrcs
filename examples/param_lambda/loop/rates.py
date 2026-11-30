@@ -137,6 +137,46 @@ def reference_rate(system):
     return None
 
 
+def _ref_system(system, key):
+    """The system that holds `key`: this one, else the one its `rate_ref` names (same chain, e.g. an uncoupled
+    embedding), else None."""
+    if system.get(key) is not None:
+        return system
+    if isinstance(system.get('rate_ref'), str):
+        from loop import ase_systems
+        other = ase_systems.get(system['rate_ref'])
+        return other if other.get(key) is not None else None
+    return None
+
+
+def reference_flux(system):
+    """dict(flux, p_b, source) or None: the flux out of A per frame (exits from A per frame with A as the last state)
+    and P(lambda_B | lambda_A) between the state boundaries of the system's chain, from `flux_ref` (inline, or
+    file = a json with flux and p_b), or from the system its `rate_ref` names. Both are properties of the dynamics
+    and the states, not of the order parameter. Missing values are None."""
+    s = _ref_system(system, 'flux_ref')
+    if s is None:
+        return None
+    ref = s['flux_ref']
+    if 'file' in ref:
+        from loop import env
+        f = os.path.join(env.REPO, ref['file'])
+        if not os.path.isfile(f):
+            return None
+        with open(f) as fh:
+            d = json.load(fh)
+        return dict(flux=d.get('flux'), p_b=d.get('p_b'), source=d.get('source', ref['file']))
+    return dict(flux=ref.get('flux'), p_b=ref.get('p_b'), source=ref.get('source', ''))
+
+
+def reference_em_factor(system):
+    """The factor between the reference rate and the rate of the simulated chain: `rate_em_factor` (z_br: 1.035, a
+    grid TPT rate of the continuous dynamics against the Euler-Maruyama chain), or that of the `rate_ref` system;
+    1 when the reference is the chain's own MD."""
+    s = _ref_system(system, 'rate_em_factor')
+    return float(s['rate_em_factor']) if s is not None else 1.0
+
+
 def exact_rate(system, h=0.004):
     """A -> B rate per reduced time unit of the overdamped dynamics: the TPT rate of the grid committor
     (toy2d.exact_committor_brownian, continuous dynamics with the boundary shift of a discrete check every step)."""
