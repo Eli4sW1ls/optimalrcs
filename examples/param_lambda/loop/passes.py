@@ -45,11 +45,16 @@ def teach(cfg, pool, k, prev_model, log, cvs=None):
     tc = dict(cfg['teacher'])
     if cvs is not None:
         tc['cvs'] = list(cvs)
-    seed_q = view.q_np.astype(float).copy()                     # old frames keep their q
-    if prev_model is not None:
-        new = ~np.isfinite(seed_q) & view.inside
-        if new.any():
-            seed_q[new] = prev_model.q(view.cv[new])            # new frames start from the current model
+    # warm start (default): old frames keep their q, new frames start from the current model. [teacher] warm_start =
+    # false: every pass fits from the linear ramp in the state CV, as pass 1 (loop_wq22 offline, final pool: linear
+    # error 0.036 cold vs 0.056-0.062 warm; the logit error is lower for the warm labels, 1.2-1.3 vs 1.3-1.7)
+    seed_q = None
+    if tc.get('warm_start', True):
+        seed_q = view.q_np.astype(float).copy()                 # old frames keep their q
+        if prev_model is not None:
+            new = ~np.isfinite(seed_q) & view.inside
+            if new.any():
+                seed_q[new] = prev_model.q(view.cv[new])        # new frames start from the current model
     prov = None
     n_b = int(tc.get('n_b', cfg['pass0'].get('n_b', 20)))
     if tc.get('provisional_b', True):

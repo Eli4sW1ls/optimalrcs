@@ -159,5 +159,12 @@ def run(view, cfg, specs, seed=0, log=None):
                + '; '.join(f'without {r["left_out"]} {r["energy"][lag]:.4g} ({100 * r["rel_change"]:+.0f}%, up in '
                            f'{r["folds_up"]}/{len(r["fold_rel_change"])} folds: {"keep" if r["keep"] else "drop"}, '
                            f'path-constant share {r["path_constant"]:.2f})' for r in rows[1:]) + f' -> {kept}', log=log)
+    if not [c for c in kept if c != state]:
+        # every candidate dropped: the held-out energy fell without each of them (a student without the CVs the
+        # committor depends on is nearly flat, which has almost no energy along a path: loop_wq22 pass 2, 22 -> 0
+        # inputs and a crash in the student). The test has not told which CVs matter: keep all of them.
+        common.say(f'screen: every candidate would be dropped; keeping all of {list(specs)} (the energy test is not '
+                   'informative here)', log=log)
+        kept = list(specs)
     return dict(kept=kept, rows=rows, path_constant=pcs, tol=tol, lag=lag, folds=len(base), candidates=cands,
                 statistic='dirichlet_kfold')
