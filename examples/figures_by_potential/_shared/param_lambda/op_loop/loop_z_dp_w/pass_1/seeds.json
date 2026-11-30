@@ -1,0 +1,196 @@
+{
+ "report": {
+  "0": {
+   "pass_index": 4,
+   "pnr": 873,
+   "frames": [
+    0,
+    5
+   ],
+   "tainted": false
+  },
+  "1": {
+   "pass_index": 4,
+   "pnr": 876,
+   "frames": [
+    0,
+    351
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1,
+    25
+   ]
+  },
+  "2": {
+   "pass_index": 4,
+   "pnr": 887,
+   "frames": [
+    0,
+    368
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1,
+    147
+   ]
+  },
+  "3": {
+   "pass_index": 4,
+   "pnr": 880,
+   "frames": [
+    0,
+    197
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    82,
+    152
+   ]
+  },
+  "4": {
+   "pass_index": 4,
+   "pnr": 878,
+   "frames": [
+    338,
+    999
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    143,
+    272
+   ]
+  },
+  "5": {
+   "pass_index": 4,
+   "pnr": 883,
+   "frames": [
+    0,
+    966
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    571,
+    861
+   ]
+  },
+  "6": {
+   "pass_index": 4,
+   "pnr": 892,
+   "frames": [
+    1989,
+    2397
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    204,
+    278
+   ]
+  },
+  "7": {
+   "pass_index": 4,
+   "pnr": 882,
+   "frames": [
+    2399,
+    4103
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1242,
+    1687
+   ]
+  },
+  "8": {
+   "pass_index": 4,
+   "pnr": 885,
+   "frames": [
+    5440,
+    17479
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1259,
+    1271
+   ]
+  },
+  "9": {
+   "pass_index": 4,
+   "pnr": 911,
+   "frames": [
+    4854,
+    9577
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1417,
+    1425
+   ]
+  },
+  "10": {
+   "pass_index": 4,
+   "pnr": 893,
+   "frames": [
+    889,
+    6758
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    459,
+    4946
+   ]
+  },
+  "11": {
+   "pass_index": 4,
+   "pnr": 915,
+   "frames": [
+    19705,
+    37229
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    15405,
+    17304
+   ]
+  },
+  "12": {
+   "pass_index": 4,
+   "pnr": 886,
+   "frames": [
+    39381,
+    44126
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    4476,
+    4657
+   ]
+  },
+  "13": {
+   "pass_index": 4,
+   "pnr": 922,
+   "frames": [
+    20524,
+    26052
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    5417,
+    5527
+   ]
+  }
+ },
+ "written": "2026-11-30 15:49:41"
+}

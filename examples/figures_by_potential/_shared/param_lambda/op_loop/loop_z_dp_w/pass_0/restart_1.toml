@@ -142,28 +142,28 @@ steps_per_iter = [
 ]
 
 [current]
-traj_num = 114
-cstep = 98
+traj_num = 225
+cstep = 200
 active = [
-    113,
-    112,
+    222,
+    224,
 ]
 locked = []
 size = 2
 wsubcycles = [
-    5063,
+    10424,
 ]
-tsubcycles = 5063
+tsubcycles = 10424
 
 [current.frac]
-112 = [
+222 = [
+    "3.0",
     "0.0",
-    "2.0",
     "0.0",
 ]
-113 = [
-    "1.0",
+224 = [
     "0.0",
+    "2.0",
     "0.0",
 ]
 
@@ -173,5 +173,5 @@ has_uint32 = 0
 uinteger = 0
 
 [current.rng_state.state]
-state = 240301155117081915342127878249811347205
+state = 271334132035454112488553898515039615792
 inc = 87136372517582989555478159403783844777

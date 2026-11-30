@@ -8,3 +8,127 @@ Running with infretis.toml
 🔧 Starting internalrun with input: infretis.toml
 🚀 About to call setup_config - set breakpoint here!
 📋 Configuration loaded, starting scheduler...
+[pass0] iteration 0: 200 steps, 0 paths reached B, interfaces [0.05, 0.85]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 1: 200 steps, 4 paths reached B, interfaces [0.05, 0.057, 0.071, 0.083, 0.85]
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/inftools/tistools/path_weights.py:54: RuntimeWarning: invalid value encountered in divide
+  w = D["path_f"] / D["path_w"]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 2: 200 steps, 4 paths reached B, interfaces [0.05, 0.056, 0.067, 0.084, 0.121, 0.161, 0.279, 0.324, 0.421, 0.85]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 3: 200 steps, 13 paths reached B, interfaces [0.05, 0.062, 0.077, 0.109, 0.171, 0.26, 0.333, 0.4, 0.467, 0.501, 0.553, 0.561, 0.85]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/infretis/classes/repex.py:688: RuntimeWarning: divide by zero encountered in divide
+  prob_right = np.nan_to_num(np.roll(arr, -1, axis=1) / arr)
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/infretis/classes/repex.py:688: RuntimeWarning: invalid value encountered in divide
+  prob_right = np.nan_to_num(np.roll(arr, -1, axis=1) / arr)
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/infretis/classes/repex.py:691: RuntimeWarning: divide by zero encountered in divide
+  prob_left = np.nan_to_num(np.roll(arr, 1, axis=1) / arr)
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/infretis/classes/repex.py:691: RuntimeWarning: invalid value encountered in divide
+  prob_left = np.nan_to_num(np.roll(arr, 1, axis=1) / arr)
+random #1, dims = 13
+random #2, dims = 13
+random #3, dims = 13
+random #4, dims = 13
+random #5, dims = 13
+random #6, dims = 13
+random #7, dims = 13
+random #8, dims = 13
+random #9, dims = 13
+random #10, dims = 13
+random #11, dims = 13
+random #12, dims = 13
+random #13, dims = 13
+random #14, dims = 13
+random #15, dims = 13
+random #16, dims = 13
+random #17, dims = 13
+random #18, dims = 13
+random #19, dims = 13
+random #20, dims = 13
+random #21, dims = 13
+random #22, dims = 13
+random #23, dims = 13
+random #24, dims = 13
+random #25, dims = 13
+random #26, dims = 13
+random #27, dims = 13
+random #28, dims = 13
+random #29, dims = 13
+random #30, dims = 13
+random #31, dims = 13
+random #32, dims = 13
+random #33, dims = 13
+random #34, dims = 13
+random #35, dims = 13
+random #36, dims = 13
+random #37, dims = 13
+random #38, dims = 13
+random #39, dims = 13
+random #40, dims = 13
+random #41, dims = 13
+random #42, dims = 13
+random #43, dims = 13
+random #44, dims = 13
+random #45, dims = 13
+random #46, dims = 13
+random #47, dims = 13
+random #48, dims = 13
+random #49, dims = 13
+random #50, dims = 13
+random #51, dims = 13
+random #52, dims = 13
+random #53, dims = 13
+random #54, dims = 13
+random #55, dims = 13
+random #56, dims = 13
+random #57, dims = 13
+random #58, dims = 13
+random #59, dims = 13
+random #60, dims = 13
+[pass0] iteration 4: 200 steps, 41 paths reached B, interfaces [0.05, 0.062, 0.077, 0.105, 0.164, 0.255, 0.333, 0.419, 0.496, 0.535, 0.548, 0.566, 0.658, 0.85]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* Previous active path load/1036 is not valid with the new interfaces (omax 0.852781 valid in 11 intf 0.555)
+* Previous active path load/1016 is not valid with the new interfaces (omax 0.853493 valid in 11 intf 0.555)
+* All ensemles are filled.
+[pass0] done: reached B = True, 5 iterations, 7963377 saved frames

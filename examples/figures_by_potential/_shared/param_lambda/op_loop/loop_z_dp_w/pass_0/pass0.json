@@ -1,0 +1,140 @@
+{
+ "iterations": [
+  {
+   "cstep": 0,
+   "steps": 200,
+   "interfaces": [
+    0.05,
+    0.85
+   ],
+   "data_file": "./infretis_data_1.txt",
+   "saved_frames": 10424,
+   "saved_frames_total": 10424,
+   "n_reached_b": 0,
+   "wall_seconds": 19.021048545837402,
+   "toml": "infretis_1.toml"
+  },
+  {
+   "cstep": 1,
+   "steps": 200,
+   "interfaces": [
+    0.05,
+    0.057,
+    0.071,
+    0.083,
+    0.85
+   ],
+   "data_file": "infretis_data_2.txt",
+   "saved_frames": 1109840,
+   "saved_frames_total": 1120264,
+   "n_reached_b": 4,
+   "wall_seconds": 395.41787934303284,
+   "toml": "infretis_2.toml"
+  },
+  {
+   "cstep": 2,
+   "steps": 200,
+   "interfaces": [
+    0.05,
+    0.056,
+    0.067,
+    0.084,
+    0.121,
+    0.161,
+    0.279,
+    0.324,
+    0.421,
+    0.85
+   ],
+   "data_file": "infretis_data_3.txt",
+   "saved_frames": 938952,
+   "saved_frames_total": 2059216,
+   "n_reached_b": 4,
+   "wall_seconds": 351.51225757598877,
+   "toml": "infretis_3.toml"
+  },
+  {
+   "cstep": 3,
+   "steps": 200,
+   "interfaces": [
+    0.05,
+    0.062,
+    0.077,
+    0.109,
+    0.171,
+    0.26,
+    0.333,
+    0.4,
+    0.467,
+    0.501,
+    0.553,
+    0.561,
+    0.85
+   ],
+   "data_file": "infretis_data_4.txt",
+   "saved_frames": 1948616,
+   "saved_frames_total": 4007832,
+   "n_reached_b": 13,
+   "wall_seconds": 805.4112505912781,
+   "toml": "infretis_4.toml"
+  },
+  {
+   "cstep": 4,
+   "steps": 200,
+   "interfaces": [
+    0.05,
+    0.062,
+    0.077,
+    0.105,
+    0.164,
+    0.255,
+    0.333,
+    0.419,
+    0.496,
+    0.535,
+    0.548,
+    0.566,
+    0.658,
+    0.85
+   ],
+   "data_file": "infretis_data_5.txt",
+   "saved_frames": 3955545,
+   "saved_frames_total": 7963377,
+   "n_reached_b": 41,
+   "wall_seconds": 1692.989755153656,
+   "toml": "infretis_5.toml"
+  }
+ ],
+ "n_b": 20,
+ "reached_b": true,
+ "zero_paths": {
+  "max_op": 0.0627622505923809,
+  "interfaces": [
+   0.05,
+   0.85
+  ]
+ },
+ "final_interfaces": [
+  0.05,
+  0.061,
+  0.076,
+  0.118,
+  0.182,
+  0.281,
+  0.354,
+  0.453,
+  0.508,
+  0.539,
+  0.555,
+  0.85
+ ],
+ "data_files": [
+  "./infretis_data_1.txt",
+  "infretis_data_2.txt",
+  "infretis_data_3.txt",
+  "infretis_data_4.txt",
+  "infretis_data_5.txt"
+ ],
+ "saved_frames": 7963377,
+ "wall_seconds": 3265.3648817539215
+}
