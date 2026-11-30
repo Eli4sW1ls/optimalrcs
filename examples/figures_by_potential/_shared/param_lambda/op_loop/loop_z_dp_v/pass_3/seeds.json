@@ -1,0 +1,168 @@
+{
+ "report": {
+  "0": {
+   "pass_index": 6,
+   "pnr": 0,
+   "frames": [
+    0,
+    2
+   ],
+   "tainted": false
+  },
+  "1": {
+   "pass_index": 6,
+   "pnr": 1,
+   "frames": [
+    0,
+    374
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1,
+    57
+   ]
+  },
+  "2": {
+   "pass_index": 6,
+   "pnr": 9,
+   "frames": [
+    0,
+    249
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1,
+    130
+   ]
+  },
+  "3": {
+   "pass_index": 6,
+   "pnr": 23,
+   "frames": [
+    0,
+    343
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    129,
+    173
+   ]
+  },
+  "4": {
+   "pass_index": 6,
+   "pnr": 5,
+   "frames": [
+    259,
+    588
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    139,
+    265
+   ]
+  },
+  "5": {
+   "pass_index": 6,
+   "pnr": 3,
+   "frames": [
+    0,
+    1084
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    949,
+    1032
+   ]
+  },
+  "6": {
+   "pass_index": 6,
+   "pnr": 21,
+   "frames": [
+    1,
+    777
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    6,
+    141
+   ]
+  },
+  "7": {
+   "pass_index": 6,
+   "pnr": 36,
+   "frames": [
+    10,
+    269
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    219,
+    251
+   ]
+  },
+  "8": {
+   "pass_index": 6,
+   "pnr": 459,
+   "frames": [
+    585,
+    18433
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    108,
+    124
+   ]
+  },
+  "9": {
+   "pass_index": 6,
+   "pnr": 446,
+   "frames": [
+    34,
+    1573
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    21,
+    267
+   ]
+  },
+  "10": {
+   "pass_index": 6,
+   "pnr": 40,
+   "frames": [
+    0,
+    746
+   ],
+   "tainted": false,
+   "pptype": "RMR",
+   "sh_region": [
+    41,
+    376
+   ]
+  },
+  "11": {
+   "pass_index": 6,
+   "pnr": 11,
+   "frames": [
+    0,
+    1717
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    1,
+    68
+   ]
+  }
+ },
+ "written": "2026-11-29 01:15:30"
+}

@@ -1,0 +1,204 @@
+Propagating in ensemble [0-]
+Propagating in ensemble [0+]
+Re-propagating [0+] since we started below lambda0
+Propagating [0-] in reverse
+Propagating [0+] in reverse
+Done! Making load dir
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 0: 200 steps, 0 paths reached B, interfaces [0.05, 0.85]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 1: 200 steps, 5 paths reached B, interfaces [0.05, 0.056, 0.068, 0.076, 0.85]
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/inftools/tistools/path_weights.py:54: RuntimeWarning: invalid value encountered in divide
+  w = D["path_f"] / D["path_w"]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 2: 200 steps, 5 paths reached B, interfaces [0.05, 0.056, 0.067, 0.08, 0.085, 0.124, 0.216, 0.306, 0.433, 0.85]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 3: 200 steps, 18 paths reached B, interfaces [0.05, 0.055, 0.064, 0.072, 0.088, 0.163, 0.247, 0.316, 0.413, 0.482, 0.52, 0.544, 0.85]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/infretis/classes/repex.py:688: RuntimeWarning: divide by zero encountered in divide
+  prob_right = np.nan_to_num(np.roll(arr, -1, axis=1) / arr)
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/infretis/classes/repex.py:688: RuntimeWarning: invalid value encountered in divide
+  prob_right = np.nan_to_num(np.roll(arr, -1, axis=1) / arr)
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/infretis/classes/repex.py:691: RuntimeWarning: divide by zero encountered in divide
+  prob_left = np.nan_to_num(np.roll(arr, 1, axis=1) / arr)
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/infretis/classes/repex.py:691: RuntimeWarning: invalid value encountered in divide
+  prob_left = np.nan_to_num(np.roll(arr, 1, axis=1) / arr)
+random #1, dims = 13
+random #2, dims = 13
+random #3, dims = 13
+random #4, dims = 13
+random #5, dims = 13
+random #6, dims = 13
+random #7, dims = 13
+random #8, dims = 13
+random #9, dims = 13
+random #10, dims = 13
+random #11, dims = 13
+random #12, dims = 13
+random #13, dims = 13
+random #14, dims = 13
+random #15, dims = 13
+random #16, dims = 13
+random #17, dims = 13
+random #18, dims = 13
+random #19, dims = 13
+random #20, dims = 13
+random #21, dims = 13
+random #22, dims = 13
+random #23, dims = 13
+random #24, dims = 13
+random #25, dims = 13
+random #26, dims = 13
+random #27, dims = 13
+random #28, dims = 13
+random #29, dims = 13
+random #30, dims = 13
+random #31, dims = 13
+random #32, dims = 13
+random #33, dims = 13
+random #34, dims = 13
+random #35, dims = 13
+random #36, dims = 13
+random #37, dims = 13
+random #38, dims = 13
+random #39, dims = 13
+random #40, dims = 13
+random #41, dims = 13
+random #42, dims = 13
+random #43, dims = 13
+random #44, dims = 13
+random #45, dims = 13
+random #46, dims = 13
+random #47, dims = 13
+random #48, dims = 13
+random #49, dims = 13
+random #50, dims = 13
+random #51, dims = 13
+random #52, dims = 13
+random #53, dims = 13
+random #54, dims = 13
+random #55, dims = 13
+random #56, dims = 13
+random #57, dims = 13
+random #58, dims = 13
+random #59, dims = 13
+random #60, dims = 13
+random #61, dims = 13
+random #62, dims = 13
+random #63, dims = 13
+random #64, dims = 13
+random #65, dims = 13
+random #66, dims = 13
+random #67, dims = 13
+random #68, dims = 13
+random #69, dims = 13
+random #70, dims = 13
+random #71, dims = 13
+random #72, dims = 13
+random #73, dims = 13
+random #74, dims = 13
+random #75, dims = 13
+random #76, dims = 13
+random #77, dims = 13
+random #78, dims = 13
+random #79, dims = 13
+random #80, dims = 13
+random #81, dims = 13
+random #82, dims = 13
+random #83, dims = 13
+random #84, dims = 13
+random #85, dims = 13
+random #86, dims = 13
+random #87, dims = 13
+random #88, dims = 13
+random #89, dims = 13
+random #90, dims = 13
+random #91, dims = 13
+random #92, dims = 13
+random #93, dims = 13
+random #94, dims = 13
+random #95, dims = 13
+random #96, dims = 13
+random #97, dims = 13
+random #98, dims = 13
+random #99, dims = 13
+random #100, dims = 13
+random #101, dims = 13
+random #102, dims = 13
+random #103, dims = 13
+random #104, dims = 13
+random #105, dims = 13
+random #106, dims = 13
+random #107, dims = 13
+random #108, dims = 13
+random #109, dims = 13
+random #110, dims = 13
+random #111, dims = 13
+random #112, dims = 13
+random #113, dims = 13
+random #114, dims = 13
+random #115, dims = 13
+random #116, dims = 13
+random #117, dims = 13
+random #118, dims = 13
+random #119, dims = 13
+random #120, dims = 13
+random #121, dims = 13
+random #122, dims = 13
+random #123, dims = 13
+random #124, dims = 13
+random #125, dims = 13
+random #126, dims = 13
+random #127, dims = 13
+random #128, dims = 13
+random #129, dims = 13
+[pass0] iteration 4: 200 steps, 55 paths reached B, interfaces [0.05, 0.055, 0.07, 0.087, 0.14, 0.206, 0.281, 0.362, 0.437, 0.522, 0.542, 0.568, 0.649, 0.85]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* Previous active path load/1037 is not valid with the new interfaces (omax 0.854859 valid in 10 intf 0.542)
+* Previous active path load/937 is not valid with the new interfaces (omax 0.856532 valid in 10 intf 0.542)
+* Previous active path load/1038 is not valid with the new interfaces (omax 0.859539 valid in 10 intf 0.542)
+* All ensemles are filled.
+[pass0] done: reached B = True, 5 iterations, 8892523 saved frames
