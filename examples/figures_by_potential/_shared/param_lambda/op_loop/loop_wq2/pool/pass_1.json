@@ -4,8 +4,9 @@
  "lambda_model": null,
  "interfaces": [
   0.0,
-  0.096,
-  0.15,
+  0.065,
+  0.132,
+  0.205,
   1.0
  ],
  "mode": "retis",
@@ -17,18 +18,18 @@
   "x1"
  ],
  "state_cv": 0,
- "n_rows": 218,
+ "n_rows": 216,
  "workdir": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/pass_0",
  "data_file": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/pass_0/infretis_data_2.txt",
  "toml": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/pass_0/infretis_2.toml",
- "md_steps": 6252,
- "wall_seconds": 17.273950576782227,
+ "md_steps": 11094,
+ "wall_seconds": 18.20704984664917,
  "cycles": 200,
  "excluded_paths": 0,
  "pass_index": 1,
- "n_pieces": 229,
- "n_frames": 3271,
- "n_paths": 218,
+ "n_pieces": 314,
+ "n_frames": 6934,
+ "n_paths": 216,
  "weighting": "staple",
  "reversed_pieces": false
 }

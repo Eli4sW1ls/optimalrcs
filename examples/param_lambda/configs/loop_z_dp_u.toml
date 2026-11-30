@@ -28,8 +28,9 @@ max_passes = 10
 c = 0.75                            # gap rule: spacing >= 0.75 delta (delta = 95% quantile of |d lambda| per crossing step,
                                     # ~2 RMS steps), i.e. ~1.5 RMS steps: the report's hard wall (1.5-2 steps; 5x cost below)
 c_min = 0.15                        # adaptive per pair: narrower gaps at a cost in the dp (replay pass 7: none used)
-place_margin = 1.2                  # placement 1.2x stricter: gap >= 0.9 delta, empty regions <= 1.7%
-max_empty = 0.02                    # empty shooting regions (NSG) <= 2% of excursions per ensemble
+place_margin = 1.2                  # placement 1.2x stricter: gap >= 0.9 delta, empty regions <= 16.7%
+max_empty = 0.2                     # empty shooting regions (NSG) <= 20% of excursions per ensemble: such a path only costs the
+                                    # rejected shooting moves (a wasted fraction of that ensemble, no bias); p matters more
 p_floor = 0.05                      # re-check: measured local p (both directions) >= 0.05 (default)
 
 [production]

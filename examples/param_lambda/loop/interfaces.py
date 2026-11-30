@@ -782,7 +782,30 @@ def _pair_p(h_i, h_j, first, last, h_a_known, h_b_known):
     return 1.0 / q_ratio(h_i, h_j)
 
 
-def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None):
+def _ban_measured(banned, pair_ban, lam, local, cfg):
+    """Ban in `banned` / `pair_ban` the windows the last run measured below p_floor (see place_dp). Returns a
+    description of the windows banned."""
+    floor, min_n = float(cfg.get('p_floor', 0.05)), int(cfg.get('p_floor_min_paths', 20))
+    lv, done = np.asarray(local['interfaces'], float), []
+    if floor <= 0:
+        return done
+    for m, (f, b, nf, nbk) in enumerate(zip(local['fw'], local['bw'], local['n_fw'], local['n_bw']), start=1):
+        bad = [d for d, v, n in (('fw', f, nf), ('bw', b, nbk)) if n >= min_n and not v >= floor]
+        if not bad:
+            continue
+        L, M, R = lv[m - 1], lv[m], lv[m + 1]
+        wide = (lam[None, :] - lam[:, None]) >= 0.9 * (R - L)           # windows (i, j) at least ~as wide
+        inside = (lam[:, None] < M) & (lam[None, :] > M)                # ... that contain M
+        banned |= wide & inside
+        done.append((round(float(M), 3), '/'.join(bad)))
+    n0 = local.get('n0', 0)
+    if n0 >= min_n and not local['p0'] >= floor:                        # [0+]: first interfaces no nearer A
+        pair_ban[0, lam >= 0.95 * lv[1]] = True
+        done.append(('[0+]', round(float(local['p0']), 3)))
+    return done
+
+
+def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None, local=None):
     """Interfaces chosen at once by dynamic programming over a grid of committor levels.
 
     Objective: sum over neighbour pairs of ln(p / target_p)^2, p = 1 / q_ratio of the model's levels (the harder
@@ -796,7 +819,12 @@ def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None):
     - bandwidth: while typical paths span more than max_band ensembles, target_p is lowered by 0.05 (not below
       min_target_p, default 0.2);
     - every pair p >= p_floor (default 0.05, as the re-check), at least two interior interfaces (one alone biases
-      infretis' P: REPORT.md sec. 7.3.3).
+      infretis' P: REPORT.md sec. 7.3.3);
+    - measured windows: `local` = rates.local_probs of the last run. A window (L, M, R) of that run whose forward or
+      backward p was measured below p_floor by at least p_floor_min_paths paths is banned, with every window at
+      least as wide that contains M, so the dp splits it (the model's p overshoots there: loop_wq2 near B predicted
+      0.08-0.15, measured 0.00-0.05); likewise [0+] with p0 below the floor bans first interfaces at or beyond the
+      last run's. ban_measured = false switches it off.
     Returns None if no set is feasible."""
     margin = float(cfg.get('place_margin', 1.25))
     hard, lim = hard_checks(cfg), _place_limits(cfg, margin)
@@ -837,13 +865,13 @@ def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None):
     use_skip = 'skip_up' in hard or 'skip_dn' in hard
     p_floor = float(cfg.get('p_floor', 0.05))
     # gap rule per pair, adaptive: >= c delta is free, c_min..c costs gap_weight x ln(c / gap)^2, < c_min is out.
-    # gap_weight 3: a gap at half of c costs about as much as a pair at p ~ 0.1, as in the staple theory (gaps below
-    # the gate ~5x, r ~ 20 ~6x the cost; REPORT.md 7.3, 7.4). Replays 2026-11-30: Z keeps c (pass 7: no narrow gap),
-    # loop_wq2 (coarse step, q 0.3 -> B within 0.9 delta) narrows to 0.2-0.7 delta for p 0.13-0.26; weight 100 left
-    # p at the 0.05 floor along the barrier there instead.
+    # gap_weight 1 (default; 3 before 2026-11-30): a gap at half of c costs 0.5 against ln(p / target)^2 = 1.4 at p 0.1,
+    # so a narrower gap is taken where it lifts a pair's p. Replays: Z pass 7 unchanged (p already ~0.3); Z pass 4 and
+    # loop_wq2 passes 3-5 get 1-3 more interfaces and a better first pair / pairs near B (REPORT.md: gaps below the
+    # gate cost ~5x, a pair at p ~ 0.05 ~6x, so neither side is free).
     c_full = lim['c']
     c_low = c_full * float(cfg.get('c_min', cfg.get('c', 1.0))) / float(cfg.get('c', 1.0))
-    w_gap = float(cfg.get('gap_weight', 3.0))
+    w_gap = float(cfg.get('gap_weight', 1.0))
     feasible, p, gap, gap_pen = np.zeros((N, N), bool), np.ones((N, N)), np.full((N, N), np.inf), np.zeros((N, N))
     for i in range(N - 1):
         for j in range(i + 1, N):
@@ -895,6 +923,7 @@ def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None):
         if 'skip2_dn' in hard and n_dn[i] >= 100:
             banned[:, i] |= skip_dn[:, i] > lim['skip2_eps']
     pair_ban = np.zeros((N, N), bool)                                   # [0+] windows (A, first) that failed
+    nb = _ban_measured(banned, pair_ban, lam, local, cfg) if local and cfg.get('ban_measured', True) else []
     p_star, p_min = float(cfg.get('target_p', 0.3)), float(cfg.get('min_target_p', 0.2))
     rounds, chain, obj = [], None, np.inf
     for _ in range(max_rounds):
@@ -921,6 +950,8 @@ def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None):
     lv, hs = [float(lam[k]) for k in chain], h[chain]
     ps = [float(p[chain[i], chain[i + 1]]) for i in range(len(chain) - 1)]
     gs = [float(gap[chain[i], chain[i + 1]]) for i in range(len(chain) - 1)]
+    if nb and log:
+        common.say(f'placement (dp): windows banned by the last run\'s measured p < floor: {nb}', log=log)
     out = dict(interfaces=lv, check=check(paths, lv, cfg, mode), removed=[], refilled=[], rounds=rounds,
                objective=obj, p=ps, gaps=gs, h=[float(x) for x in hs], target_p=p_star, n_grid=N)
     if log:

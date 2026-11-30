@@ -58,12 +58,14 @@ merge_p_min = 0.2
 balance_p_min = 0.2
 place_gap_always = false
 c = 0.75                            # gap rule, adaptive per pair (2026-11-30): >= 0.75 delta free, down to c_min at a cost
-c_min = 0.15                        # in the dp (gap_weight 3). q 0.3 -> B spans < 0.9 delta here (coarse step): replay passes
+c_min = 0.15                        # in the dp (gap_weight below). q 0.3 -> B spans < 0.9 delta here (coarse step): replay passes
                                     # 7, 10: 9-10 interfaces, gaps 0.2-0.8 delta, p 0.13-0.26 (fixed c >= 0.2: no set at all)
+gap_weight = 1                      # cost of a gap below c: 1 x ln(c / gap)^2 (default 3). Replay passes 3-5: 11-13 interfaces
+                                    # (10 at weight 3), more of them near B where the model's p overshoots
 skip_eps = 0.25
 n_a = 0.7
 eps = 0.2                            # general tolerance: here only the single-step-turn test (max_empty, skip_eps, skip2_eps set below); loop_z_dp_u: default 0.01
-max_empty = 0.1
+max_empty = 0.2                     # NSG: a path without a shooting region only costs rejected moves (<= 20% of that ensemble)
 skip2_eps = 0.05
 length_budget = 20000
 

@@ -66,6 +66,28 @@ intermediate.
 | channel-aware progress | path CVs s_1, z_1, s_2, z_2 (Branduardi type) built from frames of your full-coordinate reactive paths of each pathway | separate progress from channel choice; natural committor inputs; s_i also define the exit gates |
 | ligand orientation | ring-normal tilt relative to the pocket axis; amidine-axis angle (as cos) | the reorientation step at the intermediate |
 
+**Implemented (30 Nov 2026):** `DATA/APPTIS/simulations/OP_npneq.py`, class `TrypsinCVs` (alias `COM_Distance`,
+so existing tomls only need `module = "OP_npneq.py"`).
+- **27 columns.** λ and the OP_new26 CVs are identical to OP_new26 (checked on 11 frames). The triad CVs are
+  dropped, and the angle is returned as `cos_angle`. Added: salt bridge, tilt, water (`w_site`, `w_mouth`,
+  `w_bridge`, `w_amidine`, `w_lig`) and loops (`rmsd_L1/L2/L3/LL`, `d_L1_L2/L2_L3/L1_L3`). `CV_NAMES` in the
+  module lists them in order.
+- **Speed:** 1.2 ms per frame (OP_new26: 0.8 ms).
+- **Reference:** `refframe.pdb` next to `conf.gro` is picked up automatically as the bound reference. The current
+  `conf.gro` has the salt bridge transiently broken (amidine N–O 5.0 Å).
+- **Test on an AMBER/ad hoc REPPTIS reactive path** (`water_resname="TP3"`, `water_oxygen="O"`): the salt bridge
+  breaks at λ ≈ 3.5 Å, `w_bridge` → 0, `w_amidine` 2.3 → 6, `cos_tilt` 0.95 → ≈ 0, and `rmsd_L2` peaks (1.7 Å)
+  in the transition region.
+- **Notebook:** the line `X[:, 1] = np.cos(X[:,1])` in `infretis_staple_trypsin.ipynb` takes the cosine of an
+  angle in **degrees**; with OP_npneq, drop it.
+- **Path CVs added** (columns 27–30, named `PATHCV_pw1_s/z`, `PATHCV_pw2_s/z`; reference-dependent, see
+  `PATHCV_DOC` in the module). They are progress and distance along reference paths of the ligand COM in the
+  pocket frame. References are in `trypsin_pathcv_refs.npz`, rebuilt with `OP_npneq.py build-pathcv`.
+  - pw1 = CHARMM infinit4 path 3748, assigned to pathway 1 (long intermediate, passes His57/Ser195).
+  - pw2 = AMBER REPPTIS path 10918, stitched from its pieces, assigned to pathway 2 (passes Gly216).
+  - They tell the channels apart for λ < 7 Å but not beyond, where the two routes pass close together.
+  - Replace pw2 with a continuous CHARMM pathway-2 path when available.
+
 Two technical notes:
 - Store full coordinates for a sparse subset (e.g. one accepted path in 50, plus all reactive paths), so new CVs
   never again require resampling.

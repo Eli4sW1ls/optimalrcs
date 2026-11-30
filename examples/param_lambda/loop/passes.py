@@ -238,12 +238,29 @@ def dp_set(model, paths, ic, mode, run_dir, rpaths, log):
     [interfaces] regions = "split" (default: split windows > max_len_ratio x the median), true (evening and balance)
     or false. None if no set with at least two interior interfaces passes the gate."""
     lm = itf.level_model(model, run_dir, ic, log=log)
-    placed = itf.place_dp(lm, paths, ic, mode, log=log)
-    if (placed is None or len(placed['interfaces']) < 4) and lm is not model:
-        # the measured levels of a poor run (few reaches of B, a level far off) can leave no feasible set: the model's
-        common.say('placement (dp): no feasible set on the measured levels; dp on the model levels', log=log)
-        lm = model
-        placed = itf.place_dp(lm, paths, ic, mode, log=log)
+    local = None
+    if mode == 'staple' and run_dir and ic.get('ban_measured', True):      # the last run's measured local p
+        try:
+            from loop import rates
+            local = rates.local_probs(run_dir, burn_in=float(ic.get('levels_burn_in', 0.1)))
+        except Exception:                                    # noqa: BLE001  (infinit's pass 0: no staple data)
+            local = None
+    # attempts, each only if the one before found no set with two interior interfaces: the measured levels, the model's
+    # levels (a poor run can leave no feasible set on the measured ones: few reaches of B, a level far off), then both
+    # again without the p-floor on the pairs (the gap rule stays): a pair at p 0.03 near B is better than the old
+    # plan's interfaces on lambda_B (loop_wq2 pass 2: 0.9998 and 1.0 next to B, gap fails)
+    tries = [('measured levels', lm, ic)]
+    if lm is not model:
+        tries.append(('model levels', model, ic))
+    tries += [(f'{name} without the p-floor', m, dict(ic, p_floor=0.0)) for name, m, _ in list(tries)]
+    placed = None
+    for i, (name, m, c_) in enumerate(tries):
+        if i:
+            common.say(f'placement (dp): no feasible set; dp on the {name}', log=log)
+        placed = itf.place_dp(m, paths, c_, mode, log=log, local=local if c_ is ic else None)
+        if placed is not None and len(placed['interfaces']) >= 4:
+            lm = m
+            break
     if placed is None or len(placed['interfaces']) < 4:
         common.say('placement (dp): no feasible set with two or more interior interfaces', log=log)
         return None

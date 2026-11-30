@@ -167,6 +167,50 @@ Suggested order: cavity–C60 (now) → 5-ALA reanalysis (existing data, cheap) 
 
 ---
 
+## 7. Pathway multiplicity of the candidates (added 30 Nov 2026)
+
+**What matters for StapleTIS is not the number of exits but whether shooting can move paths between them.**
+- **Harmless:**
+  - a *continuum* of exit points (a wide mouth, lateral position in a membrane);
+  - *symmetry-equivalent* channels (two identical portals);
+  - channels that *branch right at the bound state*, where every path starts, so one shot from early in a path switches channel.
+- **Hard:**
+  - channels separated by an **orthogonal barrier or a slow variable**: loop or helix gating, or a long-lived intermediate on only one channel.
+  - The channel populations in the path ensemble then do not relax, and both k and q are biased (see [trypsin_strategy.md](trypsin_strategy.md) §4).
+
+| System | Pathways | Type | StapleTIS risk | Verdict |
+|---|---|---|---|---|
+| Cavity + C60, axial | 1 | single (constrained) | none | toy; set up |
+| Cavity + C60, free | off-axis route 20× faster than axial | rotational continuum in (z, ρ) | low | toy |
+| **Octa-acid hosts (OAH, OAMe/TEMOA) + SAMPL5 guests** | **1 portal** (deep cavitand, closed bottom) | single, **multi-step**: intermediates labelled by the cavity water count; residence time tracks the time water stays trapped in the cavity (Debnath & Parrinello) | low | **best single-pathway host–guest**: water CVs known (Rizzi 2021), 12 host–guest pairs, published GAMBES rates to compare against |
+| CB7–B2 | 2 portals | symmetry-equivalent, branch at the bound state | low (use the symmetric λ = \|z\|) | benchmark vs Breebaart (AIMMD-TIS) |
+| β-cyclodextrin | 2 rims, not equivalent; "multiple pathways" (Tang & Chang) | branch at the bound state; which rim each route uses is not confirmed | low–medium | optional |
+| **5-ALA / esters through DPPC** | 1 (lateral continuum) | single; metastable headgroup states are *sequential*, not parallel | low | **keep as the cancer-relevant simple case** |
+| Martini permeants | 1 | single | low | cheap fallback |
+| Lipid flip-flop | 4 mechanisms (Post & Hummer) | distinct, separated by membrane rearrangement (tunnelling vs pore) | high | not for validation |
+| **Gramicidin A, K⁺/Na⁺ permeation** | **1 (single-file pore)** | single; known variables: ion z, water wire, carbonyl libration; no committor work found | low | single-pathway biological option (not cancer) |
+| KcsA conduction | 1 pore, several knock-on mechanisms | mechanistic variants, force-field dependent | high | no |
+| **c-Src–dasatinib** | **1 exit**, several *sequential* metastable intermediates; 12/12 metaD runs; water entering the Glu–Lys salt bridge as the switch | single, multi-step, long-lived intermediates | medium (long paths: REPPTIS / memory reduction) | **cancer target, single channel** |
+| HSP90 N-terminal domain | one main route plus a slower route under α-helix 3 (τRAMD, one compound) | distinct, gated by the α3 loop-vs-helix state | medium | pick a loop binder with a fast k_off |
+| Carbonic anhydrase II (model for cancer targets CA IX/XII) | conical pocket with one mouth; steered MD gives 6 routes over the mouth, one dominant (the substrate path) | near-continuum at the mouth | low–medium | cancer-related single-mouth option; **Zn²⁺ force field** and slow sulfonamide k_off are the caveats; weak coumarin-type inhibitors unbind fast |
+| FKBP12 + small ligands | wide, shallow pocket; exit points form a cloud (WExplore, von Mises–Fisher fits) | continuum | low | simple protein–ligand single-exit case; ns–µs unbinding |
+| MDM2–nutlin | open groove plus a disordered lid; no unbinding-pathway study found | probably continuum, lid as slow variable | unknown | cancer target; open question |
+| BRD4–inhibitors | one pocket opening (ZA/BC loops); WExplore work focuses on poses; channel multiplicity not reported | probably single, ZA-loop gating | unknown | cancer target; needs a check |
+| Trypsin–benzamidine | 2 main + 2 rare (REVO only) | distinct, loop-gated; pathway 1 has a long intermediate | **high** | per-channel plan ([trypsin_strategy.md](trypsin_strategy.md)) |
+| T4L L99A–benzene | 4–5 routes | distinct, helix-gated | high | no |
+| CDK2 inhibitors | 2 routes (αD helix vs β1/β2) | distinct | high | no |
+| ABL–imatinib | ≥ 2, differ between wild type and mutant | distinct, large conformational change | very high | outlook only |
+
+**Single-pathway shortlist:**
+1. Octa-acid host–guest (simple; known water CVs; reference rates).
+2. 5-ALA permeation (cancer-relevant; existing ∞RETIS data).
+3. c-Src–dasatinib (cancer target; one exit with sequential intermediates, so long paths but no channel mixing problem).
+4. Optionally FKBP12 fragments (cheap protein–ligand) or gramicidin A (ion channel).
+
+CA IX/XII would be the cancer-relevant single-mouth enzyme, but only with a validated Zn²⁺ model.
+
+---
+
 ## Sources
 
 **Host–guest, toy and committor methods**
@@ -213,3 +257,15 @@ Suggested order: cavity–C60 (now) → 5-ALA reanalysis (existing data, cheap) 
 - T4L L99A: Wang, Martins, Lindorff-Larsen — [Chem. Sci. 2017](https://pubs.rsc.org/en/content/articlehtml/2017/sc/c7sc01627a); τRAMD routes — [arXiv 2010.08763](https://arxiv.org/pdf/2010.08763); weighted-ensemble routes — [PMC5859887](https://pmc.ncbi.nlm.nih.gov/articles/PMC5859887)
 - β-cyclodextrin MD kinetics (Tang & Chang) — [PMC5920803](https://pmc.ncbi.nlm.nih.gov/articles/PMC5920803)
 - K⁺ channel permeation mechanisms (review) — [arXiv 2103.01587](https://arxiv.org/pdf/2103.01587)
+
+**Added for §7 (pathway multiplicity)**
+- Debnath & Parrinello, Computing rates and understanding unbinding mechanism in host–guest systems (octa-acids, water intermediates) — [arXiv 2111.07300](https://arxiv.org/pdf/2111.07300)
+- Barnett et al., cavity hydration of OA/TEMOA/TEXMOA — [par.nsf.gov 10157671](https://par.nsf.gov/servlets/purl/10157671)
+- CB7–guest forced-dissociation pathways — [PMC3383817](https://pmc.ncbi.nlm.nih.gov/articles/PMC3383817); fast guest exchange in CB7 — [doi:10.1039/C0CP02349C](https://doi.org/10.1039/C0CP02349C)
+- Tiwary, Mondal, Berne, Src–dasatinib (sequential intermediates, water switch) — [PMC5451192](https://pmc.ncbi.nlm.nih.gov/articles/PMC5451192)
+- τRAMD workflow incl. HSP90 egress routes — [arXiv 2006.11066](https://arxiv.org/pdf/2006.11066); dissociation mechanisms review — [arXiv 1809.04540](https://arxiv.org/pdf/1809.04540)
+- Carbonic anhydrase II inhibitor (FC5) exit routes — [PubMed 25849760](https://pubmed.ncbi.nlm.nih.gov/25849760); weak inhibitor at the hCA II mouth — [Chem. Phys. Impact 2023](https://doaj.org/article/a646a38aa9c844e5973d435993be957e)
+- Dickson & Lotz, ligand release pathways with WExplore (FKBP12, exit-point clouds) — [record](https://bvbvf1.bib-bvb.de/vufind/PrimoRecord/cdi_proquest_miscellaneous_1855384805)
+- WExplore BRD4–MS436 / Baz2B — [bioRxiv 346817](https://www.biorxiv.org/content/10.1101/346817v1.full.pdf), [PMC6224774](https://pmc.ncbi.nlm.nih.gov/articles/PMC6224774)
+- MDM2 lid dynamics with ligands — [PMC4457491](https://pmc.ncbi.nlm.nih.gov/articles/PMC4457491); nutlin vs p53 encounter (BD) — [PMC3587439](https://pmc.ncbi.nlm.nih.gov/articles/PMC3587439)
+- CDK2 roniciclib routes and string-method RC — [PMC9097281](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9097281/)

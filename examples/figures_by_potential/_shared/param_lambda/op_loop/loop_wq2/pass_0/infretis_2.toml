@@ -15,8 +15,9 @@ wmdrun = [
 [simulation]
 interfaces = [
     0.0,
-    0.096,
-    0.15,
+    0.065,
+    0.132,
+    0.205,
     1.0,
 ]
 steps = 200
@@ -25,6 +26,7 @@ load_dir = "load"
 shooting_moves = [
     "sh",
     "sh",
+    "wf",
     "wf",
     "wf",
 ]
@@ -127,23 +129,24 @@ steps_per_iter = [
     200,
     200,
 ]
-prev_Pcross = 0.2239769524555751
+prev_Pcross = 0.2722589423069702
 
 [current]
-traj_num = 241
+traj_num = 243
 cstep = 0
 active = [
-    237,
     238,
     239,
     240,
+    241,
+    242,
 ]
 locked = []
-size = 4
+size = 5
 wsubcycles = [
-    1238,
+    1154,
 ]
-tsubcycles = 1238
+tsubcycles = 1154
 
 [current.frac]
 

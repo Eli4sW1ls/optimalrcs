@@ -141,18 +141,18 @@ steps_per_iter = [
 ]
 
 [current]
-traj_num = 237
+traj_num = 238
 cstep = 200
 active = [
     235,
-    236,
+    237,
 ]
 locked = []
 size = 2
 wsubcycles = [
-    1238,
+    1154,
 ]
-tsubcycles = 1238
+tsubcycles = 1154
 
 [current.frac]
 235 = [
@@ -160,9 +160,9 @@ tsubcycles = 1238
     "0.0",
     "0.0",
 ]
-236 = [
+237 = [
     "0.0",
-    "3.0",
+    "2.0",
     "0.0",
 ]
 

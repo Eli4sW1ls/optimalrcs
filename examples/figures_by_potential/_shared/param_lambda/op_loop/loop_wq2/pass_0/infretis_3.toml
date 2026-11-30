@@ -15,14 +15,15 @@ wmdrun = [
 [simulation]
 interfaces = [
     0.0,
-    0.069,
-    0.107,
-    0.159,
-    0.223,
-    0.255,
-    0.377,
-    0.442,
-    0.48,
+    0.061,
+    0.118,
+    0.142,
+    0.202,
+    0.24,
+    0.38,
+    0.539,
+    0.568,
+    0.571,
     1.0,
 ]
 steps = 200
@@ -31,6 +32,7 @@ load_dir = "load"
 shooting_moves = [
     "sh",
     "sh",
+    "wf",
     "wf",
     "wf",
     "wf",
@@ -139,10 +141,10 @@ steps_per_iter = [
     200,
     200,
 ]
-prev_Pcross = 0.29468869262760183
+prev_Pcross = 0.29073921098171623
 
 [current]
-traj_num = 469
+traj_num = 470
 cstep = 0
 active = [
     459,
@@ -155,13 +157,14 @@ active = [
     466,
     467,
     468,
+    469,
 ]
 locked = []
-size = 10
+size = 11
 wsubcycles = [
-    7490,
+    12248,
 ]
-tsubcycles = 7490
+tsubcycles = 12248
 
 [current.frac]
 
@@ -171,5 +174,5 @@ has_uint32 = 0
 uinteger = 0
 
 [current.rng_state.state]
-state = 68273059313445094520519418506139146705
+state = 27567495158354200017918619079320286504
 inc = 87136372517582989555478159403783844777
