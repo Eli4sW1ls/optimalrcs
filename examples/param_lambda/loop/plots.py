@@ -799,6 +799,7 @@ PROD_RUNS = [('production', 'learned lambda', BLUE), ('production_refill3', 'lea
              ('production_measured_rep/run', 'same set, other seed', '#b197fc'),
              ('production_balanced', 'learned lambda, refined for acceptance (19 interfaces)', '#0ca678'),
              ('production_var', 'learned lambda, refined for pair variance (16 interfaces)', '#f59f00'),
+             ('production_s2', 'same set, replica (new seed)', '#f08c00'),
              ('production_seed', 'seed lambda', RED)]
 
 
