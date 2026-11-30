@@ -88,8 +88,15 @@ def _save_arms(exp, arms):
     json.dump(arms, open(os.path.join(exp, 'arms.json'), 'w'), indent=1)
 
 
+LONG = {'P3': ('rejections', None, 0), 'Pst3': ('staple', None, 1)}      # (weighting, mirrored, pass offset) of the long P run
+REWEIGHT = {'PstEq': 'ens', 'PstPc': 'piece'}      # reweightings of the Pst data (same frames, no new pass)
+CYC_LONG = 20400                                   # cycles of the long P run (3 x the 6800 of the first run)
+
+
 def _pass_id(kind, seed):
     """Pool pass index of an arm's data: 100 + 10 seed + {P 0, Ph 1, L 2, Lh 3}."""
+    if kind in LONG:                                            # the extended P runs (extend / ingest-long stages)
+        return 200 + 10 * int(seed) + LONG[kind][2]
     return 100 + 10 * int(seed) + {'P': 0, 'Ph': 1, 'L': 2, 'Lh': 3, 'Pst': 4, 'Pnm': 5, 'Pstnm': 6, 'Pab': 7, 'Pstab': 8, 'Ltr': 9}[kind]
 
 
@@ -137,6 +144,37 @@ def run_p(a):
     elif be.cost(rd)['cycles'] < steps:
         be.resume(rd, steps)
     common.say(f'P run seed {a.seed}: {be.cost(rd)} ({time.time() - t0:.0f} s)', log=_log(exp))
+
+
+def extend(a):
+    """Resume the P run of a seed in place to CYC_LONG cycles (the first-run data are already in the pool)."""
+    exp = _exp(a.exp)
+    rd = os.path.join(exp, f'p_s{a.seed}', 'run')
+    t0 = time.time()
+    be.resume(rd, int(a.cycles))
+    common.say(f'extend seed {a.seed}: {be.cost(rd)} ({time.time() - t0:.0f} s)', log=_log(exp))
+
+
+def ingest_long(a):
+    """Store the long P run (path_f and path_f / path_w weighting, mirrored pieces as in the staple default)."""
+    exp = _exp(a.exp)
+    cfg, model_path, intfs = _src()
+    system, cap = cfg['system_spec'], cfg['pool'].get('cap_paths_per_ensemble')
+    cap = None if cap is None else 3 * int(cap)                 # three times the data: no truncation back to the old cap
+    pool = pool_mod.Pool(exp)
+    rd = os.path.join(exp, f'p_s{a.seed}', 'run')
+    cost = be.cost(rd)
+    arms = _arms(exp)
+    for kind, (wt, rev, _) in LONG.items():
+        k = _pass_id(kind, a.seed)
+        m = _store_run(pool, k, rd, os.path.join(rd, 'infretis_data.txt'),
+                       dict(interfaces=intfs, lambda_model=model_path, md_steps=int(cost['md_steps']), cycles=cost['cycles']),
+                       system, cap, weighting=wt, reversed_pieces=rev)
+        arms[f'{kind}_s{a.seed}'] = dict(pass_index=k, md_steps=int(cost['md_steps']), frames=m['n_frames'],
+                                         pieces=m['n_pieces'], weighting=wt)
+        common.say(f'ingest-long seed {a.seed} {kind}: weighting {wt}: {m["n_frames"]} frames, {m["n_pieces"]} pieces, '
+                   f'{cost["md_steps"]} MD steps, {cost["cycles"]} cycles', log=_log(exp))
+    _save_arms(exp, arms)
 
 
 def _store_run(pool, k, rd, data_file, meta_extra, system, cap, weighting='rejections', reversed_pieces=None):
@@ -453,6 +491,21 @@ def arm_view(a, pool, arm, mode, cfg):
         parts.append(select(pool, [_pass_id('P', a.seed)], bi, cap, None, a.seed))
     elif arm == 'L':
         parts.append(select(pool, [_pass_id('L', a.seed)], bi, None, None, a.seed))
+    elif arm in LONG:
+        cp = None if cap is None else 3 * int(cap)
+        parts.append(select(pool, [_pass_id(arm, a.seed)], bi, cp, None, a.seed))
+    elif arm in REWEIGHT:
+        v = select(pool, [_pass_id('Pst', a.seed)], bi, cap, None, a.seed)
+        w = v.w.astype(np.float64)
+        if REWEIGHT[arm] == 'ens':                              # every ensemble the same total weight
+            for e in np.unique(v.ens):
+                m = v.ens == e
+                w[m] *= (len(w) / len(np.unique(v.ens))) / w[m].sum()
+        else:                                                   # every piece the same total weight
+            cnt = np.bincount(v.piece, weights=w)
+            w = w / cnt[v.piece]
+        v.w = (w / w.mean()).astype(np.float32)
+        parts.append(v)
     elif arm in ABLATE or arm in DERIVED:
         parts.append(select(pool, [_pass_id(arm, a.seed)], bi, None if arm == 'Ltr' else cap, None, a.seed))
     elif arm == 'M':
@@ -554,7 +607,8 @@ def report(a):
         groups.setdefault((r['arm'], r['mode']), []).append(r)
     order = [('base', 'inf'), ('P', 'inf'), ('L', 'inf'), ('M', 'inf'), ('P', 'alone'), ('L', 'alone'), ('M', 'alone'),
              ('Pst', 'alone'), ('Pnm', 'alone'), ('Pstnm', 'alone'),
-             ('Pab', 'alone'), ('Pstab', 'alone'), ('Ltr', 'alone')]
+             ('Pab', 'alone'), ('Pstab', 'alone'), ('Ltr', 'alone'),
+             ('PstEq', 'alone'), ('PstPc', 'alone'), ('P3', 'alone'), ('Pst3', 'alone')]
     bands = [f'{b[0]:.0e}-{b[1]:.2g}' for b in zip(BANDS[:-1], BANDS[1:])]
 
     def ms(vals):
@@ -594,6 +648,8 @@ def main():
     s = sub.add_parser('setup'); s.add_argument('--seeds', type=int, nargs='+', default=[1, 2, 3]); s.add_argument('--cycles', type=int, default=3400)
     for name in ('run-p', 'ingest'):
         s = sub.add_parser(name); s.add_argument('seed', type=int)
+    s = sub.add_parser('extend'); s.add_argument('seed', type=int); s.add_argument('--cycles', type=int, default=CYC_LONG)
+    s = sub.add_parser('ingest-long'); s.add_argument('seed', type=int)
     s = sub.add_parser('ablate'); s.add_argument('seed', type=int)
     s = sub.add_parser('derive'); s.add_argument('seed', type=int)
     s = sub.add_parser('launch'); s.add_argument('seed', type=int)
@@ -604,7 +660,7 @@ def main():
     s.add_argument('--candidates', type=int, default=2_000_000, help='candidate launch frames drawn from the infinit paths')
     s.add_argument('--abs-batch', type=int, default=8, help='runs to absorption per batch (the budget overshoots by <= one batch)')
     s.add_argument('--short-batch', type=int, default=4000)
-    s = sub.add_parser('fit'); s.add_argument('seed', type=int); s.add_argument('arm', choices=['base', 'P', 'L', 'M', 'Pst', 'Pnm', 'Pstnm', 'Pab', 'Pstab', 'Ltr'])
+    s = sub.add_parser('fit'); s.add_argument('seed', type=int); s.add_argument('arm', choices=['base', 'P', 'L', 'M', 'Pst', 'Pnm', 'Pstnm', 'Pab', 'Pstab', 'Ltr', 'PstEq', 'PstPc', 'P3', 'Pst3'])
     s.add_argument('mode', choices=['inf', 'alone'])
     s.add_argument('--iters', type=int, help='teacher iterations (default: the fit config)')
     s.add_argument('--inf-frames', type=int, default=2_500_000, help='frames of the infinit subsample (+inf fits)')
@@ -612,7 +668,7 @@ def main():
     a = ap.parse_args()
     if a.cmd == 'fit' and a.arm == 'base':
         a.mode = 'inf'
-    {'setup': setup, 'run-p': run_p, 'ingest': ingest, 'ablate': ablate, 'derive': derive, 'launch': launch, 'fit': fit, 'report': report}[a.cmd](a)
+    {'setup': setup, 'run-p': run_p, 'ingest': ingest, 'extend': extend, 'ingest-long': ingest_long, 'ablate': ablate, 'derive': derive, 'launch': launch, 'fit': fit, 'report': report}[a.cmd](a)
 
 
 if __name__ == '__main__':

@@ -265,5 +265,47 @@
   "md_steps": 3792707,
   "mode": "trunc",
   "source": "L"
+ },
+ "P3_s1": {
+  "pass_index": 210,
+  "md_steps": 9601893,
+  "frames": 8650154,
+  "pieces": 16163,
+  "weighting": "rejections"
+ },
+ "Pst3_s1": {
+  "pass_index": 211,
+  "md_steps": 9601893,
+  "frames": 8650154,
+  "pieces": 16163,
+  "weighting": "staple"
+ },
+ "P3_s2": {
+  "pass_index": 220,
+  "md_steps": 11388848,
+  "frames": 10337263,
+  "pieces": 17019,
+  "weighting": "rejections"
+ },
+ "Pst3_s2": {
+  "pass_index": 221,
+  "md_steps": 11388848,
+  "frames": 10337263,
+  "pieces": 17019,
+  "weighting": "staple"
+ },
+ "P3_s3": {
+  "pass_index": 230,
+  "md_steps": 11302297,
+  "frames": 9374856,
+  "pieces": 16602,
+  "weighting": "rejections"
+ },
+ "Pst3_s3": {
+  "pass_index": 231,
+  "md_steps": 11302297,
+  "frames": 9374856,
+  "pieces": 16602,
+  "weighting": "staple"
  }
 }
