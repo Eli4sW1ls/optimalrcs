@@ -1,5 +1,5 @@
 [runner]
-workers = 4
+workers = 1
 files = []
 wmdrun = [
     "not used",
@@ -15,42 +15,35 @@ wmdrun = [
 [simulation]
 interfaces = [
     0.05,
-    0.05924013609860953,
-    0.07112849765778842,
-    0.09242380776759146,
-    0.1483882438577878,
-    0.2879010225400392,
-    0.7029279334900068,
-    0.8272216234525757,
-    0.8496517716761883,
-    0.8499841553296373,
     0.85,
 ]
-steps = 2000
-seed = 2
+steps = 200
+seed = 0
 load_dir = "load"
 shooting_moves = [
     "sh",
     "sh",
-    "sh",
-    "sh",
-    "sh",
-    "sh",
-    "sh",
-    "sh",
-    "sh",
-    "sh",
-    "sh",
 ]
-mode = "staple"
-staple_infinite_swap = true
+ensemble_engines = [
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+]
+zeroswap = 0.5
+pick_scheme = 0
 
 [simulation.tis_set]
 maxlength = 200000
 allowmaxlength = false
 zero_momentum = false
 n_jumps = 4
-staple = true
+staple = false
+quantis = false
+lambda_minus_one = false
+accept_all = false
 
 [engine]
 class = "ase"
@@ -95,9 +88,9 @@ periodic = [
 ]
 
 [orderparameter]
-class = "LearnedLambda"
+class = "SeedLambda"
 module = "/local/data/data-fbsskr/Students/elias/optimalrcs/examples/param_lambda/infretis_orderp.py"
-model = "/local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/models/lambda_2.npz"
+state_cv = 0
 
 [[orderparameter.cvs]]
 class = "Position"
@@ -122,3 +115,63 @@ pattern = false
 delete_old = false
 delete_old_all = false
 visual_validation = false
+data_file = "./infretis_data_1.txt"
+keep_maxop_trajs = false
+keep_traj_fnames = []
+keep_status = []
+
+[infinit]
+pL = 0.3
+lamres = 0.001
+skip = 0.1
+initial_conf = "initial.traj"
+cstep = 0
+steps_per_iter = [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+]
+
+[current]
+traj_num = 114
+cstep = 98
+active = [
+    113,
+    112,
+]
+locked = []
+size = 2
+wsubcycles = [
+    5063,
+]
+tsubcycles = 5063
+
+[current.frac]
+112 = [
+    "0.0",
+    "2.0",
+    "0.0",
+]
+113 = [
+    "1.0",
+    "0.0",
+    "0.0",
+]
+
+[current.rng_state]
+bit_generator = "PCG64"
+has_uint32 = 0
+uinteger = 0
+
+[current.rng_state.state]
+state = 240301155117081915342127878249811347205
+inc = 87136372517582989555478159403783844777
