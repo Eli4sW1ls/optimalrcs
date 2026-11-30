@@ -1,0 +1,243 @@
+{
+ "root": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop",
+ "started": "2026-11-30 21:19:40",
+ "rates": [],
+ "errors": [
+  {
+   "dir": "archive_2026-11-30/loop_wq22_noscreen/production/error_analysis",
+   "nskip": 946,
+   "interval": 50,
+   "orders": "load",
+   "seconds": 14.0
+  },
+  {
+   "dir": "loop_stag/production/error_analysis",
+   "nskip": 997,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 12.0
+  },
+  {
+   "dir": "loop_wq2/production/error_analysis",
+   "nskip": 3858,
+   "interval": 50,
+   "orders": "load",
+   "seconds": 32.2
+  },
+  {
+   "dir": "loop_wq22_fit2/production/error_analysis",
+   "nskip": 979,
+   "interval": 50,
+   "orders": "load",
+   "seconds": 10.4
+  },
+  {
+   "dir": "loop_z/production/error_analysis",
+   "nskip": 1306,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 12.2
+  },
+  {
+   "dir": "loop_z/production_dp_nsh2/error_analysis",
+   "nskip": 1115,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 16.3
+  },
+  {
+   "dir": "loop_z/production_nsh2/error_analysis",
+   "nskip": 1143,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 21.2
+  },
+  {
+   "dir": "loop_z/production_refill3/error_analysis",
+   "nskip": 3001,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 36.3
+  },
+  {
+   "dir": "loop_z/production_refill3/error_analysis_20k",
+   "nskip": 1191,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 34.8
+  },
+  {
+   "dir": "loop_z/production_seed/error_analysis",
+   "nskip": 3271,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 31.3
+  },
+  {
+   "dir": "loop_z/production_seed/error_analysis_20k",
+   "nskip": 1290,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 32.1
+  },
+  {
+   "dir": "loop_z_dp/production/error_analysis",
+   "nskip": 1207,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 10.1
+  },
+  {
+   "dir": "loop_z_dp/production_balanced/error_analysis",
+   "nskip": 2118,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 56.8
+  },
+  {
+   "dir": "loop_z_dp/production_measured/error_analysis",
+   "nskip": 2187,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 31.9
+  },
+  {
+   "dir": "loop_z_dp/production_measured/error_analysis_burn40",
+   "nskip": 8749,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 22.5
+  },
+  {
+   "dir": "loop_z_dp/production_measured_rep/run/error_analysis",
+   "nskip": 2163,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 31.6
+  },
+  {
+   "dir": "loop_z_dp/production_measured_rep/run/error_analysis_burn40",
+   "nskip": 8652,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 22.0
+  },
+  {
+   "dir": "loop_z_dp/production_refill/error_analysis",
+   "nskip": 1164,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 15.7
+  },
+  {
+   "dir": "loop_z_dp/production_var/error_analysis",
+   "nskip": 2033,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 37.6
+  },
+  {
+   "dir": "loop_z_dp/production_var/error_analysis_burn40",
+   "nskip": 8132,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 27.3
+  },
+  {
+   "dir": "loop_z_dp/production_var_dt4/error_analysis",
+   "nskip": 2056,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 37.4
+  },
+  {
+   "dir": "loop_z_dp/production_var_dt4/error_analysis_burn40",
+   "nskip": 8224,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 27.0
+  },
+  {
+   "dir": "loop_z_dp_u/production/error_analysis",
+   "nskip": 1109,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 19.6
+  },
+  {
+   "dir": "loop_zu/production/error_analysis",
+   "nskip": 1737,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 7.1
+  },
+  {
+   "dir": "loop_zu_b/production/error_analysis",
+   "nskip": 1270,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 12.9
+  },
+  {
+   "dir": "loop_zu_b_s2/production/error_analysis",
+   "nskip": 1273,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 11.6
+  },
+  {
+   "dir": "loop_zu_xy_b/production/error_analysis",
+   "nskip": 1166,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 18.4
+  },
+  {
+   "dir": "loop_zu_xy_b_s2_x12/production/error_analysis",
+   "nskip": 1291,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 12.0
+  },
+  {
+   "dir": "loop_zw/production/error_analysis",
+   "nskip": 1162,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 20.1
+  },
+  {
+   "dir": "loop_zw_paths/production/error_analysis",
+   "nskip": 1177,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 20.6
+  },
+  {
+   "dir": "loop_zw_s2/production/error_analysis",
+   "nskip": 1179,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 20.3
+  },
+  {
+   "dir": "loop_zw_x12/production/error_analysis",
+   "nskip": 1151,
+   "interval": 50,
+   "orders": "h5",
+   "seconds": 20.2
+  }
+ ],
+ "skipped": [
+  "loop_well_lgv/production/error_analysis",
+  "loop_z_lgv/production/error_analysis",
+  "loop_z_lgv/production_seed/error_analysis"
+ ],
+ "failed": [
+  {
+   "run": "loop_z_dp/production_balanced/error_analysis_burn40",
+   "error": "TypeError(\"expected string or bytes-like object, got 'NoneType'\")"
+  }
+ ],
+ "finished": "2026-11-30 21:31:55"
+}

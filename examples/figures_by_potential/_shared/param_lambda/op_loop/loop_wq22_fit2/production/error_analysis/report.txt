@@ -16,7 +16,7 @@ Paths available : 8816 (after skip)
 Path lengths    : 8816/8816 paths (0 from cache, 8816 read from order.txt)
 Running estimates: 176 steps, 50 -> 8816 (step 50)
 
-Running estimates completed in 3s.
+Running estimates completed in 2s.
 
 Using 176 valid snapshots for error analysis (skipping first 0 for stability)
 Using 176 snapshots with finite rates for the rate error analysis
@@ -36,13 +36,13 @@ Using 176 snapshots with finite rates for the rate error analysis
     
     Rates (time in engine time units; _nb = tau2 only, not balanced):
     ---------------------------------------------------
-    Flux        :  3.188570e-01  +- 7.206e-03  (2.26%)
-    Flux_nb     :  3.194956e-01  +- 7.180e-03  (2.25%)
-    MFPT_AB     :  2.727389e+05  +- 1.170e+06  (429.09%)
-    MFPT_nb_AB  :  2.721938e+05  +- 1.168e+06  (429.07%)
-    Rate        :  3.666511e-06  +- 1.585e-06  (43.24%)
-    Rate_nb     :  3.673854e-06  +- 1.590e-06  (43.27%)
-    1/MFPT_AB    :  3.666511e-06  (should match Rate)
+    Flux        :  4.189378e-01  +- 9.671e-03  (2.31%)
+    Flux_nb     :  4.197668e-01  +- 9.498e-03  (2.26%)
+    MFPT_AB     :  2.075838e+05  +- 8.108e+05  (390.60%)
+    MFPT_nb_AB  :  2.071739e+05  +- 8.090e+05  (390.49%)
+    Rate        :  4.817331e-06  +- 2.066e-06  (42.88%)
+    Rate_nb     :  4.826864e-06  +- 2.073e-06  (42.94%)
+    1/MFPT_AB    :  4.817331e-06  (should match Rate)
 
 Written to /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22_fit2/production/error_analysis:
   pcross_runav.txt

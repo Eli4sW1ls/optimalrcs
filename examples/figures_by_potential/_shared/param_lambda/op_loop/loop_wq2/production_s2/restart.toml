@@ -1,0 +1,358 @@
+[runner]
+workers = 4
+files = []
+wmdrun = [
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+]
+
+[simulation]
+interfaces = [
+    0.0,
+    0.14759180109216172,
+    0.2553958881158026,
+    0.3801748931213005,
+    0.5124157586935809,
+    0.6199309521352026,
+    0.7329157658190243,
+    0.8819432717523956,
+    0.9850354155329348,
+    0.9983974145118669,
+    1.0,
+]
+steps = 80000
+seed = 2000
+load_dir = "load"
+shooting_moves = [
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+]
+mode = "staple"
+staple_infinite_swap = true
+ensemble_engines = [
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+]
+zeroswap = 0.5
+pick_scheme = 0
+
+[simulation.tis_set]
+maxlength = 200000
+allowmaxlength = false
+zero_momentum = false
+n_jumps = 4
+staple = true
+quantis = false
+lambda_minus_one = false
+accept_all = false
+
+[engine]
+class = "ase"
+engine = "ase"
+temperature = 11604.522060401008
+input_path = "."
+timestep = 0.5090252835578363
+subcycles = 1
+integrator = "overdamped_lgv"
+langevin_fixcm = false
+langevin_friction = 0.24556736971160156
+
+[engine.calculator_settings]
+class = "WolfeQuapp"
+dim = 2
+module = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/ase_calcs.py"
+
+[engine.particles]
+mass = [
+    1.0,
+]
+name = [
+    "H",
+]
+pos = [
+    [
+        -1.15,
+        1.5,
+        0.0,
+    ],
+]
+
+[engine.box]
+periodic = [
+    false,
+    false,
+]
+
+[orderparameter]
+class = "LearnedLambda"
+module = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/infretis_orderp.py"
+model = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/models/lambda_8.npz"
+
+[[orderparameter.cvs]]
+class = "WQState"
+module = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/wq.py"
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    0,
+    0,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    0,
+    1,
+]
+periodic = false
+
+[output]
+data_dir = "./"
+screen = 100
+pattern = false
+delete_old = false
+delete_old_all = false
+visual_validation = false
+data_file = "./infretis_data.txt"
+keep_maxop_trajs = false
+keep_traj_fnames = []
+keep_status = []
+
+[current]
+traj_num = 38557
+cstep = 80000
+active = [
+    38555,
+    38553,
+    38556,
+    38528,
+    38552,
+    38545,
+    38540,
+    38548,
+    38554,
+    38542,
+    38538,
+]
+locked = []
+size = 11
+wsubcycles = [
+    357532,
+    354438,
+    352260,
+    358235,
+]
+tsubcycles = 1422465
+
+[current.frac]
+38528 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "34.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+38538 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "33.0",
+    "0.0",
+]
+38540 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.9444444444444444445",
+    "8.722222222222222222",
+    "8.5",
+    "7.8333333333333333348",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+38542 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "24.0",
+    "0.0",
+    "0.0",
+]
+38545 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.5",
+    "9.333333333333333333",
+    "7.333333333333333334",
+    "6.8333333333333333343",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+38548 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.5",
+    "6.8333333333333333343",
+    "5.833333333333333334",
+    "5.833333333333333334",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+38552 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "9.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+38553 = [
+    "0.0",
+    "6.0",
+    "5.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+38554 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "9.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+38555 = [
+    "4.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+38556 = [
+    "0.0",
+    "0.5",
+    "1.5",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+
+[current.rng_state]
+bit_generator = "PCG64"
+has_uint32 = 0
+uinteger = 0
+
+[current.rng_state.state]
+state = 143265599491832198681245184999574563388
+inc = 92933908676661267779181454957559604545

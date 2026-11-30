@@ -1,13 +1,13 @@
 ================================================================================
 RUNNING ESTIMATE + RECURSIVE BLOCK ERROR ANALYSIS (infretis STAPLE)
 ================================================================================
-Simulation      : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/production
-Data file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/production/infretis_data.txt
-TOML file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/production/infretis.toml
-Output dir      : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/production/error_analysis
+Simulation      : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/archive_2026-11-30/loop_wq22_noscreen/production
+Data file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/archive_2026-11-30/loop_wq22_noscreen/production/infretis_data.txt
+TOML file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/archive_2026-11-30/loop_wq22_noscreen/production/infretis.toml
+Output dir      : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/archive_2026-11-30/loop_wq22_noscreen/production/error_analysis
 Interval        : 50 paths
 Skip from start : 946
-Order params    : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/production/load
+Order params    : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/archive_2026-11-30/loop_wq22_noscreen/production/load
 Time per frame  : 0.5090252835578363 x 1 subcycles x 1.0 = 0.509025
 
 Interfaces      : 12  [0.0, 0.15733276211155692, 0.26910249672685, 0.35888540173365313, 0.45925671522633393, 0.5737677325796355, 0.7181411144820522, 0.8971495727411316, 0.9457910544636009, 0.9721284439120274, 0.9863039796263804, 1.0]
@@ -16,7 +16,7 @@ Paths available : 8523 (after skip)
 Path lengths    : 8523/8523 paths (0 from cache, 8523 read from order.txt)
 Running estimates: 170 steps, 50 -> 8523 (step 50)
 
-Running estimates completed in 4s.
+Running estimates completed in 3s.
 
 Using 170 valid snapshots for error analysis (skipping first 0 for stability)
 Using 170 snapshots with finite rates for the rate error analysis
@@ -36,15 +36,15 @@ Using 170 snapshots with finite rates for the rate error analysis
     
     Rates (time in engine time units; _nb = tau2 only, not balanced):
     ---------------------------------------------------
-    Flux        :  3.121534e-01  +- 8.297e-03  (2.66%)
-    Flux_nb     :  3.124485e-01  +- 8.226e-03  (2.63%)
-    MFPT_AB     :  1.587328e+05  +- 4.695e+04  (29.58%)
-    MFPT_nb_AB  :  1.585829e+05  +- 4.686e+04  (29.55%)
-    Rate        :  6.299894e-06  +- 2.720e-06  (43.17%)
-    Rate_nb     :  6.305851e-06  +- 2.722e-06  (43.16%)
-    1/MFPT_AB    :  6.299894e-06  (should match Rate)
+    Flux        :  4.044258e-01  +- 4.699e-03  (1.16%)
+    Flux_nb     :  4.046836e-01  +- 4.645e-03  (1.15%)
+    MFPT_AB     :  1.225169e+05  +- 3.507e+04  (28.62%)
+    MFPT_nb_AB  :  1.224388e+05  +- 3.500e+04  (28.58%)
+    Rate        :  8.162140e-06  +- 3.393e-06  (41.57%)
+    Rate_nb     :  8.167344e-06  +- 3.394e-06  (41.56%)
+    1/MFPT_AB    :  8.162140e-06  (should match Rate)
 
-Written to /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq22/production/error_analysis:
+Written to /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/archive_2026-11-30/loop_wq22_noscreen/production/error_analysis:
   pcross_runav.txt
   qmat_runav.txt
   pmat_runav.txt

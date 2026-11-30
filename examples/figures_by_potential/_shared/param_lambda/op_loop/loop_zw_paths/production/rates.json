@@ -34,15 +34,15 @@
   0.85
  ],
  "time_per_frame": 0.002,
- "Flux": 0.012687320312720313,
- "Flux_nb": 0.012669511533132316,
- "MFPT_AB": 19873307.35710921,
- "MFPT_nb_AB": 19901242.084464863,
- "Rate": 5.031875077544327e-08,
- "Rate_nb": 5.024811997874109e-08,
- "rate_per_time": 2.5159375387721637e-05,
+ "Flux": 0.012850401422275474,
+ "Flux_nb": 0.012832726032476626,
+ "MFPT_AB": 19621100.370897103,
+ "MFPT_nb_AB": 19648125.85219078,
+ "Rate": 5.096554123281523e-08,
+ "Rate_nb": 5.08954394688316e-08,
+ "rate_per_time": 2.5482770616407615e-05,
  "rel_err_pcross": 0.5010182337870445,
- "rel_err_rate": 0.5370295344330989,
+ "rel_err_rate": 0.5375267408734387,
  "cost": {
   "cycles": 20000,
   "saved_frames": 12790978,
@@ -54,5 +54,19 @@
   "steps_per_ab": 23637186.386818934,
   "source": "loop/exact_zw.py (3DTPT on a grid, h = 0.004): examples/figures_by_potential/3d_zpot_w/exact/q_tpt_h0.004.npz"
  },
- "written": "2026-11-19 14:13:03"
+ "before_tau_fix": {
+  "pcross_global": 3.9660660829216765e-06,
+  "Flux": 0.012687320312720313,
+  "Flux_nb": 0.012669511533132316,
+  "MFPT_AB": 19873307.35710921,
+  "MFPT_nb_AB": 19901242.084464863,
+  "Rate": 5.031875077544327e-08,
+  "Rate_nb": 5.024811997874109e-08,
+  "rate_per_time": 2.5159375387721637e-05,
+  "rel_err_pcross": 0.5010182337870445,
+  "rel_err_rate": 0.5370295344330989,
+  "written": "2026-11-19 14:13:03"
+ },
+ "tau_fix": "2026-11-30: tistools get_tau_staple [0-] L-2; inftools PathTable.tau_sums hop_cell_mask",
+ "written": "2026-11-30 21:18:24"
 }

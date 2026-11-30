@@ -6,43 +6,44 @@ Data file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/
 TOML file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/production/infretis.toml
 Output dir      : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/production/error_analysis
 Interval        : 50 paths
-Skip from start : 944
+Skip from start : 3858
 Order params    : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/production/load
 Time per frame  : 0.5090252835578363 x 1 subcycles x 1.0 = 0.509025
 
 Interfaces      : 11  [0.0, 0.14759180109216172, 0.2553958881158026, 0.3801748931213005, 0.5124157586935809, 0.6199309521352026, 0.7329157658190243, 0.8819432717523956, 0.9850354155329348, 0.9983974145118669, 1.0]
 lm1             : None
-Paths available : 8498 (after skip)
-Path lengths    : 8498/8498 paths (0 from cache, 8498 read from order.txt)
-Running estimates: 169 steps, 50 -> 8498 (step 50)
+Paths available : 34723 (after skip)
+Path lengths    : 34721/34723 paths (0 from cache, 34723 read from order.txt)
+  !! 0 paths without order parameters and 2 failed tau computations; these keep their weight in P/Q but are left out of the tau averages
+Running estimates: 694 steps, 50 -> 34723 (step 50)
 
-Running estimates completed in 3s.
+Running estimates completed in 15s.
 
-Using 169 valid snapshots for error analysis (skipping first 0 for stability)
-Using 169 snapshots with finite rates for the rate error analysis
+Using 694 valid snapshots for error analysis (skipping first 0 for stability)
+Using 694 snapshots with finite rates for the rate error analysis
 
     Block Error Summary:
     ---------------------------------------------------
-    Data points analyzed          : 169
-    Max block length              : 33
+    Data points analyzed          : 694
+    Max block length              : 138
     
-    Final P_cross                 : 1.76676e-05
-    P_cross Rel. Error (Plateau)  : 0.4045 (40.45%)
-    P_cross Stat. Inefficiency    : 1.2
+    Final P_cross                 : 1.466e-05
+    P_cross Rel. Error (Plateau)  : 0.1091 (10.91%)
+    P_cross Stat. Inefficiency    : 0.8
     
-    Q Matrix Average Rel Error    : 0.1438
-    P Matrix Average Rel Error    : 0.5567
+    Q Matrix Average Rel Error    : 0.0664
+    P Matrix Average Rel Error    : 0.3118
     
     
     Rates (time in engine time units; _nb = tau2 only, not balanced):
     ---------------------------------------------------
-    Flux        :  3.087842e-01  +- 6.628e-03  (2.15%)
-    Flux_nb     :  3.092153e-01  +- 6.476e-03  (2.09%)
-    MFPT_AB     :  1.833025e+05  +- 4.645e+04  (25.34%)
-    MFPT_nb_AB  :  1.830470e+05  +- 4.650e+04  (25.40%)
-    Rate        :  5.455462e-06  +- 2.168e-06  (39.74%)
-    Rate_nb     :  5.463077e-06  +- 2.178e-06  (39.86%)
-    1/MFPT_AB    :  5.455462e-06  (should match Rate)
+    Flux        :  4.125699e-01  +- 2.496e-03  (0.60%)
+    Flux_nb     :  4.127068e-01  +- 2.506e-03  (0.61%)
+    MFPT_AB     :  1.653364e+05  +- 1.656e+04  (10.02%)
+    MFPT_nb_AB  :  1.652816e+05  +- 1.656e+04  (10.02%)
+    Rate        :  6.048274e-06  +- 6.750e-07  (11.16%)
+    Rate_nb     :  6.050280e-06  +- 6.759e-07  (11.17%)
+    1/MFPT_AB    :  6.048274e-06  (should match Rate)
 
 Written to /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/production/error_analysis:
   pcross_runav.txt

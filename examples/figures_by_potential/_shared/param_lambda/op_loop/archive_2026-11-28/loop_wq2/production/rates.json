@@ -16,13 +16,13 @@
   1.0
  ],
  "time_per_frame": 0.05,
- "Flux": 0.17655982920206748,
- "Flux_nb": 0.1765563677362997,
- "MFPT_AB": 2185979.8593548383,
- "MFPT_nb_AB": 2186022.7164579225,
- "Rate": 4.574607564283117e-07,
- "Rate_nb": 4.574517878834528e-07,
- "rate_per_time": 9.149215128566233e-06,
+ "Flux": 0.21441715701972044,
+ "Flux_nb": 0.21441220846038328,
+ "MFPT_AB": 1800024.9419002994,
+ "MFPT_nb_AB": 1800066.485851073,
+ "Rate": 5.55547857543469e-07,
+ "Rate_nb": 5.555350359876947e-07,
+ "rate_per_time": 1.111095715086938e-05,
  "rel_err_pcross": 0.7049127729379168,
  "rel_err_rate": 0.7049127729379168,
  "cost": {
@@ -37,5 +37,19 @@
   "steps_per_ab": 327005.9883685349,
   "source": "long MD (131072 walkers x 1000000 steps, 277781 A -> B): examples/figures_by_potential/2d_wolfe_quapp/exact/rate_md.json"
  },
- "written": "2026-11-28 11:17:32"
+ "before_tau_fix": {
+  "pcross_global": 2.590967370639906e-06,
+  "Flux": 0.17655982920206748,
+  "Flux_nb": 0.1765563677362997,
+  "MFPT_AB": 2185979.8593548383,
+  "MFPT_nb_AB": 2186022.7164579225,
+  "Rate": 4.574607564283117e-07,
+  "Rate_nb": 4.574517878834528e-07,
+  "rate_per_time": 9.149215128566233e-06,
+  "rel_err_pcross": 0.7049127729379168,
+  "rel_err_rate": 0.7049127729379168,
+  "written": "2026-11-28 11:17:32"
+ },
+ "tau_fix": "2026-11-30: tistools get_tau_staple [0-] L-2; inftools PathTable.tau_sums hop_cell_mask",
+ "written": "2026-11-30 21:14:37"
 }

@@ -16,15 +16,15 @@
   0.85
  ],
  "time_per_frame": 0.002,
- "Flux": 0.014269400029675305,
- "Flux_nb": 0.014251972677568085,
- "MFPT_AB": 14646653.135069821,
- "MFPT_nb_AB": 14664563.103545904,
- "Rate": 6.82749834226394e-08,
- "Rate_nb": 6.819159854494682e-08,
- "rate_per_time": 3.41374917113197e-05,
+ "Flux": 0.014475946217111115,
+ "Flux_nb": 0.0144569826609031,
+ "MFPT_AB": 14437671.261389783,
+ "MFPT_nb_AB": 14456609.486391505,
+ "Rate": 6.926324764495164e-08,
+ "Rate_nb": 6.917251247157056e-08,
+ "rate_per_time": 3.463162382247582e-05,
  "rel_err_pcross": 2.863452614078782,
- "rel_err_rate": 2.6854541876757154,
+ "rel_err_rate": 2.683458993176374,
  "cost": {
   "cycles": 20000,
   "saved_frames": 5434211,
@@ -35,5 +35,19 @@
   "steps_per_ab": 44188639.34737931,
   "source": "z_br: toy2d.exact_committor_brownian (TPT on a grid, h = 0.004)"
  },
- "written": "2026-11-17 21:59:04"
+ "before_tau_fix": {
+  "pcross_global": 4.784712971859474e-06,
+  "Flux": 0.014269400029675305,
+  "Flux_nb": 0.014251972677568085,
+  "MFPT_AB": 14646653.135069821,
+  "MFPT_nb_AB": 14664563.103545904,
+  "Rate": 6.82749834226394e-08,
+  "Rate_nb": 6.819159854494682e-08,
+  "rate_per_time": 3.41374917113197e-05,
+  "rel_err_pcross": 2.863452614078782,
+  "rel_err_rate": 2.6854541876757154,
+  "written": "2026-11-17 21:59:04"
+ },
+ "tau_fix": "2026-11-30: tistools get_tau_staple [0-] L-2; inftools PathTable.tau_sums hop_cell_mask",
+ "written": "2026-11-30 21:17:39"
 }

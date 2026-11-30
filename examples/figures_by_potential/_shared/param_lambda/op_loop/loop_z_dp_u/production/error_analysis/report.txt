@@ -16,7 +16,7 @@ Paths available : 9983 (after skip)
 Path lengths    : 9983/9983 paths (0 from cache, 9983 read from h5)
 Running estimates: 199 steps, 50 -> 9983 (step 50)
 
-Running estimates completed in 16s.
+Running estimates completed in 6s.
 
 Using 199 valid snapshots for error analysis (skipping first 0 for stability)
 Using 194 snapshots with finite rates for the rate error analysis
@@ -36,13 +36,13 @@ Using 194 snapshots with finite rates for the rate error analysis
     
     Rates (time in engine time units; _nb = tau2 only, not balanced):
     ---------------------------------------------------
-    Flux        :  7.612208e-01  +- 5.597e-02  (7.35%)
-    Flux_nb     :  7.613985e-01  +- 5.601e-02  (7.36%)
-    MFPT_AB     :  6.002676e+05  +- 9.158e+05  (152.57%)
-    MFPT_nb_AB  :  6.001275e+05  +- 9.149e+05  (152.45%)
-    Rate        :  1.665924e-06  +- 5.408e-07  (32.46%)
-    Rate_nb     :  1.666313e-06  +- 5.411e-07  (32.47%)
-    1/MFPT_AB    :  1.665924e-06  (should match Rate)
+    Flux        :  7.732688e-01  +- 5.767e-02  (7.46%)
+    Flux_nb     :  7.733813e-01  +- 5.770e-02  (7.46%)
+    MFPT_AB     :  5.909150e+05  +- 9.037e+05  (152.94%)
+    MFPT_nb_AB  :  5.908291e+05  +- 9.030e+05  (152.84%)
+    Rate        :  1.692291e-06  +- 5.496e-07  (32.48%)
+    Rate_nb     :  1.692537e-06  +- 5.499e-07  (32.49%)
+    1/MFPT_AB    :  1.692291e-06  (should match Rate)
 
 Written to /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_u/production/error_analysis:
   pcross_runav.txt

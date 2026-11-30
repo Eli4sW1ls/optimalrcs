@@ -1,0 +1,14 @@
+{
+ "flux": 0.20639581666666668,
+ "flux_rel_err": 0.00012708342981942322,
+ "p_b": 1.4816424202421975e-05,
+ "p_b_rel_err": 0.00266353177718305,
+ "p_b_direct": 1.4952738032232608e-05,
+ "p_b_direct_rel_err": 0.032879797461071454,
+ "cycle_frames": 4.84505944040048,
+ "in_A_per_exit": 2.0678,
+ "out_per_exit": 2.7793,
+ "units": "flux per frame (dt 0.05): exits from A (s <= 0 -> s > 0) per frame with A as the last state visited; p_b = P(lambda_B | lambda_A) between the state boundaries, independent of the order parameter",
+ "source": "exact/flux_md.py: 1e5 walkers x 3000 steps of the 2D Euler-Maruyama chain from A (61918745 exits); p_b = k_AB (rate_md.json) x dt / flux; p_b_direct = the excursions that reach B in the same run; in/out per exit from exact/flux_md split (2026-11-30)",
+ "written": "2026-11-30"
+}

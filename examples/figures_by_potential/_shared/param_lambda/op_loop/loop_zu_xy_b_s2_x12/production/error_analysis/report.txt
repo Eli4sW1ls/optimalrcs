@@ -7,13 +7,13 @@ TOML file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/
 Output dir      : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_zu_xy_b_s2_x12/production/error_analysis
 Interval        : 50 paths
 Skip from start : 1291
-Order params    : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_zu_xy_b_s2_x12/production/load
+Order params    : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_zu_xy_b_s2_x12/production/archive.h5 (h5 archive)
 Time per frame  : 0.02036101134231345 x 1 subcycles x 1.0 = 0.020361
 
 Interfaces      : 9  [0.05, 0.06261447444682107, 0.0802252802231039, 0.11291894075146253, 0.48911335132334927, 0.7597208365619273, 0.8244623401947083, 0.8428754097904375, 0.85]
 lm1             : None
 Paths available : 11627 (after skip)
-Path lengths    : 11627/11627 paths (0 from cache, 11627 read from order.txt)
+Path lengths    : 11627/11627 paths (0 from cache, 11627 read from h5)
 Running estimates: 232 steps, 50 -> 11627 (step 50)
 
 Running estimates completed in 2s.
@@ -36,13 +36,13 @@ Using 230 snapshots with finite rates for the rate error analysis
     
     Rates (time in engine time units; _nb = tau2 only, not balanced):
     ---------------------------------------------------
-    Flux        :  6.606293e-01  +- 3.786e-02  (5.73%)
-    Flux_nb     :  6.607893e-01  +- 3.782e-02  (5.72%)
-    MFPT_AB     :  2.419792e+06  +- 1.805e+06  (74.61%)
-    MFPT_nb_AB  :  2.419206e+06  +- 1.805e+06  (74.61%)
-    Rate        :  4.132586e-07  +- 2.480e-07  (60.01%)
-    Rate_nb     :  4.133587e-07  +- 2.482e-07  (60.05%)
-    1/MFPT_AB    :  4.132586e-07  (should match Rate)
+    Flux        :  6.696392e-01  +- 3.884e-02  (5.80%)
+    Flux_nb     :  6.698050e-01  +- 3.879e-02  (5.79%)
+    MFPT_AB     :  2.387234e+06  +- 1.784e+06  (74.74%)
+    MFPT_nb_AB  :  2.386643e+06  +- 1.784e+06  (74.74%)
+    Rate        :  4.188948e-07  +- 2.509e-07  (59.91%)
+    Rate_nb     :  4.189985e-07  +- 2.512e-07  (59.95%)
+    1/MFPT_AB    :  4.188948e-07  (should match Rate)
 
 Written to /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_zu_xy_b_s2_x12/production/error_analysis:
   pcross_runav.txt

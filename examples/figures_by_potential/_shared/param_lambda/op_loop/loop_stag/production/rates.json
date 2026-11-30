@@ -30,15 +30,15 @@
   1.6
  ],
  "time_per_frame": 0.005,
- "Flux": 0.016509476676133714,
- "Flux_nb": 0.01663402833251087,
- "MFPT_AB": 3136786.6093928763,
- "MFPT_nb_AB": 3113299.095719597,
- "Rate": 3.1164223598713205e-07,
- "Rate_nb": 3.1399334362371697e-07,
- "rate_per_time": 6.23284471974264e-05,
+ "Flux": 0.01677155859766608,
+ "Flux_nb": 0.016900040351784173,
+ "MFPT_AB": 3087769.3962794133,
+ "MFPT_nb_AB": 3064294.776095778,
+ "Rate": 3.1658944283325955e-07,
+ "Rate_nb": 3.1901473722159073e-07,
+ "rate_per_time": 6.33178885666519e-05,
  "rel_err_pcross": 0.4839470324831912,
- "rel_err_rate": 0.501826299706307,
+ "rel_err_rate": 0.5026093065792901,
  "cost": {
   "cycles": 20000,
   "saved_frames": 1591950,
@@ -49,5 +49,19 @@
   "steps_per_ab": 1742793.7694968656,
   "source": "toy2d.exact_committor_brownian (TPT on a grid, h = 0.01): examples/figures_by_potential/2d_staggered_channels/exact/brownian_g1_dt0.005/q_tpt_h0.01.npz"
  },
- "written": "2026-11-17 21:48:47"
+ "before_tau_fix": {
+  "pcross_global": 1.8876566598724817e-05,
+  "Flux": 0.016509476676133714,
+  "Flux_nb": 0.01663402833251087,
+  "MFPT_AB": 3136786.6093928763,
+  "MFPT_nb_AB": 3113299.095719597,
+  "Rate": 3.1164223598713205e-07,
+  "Rate_nb": 3.1399334362371697e-07,
+  "rate_per_time": 6.23284471974264e-05,
+  "rel_err_pcross": 0.4839470324831912,
+  "rel_err_rate": 0.501826299706307,
+  "written": "2026-11-17 21:48:47"
+ },
+ "tau_fix": "2026-11-30: tistools get_tau_staple [0-] L-2; inftools PathTable.tau_sums hop_cell_mask",
+ "written": "2026-11-30 21:14:48"
 }

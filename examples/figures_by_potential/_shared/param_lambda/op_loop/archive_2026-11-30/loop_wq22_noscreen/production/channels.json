@@ -1,0 +1,12 @@
+{
+ "frac_x1_first_weighted": 0.6809150400055194,
+ "weights": {
+  "x1_first": 256.0,
+  "x0_first": 119.96467247650293
+ },
+ "paths": {
+  "x1_first": 13,
+  "x0_first": 4
+ },
+ "md_reference": 0.7478449432653806
+}

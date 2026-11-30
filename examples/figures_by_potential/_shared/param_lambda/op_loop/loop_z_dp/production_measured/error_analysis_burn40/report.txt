@@ -37,13 +37,13 @@ Using 249 snapshots with finite rates for the rate error analysis
     
     Rates (time in engine time units; _nb = tau2 only, not balanced):
     ---------------------------------------------------
-    Flux        :  7.041682e-01  +- 2.089e-02  (2.97%)
-    Flux_nb     :  7.037290e-01  +- 2.083e-02  (2.96%)
-    MFPT_AB     :  4.786857e+05  +- 1.903e+05  (39.75%)
-    MFPT_nb_AB  :  4.789845e+05  +- 1.902e+05  (39.71%)
-    Rate        :  2.089053e-06  +- 4.189e-07  (20.05%)
-    Rate_nb     :  2.087750e-06  +- 4.183e-07  (20.04%)
-    1/MFPT_AB    :  2.089053e-06  (should match Rate)
+    Flux        :  7.144163e-01  +- 2.149e-02  (3.01%)
+    Flux_nb     :  7.139706e-01  +- 2.142e-02  (3.00%)
+    MFPT_AB     :  4.718191e+05  +- 1.876e+05  (39.77%)
+    MFPT_nb_AB  :  4.721137e+05  +- 1.875e+05  (39.72%)
+    Rate        :  2.119456e-06  +- 4.250e-07  (20.05%)
+    Rate_nb     :  2.118134e-06  +- 4.245e-07  (20.04%)
+    1/MFPT_AB    :  2.119456e-06  (should match Rate)
 
 Written to /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp/production_measured/error_analysis_burn40:
   pcross_runav.txt
