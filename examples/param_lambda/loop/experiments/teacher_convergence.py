@@ -9,6 +9,7 @@ inputs d; the runs vary d:
     d2  the pool CVs (Z: y, x)
     d4  + the configured teacher features (Z: u, v), the loop's default
     d8  + a history: the pool CVs lagged by each of --lags frames within the piece (clipped at the piece start)
+    cfg the loop's own teacher inputs ([screen] cvs, or all pool CVs, + [teacher] features; WQ22: 22 positions)
 
 Starts: cold (linear ramp in the state CV, as pass 1) and warm (the pool's labels from the last teacher, the last
 model on unlabelled frames, as passes.teach).
@@ -63,7 +64,10 @@ def inputs(view, cfg, idx, which, lags):
     """Standardized input columns (unit range, as teacher.fit) for frames idx, and their names."""
     cv = view.cv[idx]
     names = list(view.cv_names)
-    specs = names + (list(cfg['teacher'].get('features', [])) if which in ('d4', 'd8') else [])
+    if which == 'cfg':                 # the loop's own teacher inputs: [screen] cvs (or all) + [teacher] features
+        specs = list(cfg.get('screen', {}).get('cvs') or names) + list(cfg['teacher'].get('features', []))
+    else:
+        specs = names + (list(cfg['teacher'].get('features', [])) if which in ('d4', 'd8') else [])
     X = Features(names, specs)(cv)
     cols = list(specs)
     if which == 'd8':

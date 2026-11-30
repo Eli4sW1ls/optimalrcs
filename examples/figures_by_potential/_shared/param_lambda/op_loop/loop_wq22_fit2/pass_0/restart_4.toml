@@ -1,0 +1,817 @@
+[runner]
+workers = 1
+files = []
+wmdrun = [
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+]
+
+[simulation]
+interfaces = [
+    0.0,
+    0.068,
+    0.111,
+    0.163,
+    0.203,
+    0.261,
+    0.361,
+    0.455,
+    0.499,
+    0.549,
+    0.58,
+    1.0,
+]
+steps = 200
+seed = 0
+load_dir = "load"
+shooting_moves = [
+    "sh",
+    "sh",
+    "wf",
+    "wf",
+    "wf",
+    "wf",
+    "wf",
+    "wf",
+    "wf",
+    "wf",
+    "wf",
+    "wf",
+]
+ensemble_engines = [
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+]
+zeroswap = 0.5
+pick_scheme = 0
+
+[simulation.tis_set]
+maxlength = 200000
+allowmaxlength = false
+zero_momentum = false
+n_jumps = 4
+staple = false
+quantis = false
+lambda_minus_one = false
+accept_all = false
+
+[engine]
+class = "ase"
+engine = "ase"
+temperature = 11604.522060401008
+input_path = "."
+timestep = 0.5090252835578363
+subcycles = 1
+integrator = "overdamped_lgv"
+langevin_fixcm = false
+langevin_friction = 0.24556736971160156
+
+[engine.calculator_settings]
+class = "WolfeQuapp"
+dim = 22
+module = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/ase_calcs.py"
+
+[engine.particles]
+mass = [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+]
+name = [
+    "H",
+    "H",
+    "H",
+    "H",
+    "H",
+    "H",
+    "H",
+    "H",
+]
+pos = [
+    [
+        -1.15,
+        1.5,
+        0.0,
+    ],
+    [
+        0.0,
+        0.0,
+        0.0,
+    ],
+    [
+        0.0,
+        0.0,
+        0.0,
+    ],
+    [
+        0.0,
+        0.0,
+        0.0,
+    ],
+    [
+        0.0,
+        0.0,
+        0.0,
+    ],
+    [
+        0.0,
+        0.0,
+        0.0,
+    ],
+    [
+        0.0,
+        0.0,
+        0.0,
+    ],
+    [
+        0.0,
+        0.0,
+        0.0,
+    ],
+]
+
+[engine.box]
+periodic = [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+]
+
+[orderparameter]
+class = "SeedLambda"
+module = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/infretis_orderp.py"
+state_cv = 0
+
+[[orderparameter.cvs]]
+class = "WQState"
+module = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/wq.py"
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    0,
+    0,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    0,
+    1,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    0,
+    2,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    1,
+    0,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    1,
+    1,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    1,
+    2,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    2,
+    0,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    2,
+    1,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    2,
+    2,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    3,
+    0,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    3,
+    1,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    3,
+    2,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    4,
+    0,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    4,
+    1,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    4,
+    2,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    5,
+    0,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    5,
+    1,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    5,
+    2,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    6,
+    0,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    6,
+    1,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    6,
+    2,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    7,
+    0,
+]
+periodic = false
+
+[output]
+data_dir = "./"
+screen = 100
+pattern = false
+delete_old = false
+delete_old_all = false
+visual_validation = false
+data_file = "infretis_data_4.txt"
+keep_maxop_trajs = false
+keep_traj_fnames = []
+keep_status = []
+
+[infinit]
+pL = 0.3
+lamres = 0.001
+skip = 0.1
+initial_conf = "initial.traj"
+cstep = 3
+steps_per_iter = [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+]
+prev_Pcross = 0.2729586097419018
+
+[current]
+traj_num = 899
+cstep = 200
+active = [
+    897,
+    898,
+    894,
+    890,
+    896,
+    888,
+    885,
+    878,
+    886,
+    875,
+    844,
+    874,
+]
+locked = []
+size = 12
+wsubcycles = [
+    41888,
+]
+tsubcycles = 41888
+restarted_from = 0
+
+[current.frac]
+236 = [
+    "0.0",
+    "2.0",
+    "0.0",
+]
+237 = [
+    "1.0",
+    "0.0",
+    "0.0",
+]
+465 = [
+    "0.0",
+    "0.0",
+    "0.86153846153846154633",
+    "1.5692307692307692268",
+    "1.5692307692307692268",
+    "0.0",
+]
+466 = [
+    "3.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+467 = [
+    "0.0",
+    "3.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+468 = [
+    "0.0",
+    "0.0",
+    "0.43076923076923077317",
+    "0.7846153846153846134",
+    "0.7846153846153846134",
+    "0.0",
+]
+469 = [
+    "0.0",
+    "0.0",
+    "0.39999999999999999998",
+    "0.29999999999999999996",
+    "0.29999999999999999996",
+    "0.0",
+]
+666 = [
+    "0.0",
+    "4.0209260479897522675e-05",
+    "0.010724354306577470031",
+    "0.100277835478128488645",
+    "0.20184488062386380016",
+    "6.1514321329892918634",
+    "7.6112147690509849014",
+    "9.924465818290673583",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+672 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.035125529890917055503",
+    "0.0634525701255275824",
+    "3.2837506098743082957",
+    "3.5887536195130513134",
+    "12.02891767059619575",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+673 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.06435732724980488592",
+    "0.09653599087470732894",
+    "9.354647900506703374",
+    "8.484458781368784411",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+681 = [
+    "0.0",
+    "4.0",
+    "4.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+682 = [
+    "7.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+683 = [
+    "0.0",
+    "3.5",
+    "3.5",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+684 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "3.3333333333333333335",
+    "2.6666666666666666665",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+685 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "2.1371231333722317128",
+    "2.8628768666277682872",
+    "0.0",
+]
+688 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.6666666666666666667",
+    "1.3333333333333333334",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+689 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.5581395348837209165",
+    "0.44186046511627908345",
+    "0.0",
+]
+844 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.034303504461149788646",
+    "0.037195655372358729426",
+    "0.1714543865883567419",
+    "0.9541321155156067051",
+    "8.4499879490890233875",
+    "43.35292638897350457",
+    "0.0",
+]
+874 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.036631242263870672314",
+    "0.05344428377186280379",
+    "0.27065299597162028114",
+    "1.3357849617218495086",
+    "10.799270048101444175",
+    "9.504216468169352512",
+    "0.0",
+]
+875 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "2.1246120513044988603",
+    "2.8096423468636445545",
+    "4.3941309934215999023",
+    "8.778015462743581445",
+    "2.8935991456666752314",
+    "0.0",
+    "0.0",
+]
+878 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "3.0455051052327908854",
+    "3.6853818300938481548",
+    "6.258614974638308332",
+    "5.0104980900350525787",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+885 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "2.1621082763425706692",
+    "2.2823044458172088375",
+    "2.2917186334309371713",
+    "4.2638686444092832968",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+886 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "5.0108576220253622647",
+    "3.8738699827928827538",
+    "1.115272395181754956",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+888 = [
+    "0.0",
+    "0.035530074611442487313",
+    "0.3608882370561652817",
+    "0.5640105215568063641",
+    "2.3770158502433343922",
+    "4.6625553165322514743",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+890 = [
+    "0.0",
+    "1.8638164322554092667",
+    "1.7705120662282658692",
+    "2.365671501516324864",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+894 = [
+    "0.0",
+    "0.9318724162387155772",
+    "2.231695734174545186",
+    "0.83643184958673923656",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+896 = [
+    "0.0",
+    "0.12379421221864951559",
+    "0.14147909967845659483",
+    "0.37138263665594854667",
+    "1.3633440514469453428",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+897 = [
+    "1.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+898 = [
+    "0.0",
+    "1.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+
+[current.rng_state]
+bit_generator = "PCG64"
+has_uint32 = 0
+uinteger = 0
+
+[current.rng_state.state]
+state = 124044810365773165385815018246629154161
+inc = 87136372517582989555478159403783844777

@@ -32,6 +32,8 @@ VARIANTS = {
     'd3_e96': dict(arch=[64, 64, 64], epochs=96),
     'w256_e96': dict(arch=[256, 256], epochs=96),
     'warm': dict(arch=None, epochs=24, warm=True),          # what pass k + 1 would do: warm start, the loop's budget
+    'e48': dict(arch=[64, 64], epochs=48),                  # the loop's current student (48 epochs)
+    'w128x64_e48': dict(arch=[128, 64], epochs=48),
 }
 
 

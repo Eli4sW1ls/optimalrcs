@@ -5,6 +5,8 @@ name = "loop_wq22"
 system = "wq22_br"
 
 [screen]
-enabled = false
+enabled = true                      # 2026-11-30: drop the harmonic dimensions the committor does not depend on (K-fold held-out
+                                    # Dirichlet energy, loop/screen.py); without it the student's isosurfaces were 2-3x more
+                                    # spread than in loop_wq22_fit2 (0.29-0.64 vs 0.16-0.22). ~5 min per pass (115 x 2.5 s)
 cvs = ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16",
        "x17", "x18", "x19", "x20", "x21"]

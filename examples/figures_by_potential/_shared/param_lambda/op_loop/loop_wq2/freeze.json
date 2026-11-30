@@ -1,0 +1,22 @@
+{
+ "pass_index": 8,
+ "model": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_wq2/models/lambda_8.npz",
+ "interfaces": [
+  0.0,
+  0.14759180109216172,
+  0.2553958881158026,
+  0.3801748931213005,
+  0.5124157586935809,
+  0.6199309521352026,
+  0.7329157658190243,
+  0.8819432717523956,
+  0.9850354155329348,
+  0.9983974145118669,
+  1.0
+ ],
+ "ok": true,
+ "fails": [],
+ "source": "pass 8",
+ "verification": [],
+ "written": "2026-11-30 16:32:10"
+}

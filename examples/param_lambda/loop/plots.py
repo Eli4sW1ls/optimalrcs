@@ -408,18 +408,20 @@ def fig_pass_diag(cfg, k):
     tp = float(dp.get('target_p', cfg.get('interfaces', {}).get('target_p', 0.3)))
     # (a) predicted p per pair
     a = ax[0, 0]
-    pp = dp.get('p')
-    if pp:
+    pp = [np.nan if v is None else v for v in (dp.get('p') or [])]
+    if pp and np.isfinite(pp).any():
         a.bar(np.arange(1, len(pp) + 1), pp, color=BLUE, width=0.7)
         a.axhline(tp, color=RED, lw=1, ls='--', label=f'target_p {tp:g}')
-        a.set_ylim(0, 1.15 * max(max(pp), tp)); a.legend(loc='upper right')
+        a.set_ylim(0, 1.15 * max(np.nanmax(pp), tp)); a.legend(loc='upper right')
     a.set_title('(a) predicted crossing probability per pair'); a.set_xlabel('pair (interface i to i+1)'); a.set_ylabel('p')
     # (b) region frames: predicted vs measured
     a = ax[0, 1]
     pred = dp.get('region_frames') or {}
     meas = (rec.get('region_frames') or {}).get('median') or []
     if pred:
-        ens = np.array(sorted(int(e) for e in pred)); a.bar(ens - 0.2, [pred[str(e)] for e in ens], 0.4, color=MUTED, label='dp prediction')
+        ens = np.array(sorted(int(e) for e in pred))             # windows without staple paths are null in state.json
+        a.bar(ens - 0.2, [np.nan if pred[str(e)] is None else pred[str(e)] for e in ens], 0.4, color=MUTED,
+              label='dp prediction')
     if meas:
         m = np.array([np.nan if v is None else v for v in meas], float)
         a.bar(np.arange(2, 2 + len(m)) + 0.2, m, 0.4, color=BLUE, label='own run (median)')
@@ -481,6 +483,97 @@ def fig_pass_diag(cfg, k):
     return path
 
 
+def _plane_axes(cfg):
+    """The plotted planes of [plots] planes = [["x0", "x1"], ...] (CV names; default for a system whose state CV is
+    a function of two position CVs, `state_source = "wq"`: the two positions): list of (name_x, name_y, i_x, i_y)."""
+    s, pc = cfg['system_spec'], cfg.get('plots', {})
+    names = list(s['cv_names'])
+    planes = pc.get('planes') or ([[names[1], names[2]]] if s.get('state_source') == 'wq' else [])
+    return [(a, b, names.index(a), names.index(b)) for a, b in planes]
+
+
+def _plane_cv(s, names, ix, iy, X, Y):
+    """Full CV vectors of a grid of the (ix, iy) plane: the state CV from the two positions for `state_source =
+    "wq"` (loop/wq.py), the other CVs at 0 (the harmonic dimensions of wq22 do not matter to the committor)."""
+    from loop import wq
+    cv = np.zeros((X.size, len(names)))
+    cv[:, ix], cv[:, iy] = X.ravel(), Y.ravel()
+    if s.get('state_source') == 'wq':
+        cv[:, int(s.get('state_cv', 0))] = wq.state_cv(cv[:, names.index('x0')], cv[:, names.index('x1')])
+    return cv
+
+
+def fig_plane(cfg, pool, k, model_path, interfaces, note, prev=None, plane=None, out=None):
+    """pass_<k>/interfaces_<x>_<y>.png: the interfaces in a plane of two position CVs (WQ: x0, x1): the model's lambda
+    isosurfaces (blue), the previous set (grey dotted), the exact isocommittors at the same q levels (red dashed),
+    the states, a few paths of the pass's own run, over the potential (WQ: kT contours). Pass 0: infinit's set is
+    vertical in the seed lambda (the state CV), shown as contours of s. `plane` = one entry of `_plane_axes`."""
+    from loop import wq
+    s = cfg['system_spec']
+    names = list(s['cv_names'])
+    nx, ny, ix, iy = plane
+    out = out or os.path.join(cfg['loop_dir'], f'pass_{k}')
+    box = cfg.get('plots', {}).get('plane_range') or [[-2.2, 2.2], [-2.4, 2.4]]
+    xs, ys = np.linspace(*box[0], 240), np.linspace(*box[1], 260)
+    X, Y = np.meshgrid(xs, ys, indexing='ij')
+    cv = _plane_cv(s, names, ix, iy, X, Y)
+    fig, ax = plt.subplots(figsize=(7.2, 7.6))
+    if s.get('state_source') == 'wq' and (nx, ny) == ('x0', 'x1'):
+        V = wq.potential2(X, Y) / s['kT']
+        V = V - V.min()
+        ax.contourf(xs, ys, np.clip(V, 0, 20).T, levels=np.arange(0, 20.5, 1), cmap='Greys', alpha=0.45)
+        ax.contour(xs, ys, V.T, levels=np.arange(1, 20, 1), colors='0.6', linewidths=0.35)
+        for c_ in (wq.CA, wq.CB):
+            ax.add_patch(plt.Circle(c_, wq.R, fill=False, color=INK, lw=1.2))
+    sc = cv[:, int(s.get('state_cv', 0))].reshape(X.shape)
+
+    def draw(mp, lv, **kw):
+        F = (sc if mp is None else LambdaModel(mp)(cv).reshape(X.shape))
+        ax.contour(xs, ys, F.T, levels=sorted(set(lv)), colors=kw['color'], linewidths=kw['lw'],
+                   linestyles=kw.get('ls', 'solid'))
+    inner = [float(v) for v in interfaces[1:-1]]
+    if prev is not None and len(prev['interfaces']) > 2:
+        draw(prev['model'], [float(v) for v in prev['interfaces'][1:-1]], color='0.45', lw=0.8, ls=':')
+        ax.plot([], [], color='0.45', lw=0.8, ls=':', label=f'previous set: {prev["label"]} ({len(prev["interfaces"])})')
+    draw(model_path, inner, color=BLUE, lw=1.1)
+    ax.plot([], [], color=BLUE, lw=1.1, label=f'this set: {len(interfaces)} interfaces')
+    h = None
+    if model_path is not None:
+        h = LambdaModel(model_path).h_of_lambda(np.array(inner))
+        qx = ase_systems.exact_committor(s)
+        if qx is not None:
+            Q = qx(cv).reshape(X.shape)
+            ax.contour(xs, ys, Q.T, levels=np.sort(np.unique(np.clip(h, 1e-6, 1 - 1e-6))), colors=RED, linewidths=0.7,
+                       linestyles='--')
+            ax.plot([], [], color=RED, lw=0.7, ls='--', label='exact isocommittors, same q levels')
+    sub, data_file = f'pass_{k}/run', 'infretis_data.txt'
+    if k == 0:
+        sub = 'pass_0'
+        with open(os.path.join(cfg['loop_dir'], 'pass_0', 'pass0.json')) as f:
+            data_file = os.path.basename(json.load(f)['iterations'][-1]['data_file'])
+    run = os.path.join(cfg['loop_dir'], sub)
+    paths = _pick_paths(cfg, sub, None, data_file=data_file) \
+        if os.path.isfile(os.path.join(run, data_file)) and os.path.isdir(os.path.join(run, 'load')) else []
+    for (lab, c_), col in zip(paths, PATH_COLS):
+        ax.plot(c_[:, ix], c_[:, iy], color=col, lw=0.8, alpha=0.9, label=lab)
+        ax.plot(c_[0, ix], c_[0, iy], 'o', ms=5, color=col, mec='#fcfcfb', mew=1.0)
+    if not paths:
+        ax.plot([], [], ' ', label='(no paths of the run found)')
+    ax.set_xlim(*box[0]); ax.set_ylim(*box[1])
+    ax.set_xlabel(nx); ax.set_ylabel(ny)
+    ax.set_aspect('equal')
+    ax.legend(fontsize=7, loc='upper center', bbox_to_anchor=(0.5, -0.07), ncol=2, handlelength=1.8, columnspacing=1.5)
+    import textwrap
+    head = textwrap.fill(f'{cfg["name"]} pass {k}: {note} (dot = first frame)', 100)
+    qs = '' if h is None else 'q = ' + ', '.join(f'{v:.2g}' for v in h)
+    ax.set_title(head + ('\n' + textwrap.fill(qs, 100, subsequent_indent='    ') if qs else ''), loc='left', fontsize=8)
+    fig.tight_layout()
+    path = os.path.join(out, f'interfaces_{nx}_{ny}.png')
+    fig.savefig(path, dpi=130, bbox_inches='tight')
+    plt.close(fig)
+    return path
+
+
 def fig_pass(cfg, pool, k, model_path, interfaces, note, prev=None):
     """pass_<k>/interfaces_paths[_w<value>].png after pass k (pass 0: infinit's set, seed lambda): the set, the
     previous one, the exact isocommittors and a few paths of the pass's own run. Written by the loop after every
@@ -491,8 +584,9 @@ def fig_pass(cfg, pool, k, model_path, interfaces, note, prev=None):
         sub = 'pass_0'
         with open(os.path.join(cfg['loop_dir'], 'pass_0', 'pass0.json')) as f:
             data_file = os.path.basename(json.load(f)['iterations'][-1]['data_file'])
-    return [fig_interface_paths(cfg, grid, out, sub, model_path, interfaces, f'pass {k}: {note}', 'interfaces_paths',
+    figs = [fig_interface_paths(cfg, grid, out, sub, model_path, interfaces, f'pass {k}: {note}', 'interfaces_paths',
                                 prev, data_file=data_file) for grid in _grids(cfg, pool)]
+    return figs + [fig_plane(cfg, pool, k, model_path, interfaces, note, prev, plane=pl) for pl in _plane_axes(cfg)]
 
 
 def _teacher_frames(cfg, pool, k):
@@ -857,8 +951,23 @@ def main():
     ap.add_argument('--no-tis', action='store_true')
     ap.add_argument('--pcross-only', action='store_true', help='only pcross_convergence.png')
     ap.add_argument('--paths-only', action='store_true', help='only paths*.png')
+    ap.add_argument('--planes', action='store_true', help='only the plane figures (WQ: x0 vs x1) of every pass, '
+                    'pass_<k>/interfaces_<x>_<y>.png, also for passes already run')
     a = ap.parse_args()
     cfg = controller.load_loop_config(a.config)
+    if a.planes:
+        st = _passes(cfg)
+        pool = pool_mod.Pool(cfg['loop_dir'])
+        with open(os.path.join(cfg['loop_dir'], 'pass_0', 'pass0.json')) as f:
+            seed = json.load(f)['iterations'][-1]['interfaces']
+        prev = dict(model=None, interfaces=seed, label='infinit (pass 0)')
+        sets = [(0, None, seed, 'infinit, seed lambda')] + [(p['k'], p['model'], p['interfaces'], f'pass {p["k"]}')
+                                                            for p in st['passes']]
+        for k, mp, lv, note in sets:
+            for pl in _plane_axes(cfg):
+                print(fig_plane(cfg, pool, k, mp, lv, note, prev if k else None, plane=pl))
+            prev = dict(model=mp, interfaces=lv, label='infinit (pass 0)' if k == 0 else f'pass {k}')
+        return
     if a.pcross_only:
         out = os.path.join(cfg['loop_dir'], 'figures')
         os.makedirs(out, exist_ok=True)

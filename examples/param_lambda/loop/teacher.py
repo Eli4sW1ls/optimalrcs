@@ -165,7 +165,14 @@ def fit(view, cfg, seed_q=None, provisional_b=None, seed=0, log=None):
     def comp_y():
         return X_gpu[:, int(rng.integers(X_gpu.shape[1]))]
 
+    # budget: [teacher] max_iter, or iters_per_cv x the number of inputs (each NPNEq iteration updates along one input
+    # picked at random, so a fixed budget spreads thinner with more inputs: loop_wq22, 22 inputs at 10000 iterations,
+    # had about 1.5x the teacher error of the 2-input runs), capped by max_iter_cap if set
     max_iter = int(cfg.get('max_iter', 3000))
+    if cfg.get('iters_per_cv'):
+        max_iter = int(float(cfg['iters_per_cv']) * X.shape[1])
+        if cfg.get('max_iter_cap'):
+            max_iter = min(max_iter, int(cfg['max_iter_cap']))
     lag = int(cfg.get('lag', 1))
     orig_npneq = orc.nonparametrics.npneq
     if lag > 1:                         # stopped lag windows (underdamped systems, M5); lag 1 is the library update

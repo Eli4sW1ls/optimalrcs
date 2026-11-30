@@ -186,8 +186,12 @@ def _place_limits(cfg, margin):
     it; the gap multiple c x margin, or `place_c` if set (an absolute multiple of delta, applied as is)."""
     eps = float(cfg.get('eps', 0.01))
     c = float(cfg['place_c']) if cfg.get('place_c') is not None else float(cfg.get('c', 1.0)) * margin
+    # c_low: the narrowest gap a dp placement allows (`c_min`, adaptive gap rule); the steps that refine a dp set
+    # (even_regions, balance_regions) refuse below it, not below the full c
+    c_low = c * float(cfg.get('c_min', cfg.get('c', 1.0))) / float(cfg.get('c', 1.0)) if cfg.get('place_c') is None \
+        else c
     return dict(skip_eps=float(cfg.get('skip_eps', eps)) / margin, skip2_eps=float(cfg.get('skip2_eps', eps)) / margin,
-                c=c, gap_if_unmeasured=_place_gap_waived(cfg))
+                c=c, c_low=c_low, gap_if_unmeasured=_place_gap_waived(cfg))
 
 
 def _place_gap_waived(cfg):
@@ -195,7 +199,8 @@ def _place_gap_waived(cfg):
     (>= 100 crossings), unless `place_gap_always` (default false). On loop_z_dp_c (2026-11-27) the pool's measured skip
     rate passed pairs at 0.6-1.2 delta that skipped 1.1-1.8% on the next run's own paths (above eps); at >= 1.2 delta
     the own-path rate was ~0.1%. The own-path re-check (`check` with the plain config) keeps the waiver."""
-    return bool(cfg.get('gap_if_unmeasured', True)) and not bool(cfg.get('place_gap_always', False))
+    return (bool(cfg.get('gap_if_unmeasured', True)) and not bool(cfg.get('place_gap_always', False))
+            and cfg.get('method', 'plan') != 'dp')              # the dp applies the gap rule everywhere
 
 
 # All check names. `plan` placement treats every one of PLAN_HARD as a failure (the original gate); the dp path only
@@ -571,18 +576,37 @@ def measured_levels(run_dir, model, burn_in=0.1, max_paths=4000, min_cross=20, i
         a_l.append(o[:-1, 0]); b_cv.append(o[1:])
     lam0 = np.concatenate(a_l)
     nxt = np.concatenate(b_cv)
-    out = dict(run=run_dir, interfaces=[], pcross=[], q_meas=[], h_model=[], n_cross=[])
-    if not P[-1] > 0:                  # the run never reached B: every q_meas would be 0 (loop_z_dp_v pass 9)
-        out['pcross_global'] = float(P[-1]) if np.isfinite(P[-1]) else 0.0
-        return out
+    out = dict(run=run_dir, interfaces=[], pcross=[], q_meas=[], h_model=[], n_cross=[], scale='P_B')
+    rows = []
     for k in range(0 if include_a else 1, len(lv) - 1):
         up = (lam0 < lv[k]) & (nxt[:, 0] >= lv[k])
-        if up.sum() < min_cross or not P[k] > 0 or not 0 < P[-1] / P[k] < 1:
-            continue                                                 # q_meas 0 or 1: no finite logit to map to
+        if up.sum() < min_cross or not P[k] > 0:
+            continue
         hm = float(_sg(np.median(_lg(model.h_of_lambda(model(nxt[up, 1:]))))))   # the level placement sees
-        out['interfaces'].append(lv[k]); out['pcross'].append(float(P[k]))
-        out['q_meas'].append(float(P[-1] / P[k])); out['h_model'].append(hm); out['n_cross'].append(int(up.sum()))
-    out['pcross_global'] = float(P[-1])
+        rows.append((lv[k], float(P[k]), hm, int(up.sum())))
+    if P[-1] > 0:                      # q_k = P_B / P_k (gambler's ruin)
+        q_of = lambda Pk: P[-1] / Pk
+    else:
+        # the run never reached B (Z: P_B ~ 1e-6, 2000 cycles): the ratios q_k / q_j = P_j / P_k still hold, which is
+        # all the pair p uses below q = 1/2; the scale is the model's level at the highest such interface. Without
+        # this the levels fell back to the model's and the first pair was planned 10x too high (loop_z_dp_w pass 3:
+        # 0.32 planned, 0.031 measured)
+        low = [r for r in rows if r[2] < 0.5]
+        if not low:
+            out['pcross_global'] = 0.0
+            return out
+        ref = low[-1]
+        C = ref[2] * ref[1]
+        q_of = lambda Pk: C / Pk
+        out['scale'] = f'ratio (no B reached; scale: model q {ref[2]:.3g} at {ref[0]:.4f})'
+        rows = low
+    for lam_k, Pk, hm, n in rows:
+        qm = q_of(Pk)
+        if not 0 < qm < 1:
+            continue                                                 # q_meas 0 or 1: no finite logit to map to
+        out['interfaces'].append(lam_k); out['pcross'].append(Pk)
+        out['q_meas'].append(float(qm)); out['h_model'].append(hm); out['n_cross'].append(n)
+    out['pcross_global'] = float(P[-1]) if P[-1] > 0 else float(q_of(1.0))   # q at lambda_A (P = 1)
     return out
 
 
@@ -670,12 +694,13 @@ def level_model(model, run_dir, cfg, log=None):
         meas = measured_levels(run_dir, model, burn_in=float(cfg.get('levels_burn_in', 0.1)),
                                include_a=bool(cfg.get('levels_include_a', True)))   # anchors lambda_A: first pair
         if not meas.get('pcross_global', 0) > 0:
-            raise ValueError('the run did not reach B (P_cross 0)')
+            raise ValueError('the run did not reach B (P_cross 0) and has no interface below q = 1/2 to scale on')
         if len(meas['interfaces']) < 2:
             raise ValueError(f'{len(meas["interfaces"])} usable interfaces')
         lm = LevelMap(model, meas)
         if log:
-            common.say(f'levels (measured, {os.path.relpath(run_dir, os.path.dirname(os.path.dirname(run_dir)))}): '
+            common.say(f'levels (measured, {os.path.relpath(run_dir, os.path.dirname(os.path.dirname(run_dir)))}'
+                       + ('' if meas.get('scale', 'P_B') == 'P_B' else f'; {meas["scale"]}') + '): '
                        + ', '.join(f'{r["lam"]:.4f}: model q {r["h_model"]:.3g} -> measured {r["q_meas"]:.3g}'
                                    for r in lm.table()), log=log)
         return lm
@@ -702,7 +727,11 @@ def q_ratio(qa, qb):
 
 def _local_check(paths, steps, lv, k, gate, mode):
     """The gate restricted to what inserting interface k changes: skip/gap of k - 1, k, k + 1 and the
-    shooting-region tests of the ensembles whose middle interface is one of them (turns: see `refill`)."""
+    shooting-region tests of the ensembles whose middle interface is one of them (turns: see `refill`). Only the
+    checks in `hard_checks(gate)` refuse (for the dp: gap, empty regions; skips and the distances to the states are
+    reported only, as in `check`: loop_z_dp_w pass 3 refused the split of a 3900-frame window for skip_up 1.5% at
+    0.8107 although skips no longer fail a set)."""
+    hard = hard_checks(gate)
     eps, c, n_sh = gate['eps'], gate['c'], gate['n_sh']
     max_empty = float(gate.get('max_empty', eps))
     skip_eps, skip2_eps = float(gate.get('skip_eps', eps)), float(gate.get('skip2_eps', eps))
@@ -712,13 +741,13 @@ def _local_check(paths, steps, lv, k, gate, mode):
             continue
         st = crossing_stats(steps, lv[j], nxt_up=lv[j + 1], nxt_dn=lv[j - 1],
                             nxt2_up=lv[j + 2] if j + 2 < len(lv) else None, nxt2_dn=lv[j - 2] if j >= 2 else None)
-        if st['n_up'] >= 100 and np.isfinite(st['skip_up']) and st['skip_up'] > skip_eps:
+        if 'skip_up' in hard and st['n_up'] >= 100 and np.isfinite(st['skip_up']) and st['skip_up'] > skip_eps:
             return False, f'skip_up at {lv[j]:.4f}'
-        if st['n_dn'] >= 100 and np.isfinite(st['skip_dn']) and st['skip_dn'] > skip_eps:
+        if 'skip_dn' in hard and st['n_dn'] >= 100 and np.isfinite(st['skip_dn']) and st['skip_dn'] > skip_eps:
             return False, f'skip_dn at {lv[j]:.4f}'
-        if st['n_up'] >= 100 and np.isfinite(st['skip2_up']) and st['skip2_up'] > skip2_eps:
+        if 'skip2_up' in hard and st['n_up'] >= 100 and np.isfinite(st['skip2_up']) and st['skip2_up'] > skip2_eps:
             return False, f'skip2_up at {lv[j]:.4f}'
-        if st['n_dn'] >= 100 and np.isfinite(st['skip2_dn']) and st['skip2_dn'] > skip2_eps:
+        if 'skip2_dn' in hard and st['n_dn'] >= 100 and np.isfinite(st['skip2_dn']) and st['skip2_dn'] > skip2_eps:
             return False, f'skip2_dn at {lv[j]:.4f}'
         gap_bad = ((lv[j + 1] - lv[j] < c * st['delta'] and not (gap_waived and st['n_up'] >= 100))
                    or (lv[j] - lv[j - 1] < c * st['delta'] and not (gap_waived and st['n_dn'] >= 100)))
@@ -726,7 +755,7 @@ def _local_check(paths, steps, lv, k, gate, mode):
             return False, f'gap at {lv[j]:.4f}'
         if not np.isfinite(st['delta']):
             return False, f'no crossings of {lv[j]:.4f}'           # refill only where the paths verify the level
-        if gate.get('end_dist') and (j == 1 or j == len(lv) - 2):   # first / last interface against the states
+        if gate.get('end_dist') and ('dist_a' in hard or 'dist_b' in hard) and (j == 1 or j == len(lv) - 2):
             n_a, sig = gate.get('n_a', 3), gate.get('sigma_s') or rms_step_s(paths)
             if j == 1 and len(st['first_frames_s']) and np.quantile(st['first_frames_s'] - lv[0], 0.05) / sig < n_a:
                 return False, f'dist_a at {lv[j]:.4f}'
@@ -1119,6 +1148,8 @@ def balance_regions(model, paths, placed, cfg, mode, log=None, sweeps=3, n_cand=
                 gap_if_unmeasured=_place_gap_waived(cfg),
                 sigma_s=rms_step_s(paths))
     gate.update(_place_limits(cfg, margin))
+    if cfg.get('method', 'plan') == 'dp':
+        gate['c'] = gate['c_low']                    # a dp set's narrowest gap (c_min), not the full c
     steps = _steps(paths)
     rp, stat = (paths if rpaths is None else rpaths), cfg.get('region_stat', 'mean')   # region lengths: own paths
     lv = [float(v) for v in placed['interfaces']]
@@ -1546,6 +1577,8 @@ def even_regions(model, paths, placed, cfg, mode, log=None, max_moves=12, n_cand
                 n_a=float(cfg.get('n_a', 3)) * margin, n_sh=float(cfg.get('n_sh', 3)) * margin, max_empty=float(cfg.get('max_empty', cfg.get('eps', 0.01))) / margin,
                gap_if_unmeasured=_place_gap_waived(cfg))
     gate.update(_place_limits(cfg, margin))
+    if cfg.get('method', 'plan') == 'dp':
+        gate['c'] = gate['c_low']                    # a dp set's narrowest gap (c_min), not the full c
     steps = _steps(paths)
     rp, stat = (paths if rpaths is None else rpaths), cfg.get('region_stat', 'mean')   # region lengths: own paths
     lv = [float(v) for v in placed['interfaces']]

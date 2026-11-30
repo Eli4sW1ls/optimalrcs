@@ -1,0 +1,112 @@
+{
+ "report": {
+  "0": {
+   "pass_index": 3,
+   "pnr": 680,
+   "frames": [
+    0,
+    2
+   ],
+   "tainted": false
+  },
+  "1": {
+   "pass_index": 3,
+   "pnr": 688,
+   "frames": [
+    0,
+    26
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1,
+    2
+   ]
+  },
+  "2": {
+   "pass_index": 3,
+   "pnr": 683,
+   "frames": [
+    0,
+    14
+   ],
+   "tainted": false,
+   "pptype": "LML",
+   "sh_region": [
+    1,
+    13
+   ]
+  },
+  "3": {
+   "pass_index": 3,
+   "pnr": 687,
+   "frames": [
+    0,
+    21
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    7,
+    9
+   ]
+  },
+  "4": {
+   "pass_index": 3,
+   "pnr": 692,
+   "frames": [
+    0,
+    21
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    8,
+    19
+   ]
+  },
+  "5": {
+   "pass_index": 3,
+   "pnr": 685,
+   "frames": [
+    0,
+    25
+   ],
+   "tainted": false,
+   "pptype": "LML",
+   "sh_region": [
+    11,
+    17
+   ]
+  },
+  "6": {
+   "pass_index": 3,
+   "pnr": 694,
+   "frames": [
+    0,
+    30
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    25,
+    25
+   ]
+  },
+  "7": {
+   "pass_index": 3,
+   "pnr": 689,
+   "frames": [
+    46,
+    56
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    7,
+    9
+   ]
+  }
+ },
+ "written": "2026-11-30 16:49:48"
+}

@@ -101,7 +101,10 @@ def _pass_figure(cfg, pool, k, model_path, interfaces, note, prev, log):
         common.say(f'pass {k}: figure {", ".join(figs)}', log=log)
         return figs
     except Exception as e:                                   # noqa: BLE001
-        common.say(f'WARNING: pass {k} figure failed: {type(e).__name__}: {e}', log=log)
+        import traceback
+        where = traceback.extract_tb(e.__traceback__)[-1]
+        common.say(f'WARNING: pass {k} figure failed: {type(e).__name__}: {e} '
+                   f'(at {os.path.basename(where.filename)}:{where.lineno} {where.name}: {where.line})', log=log)
         return []
 
 
@@ -345,8 +348,10 @@ def one_pass(cfg, pool, k, prev_model, prev_params, mode, log, cvs=None, prev_in
             specs = list(cvs) if cvs is not None else list(view.cv_names)
             scr = None
             if screen.enabled(cfg, view):
-                # candidates: every CV of the system, so a CV dropped earlier can come back
-                scr = screen.run(view, cfg, list(view.cv_names), seed=int(cfg.get('seed', 0)) + k, log=log)
+                # candidates: [screen] cvs if set (WQ: the positions, not the state CV s), otherwise every CV of the
+                # system; either way the full list each pass, so a CV dropped earlier can come back
+                base = list(cfg.get('screen', {}).get('cvs') or view.cv_names)
+                scr = screen.run(view, cfg, base, seed=int(cfg.get('seed', 0)) + k, log=log)
                 specs = scr['kept']
             model_path, params, sinfo, view = learn(cfg, pool, k, prev_params, log, specs=specs, view=view,
                                                     front_s=tinfo.get('provisional_b'))
