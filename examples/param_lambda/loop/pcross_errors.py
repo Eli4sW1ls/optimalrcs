@@ -28,6 +28,9 @@ if __name__ == '__main__':
     for sub in a.dirs:
         d = os.path.join(cfg['loop_dir'], sub)
         df = os.path.join(d, 'infretis_data.txt')
+        if not os.path.isfile(df):
+            print('skipped', sub, '(no infretis_data.txt)')
+            continue
         n = sum(1 for line in open(df) if line.strip() and not line.startswith('#'))
         out = os.path.join(d, a.out_name)
         error_analysis_staple(d, nskip=int(a.burn_in * n), interval=a.interval, pathlengths=True, h5=be.order_h5(d),

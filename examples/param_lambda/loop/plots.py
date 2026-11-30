@@ -871,7 +871,7 @@ def fig_pcross_convergence(cfg, out):
     ex = next((r['ex'] for r in runs if r['ex']), None)
     for r in runs:
         band = r['rel'] * np.sqrt(r['md'][-1] / r['md'])
-        ok = r['p'] > 0
+        ok = np.isfinite(r['p']) & (r['p'] > 0)
         axs[0].plot(r['md'][ok], r['p'][ok], color=r['col'], lw=1.4,
                     label=f"{r['label']} ({r['mdpp']:.0f} MD steps/accepted path; init. {r['init'] / 1e6:.1f}M MD steps)")
         axs[0].fill_between(r['md'][ok], r['p'][ok] / (1 + band[ok]), r['p'][ok] * (1 + band[ok]), color=r['col'], alpha=0.15, lw=0)
@@ -888,9 +888,10 @@ def fig_pcross_convergence(cfg, out):
         for r in runs:
             axs[0].axhline(ex * r['tpf'] / r['flux'], color=r['col'], lw=0.8, ls='--')
         axs[0].plot([], [], color=INK2, lw=0.8, ls='--', label='exact rate / the run\'s flux')
-    pmax = max(float(np.max(r['p'])) for r in runs)
-    pfin = min(float(r['p'][-1]) for r in runs)
-    axs[0].set_ylim(pfin / 30, pmax * 3)
+    pos = [r['p'][np.isfinite(r['p']) & (r['p'] > 0)] for r in runs]      # the running P_cross starts with NaN / 0
+    pos = [x for x in pos if len(x)]
+    if pos:
+        axs[0].set_ylim(min(float(x[-1]) for x in pos) / 30, max(float(x.max()) for x in pos) * 3)
     axs[0].set(yscale='log', xlabel='accepted paths', ylabel='P_cross(lambda_B)', title='running P_cross, +-1 block error')
     if ex:
         axs[1].axhline(1, color=INK2, lw=0.8, ls='--')
