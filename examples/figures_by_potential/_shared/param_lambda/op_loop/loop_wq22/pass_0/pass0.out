@@ -19,35 +19,3 @@ Running with infretis.toml
 🔧 Starting internalrun with input: infretis.toml
 🚀 About to call setup_config - set breakpoint here!
 📋 Configuration loaded, starting scheduler...
-[pass0] iteration 1: 200 steps, 2 paths reached B, interfaces [0.0, 0.059, 0.135, 0.26, 1.0]
-/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/inftools/inftools/tistools/path_weights.py:54: RuntimeWarning: invalid value encountered in divide
-  w = D["path_f"] / D["path_w"]
-The following command can now be ran:
-inft wham -toml combo.toml -data combo.txt -folder combo
-Weights saved to last_infretis_path_weigths.txt.
-Pcross saved to last_infretis_pcross.txt.
-* Active paths found. Trying to use previous active paths.
-* All ensemles are filled.
-Running with infretis.toml
-🔧 Starting internalrun with input: infretis.toml
-🚀 About to call setup_config - set breakpoint here!
-📋 Configuration loaded, starting scheduler...
-[pass0] iteration 2: 200 steps, 13 paths reached B, interfaces [0.0, 0.066, 0.107, 0.152, 0.208, 0.254, 0.298, 0.492, 0.524, 1.0]
-The following command can now be ran:
-inft wham -toml combo.toml -data combo.txt -folder combo
-Weights saved to last_infretis_path_weigths.txt.
-Pcross saved to last_infretis_pcross.txt.
-* Active paths found. Trying to use previous active paths.
-* All ensemles are filled.
-Running with infretis.toml
-🔧 Starting internalrun with input: infretis.toml
-🚀 About to call setup_config - set breakpoint here!
-📋 Configuration loaded, starting scheduler...
-[pass0] iteration 3: 200 steps, 26 paths reached B, interfaces [0.0, 0.066, 0.121, 0.167, 0.246, 0.299, 0.417, 0.506, 0.574, 1.0]
-The following command can now be ran:
-inft wham -toml combo.toml -data combo.txt -folder combo
-Weights saved to last_infretis_path_weigths.txt.
-Pcross saved to last_infretis_pcross.txt.
-* Active paths found. Trying to use previous active paths.
-* All ensemles are filled.
-[pass0] done: reached B = True, 4 iterations, 45423 saved frames

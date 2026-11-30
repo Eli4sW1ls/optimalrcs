@@ -4,9 +4,13 @@ inherit = "loop_wq2"
 name = "loop_wq22"
 system = "wq22_br"
 
+[teacher]
+warm_start = false                  # 2026-11-30: each pass fits from the linear ramp (cold), not from the previous labels: offline on the
+                                    # final pool the cold linear error was 0.036, the warm labels 0.056-0.062 (22 inputs)
+
 [screen]
-enabled = true                      # 2026-11-30: drop the harmonic dimensions the committor does not depend on (K-fold held-out
-                                    # Dirichlet energy, loop/screen.py); without it the student's isosurfaces were 2-3x more
-                                    # spread than in loop_wq22_fit2 (0.29-0.64 vs 0.16-0.22). ~5 min per pass (115 x 2.5 s)
+enabled = false                     # on 2026-11-30 the energy test kept x4.. and dropped x0, x1 (pass 1), then dropped every CV (pass 2:
+                                    # leaving out x1 lowered the held-out energy by 85%, a flat student has little); screen.run now keeps
+                                    # all CVs if it would drop every one; the criterion needs states pinned before it is usable here
 cvs = ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16",
        "x17", "x18", "x19", "x20", "x21"]

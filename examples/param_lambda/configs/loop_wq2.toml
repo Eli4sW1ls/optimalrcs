@@ -30,7 +30,10 @@ enabled = false
 cvs = ["x0", "x1"]                  # positions only; s (a function of x0, x1) defines the states, not a fit CV
 
 [teacher]
-max_iter = 10000
+max_iter = 10000                    # fallback (iters_per_cv unset)
+iters_per_cv = 500                  # budget = 500 x inputs (histories included) + 5000, at most 40000: wq2 6000, wq22 16000
+iters_base = 5000
+max_iter_cap = 40000
 features = []
 
 [interfaces]

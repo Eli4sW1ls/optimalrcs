@@ -6,3 +6,6 @@ name = "loop_wq22_fit2"
 [screen]
 enabled = false
 cvs = ["x0", "x1"]
+
+[teacher]
+warm_start = true                   # loop_wq22 fits cold since 2026-11-30; this loop keeps the warm start (inherits loop_wq22)

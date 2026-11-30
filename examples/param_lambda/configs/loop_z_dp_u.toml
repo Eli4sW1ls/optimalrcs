@@ -17,6 +17,8 @@ cycles_per_pass = 2000              # more crossings per interface in the own-pa
 
 [teacher]
 max_iter = 10000                    # 5000 per CV x 2 (y, x); loop_z had 6000 in total
+warm_start = false                  # 2026-11-30: every pass fits from the linear ramp, not from the previous labels (offline on
+                                    # Z: cold linear error 0.053-0.057, warm 0.063 -> 0.083 with iterations; logit error: warm lower)
 
 [student]
 epochs = 48                         # twice the default 24 (the 8 checkpoints are now 6 epochs apart)
