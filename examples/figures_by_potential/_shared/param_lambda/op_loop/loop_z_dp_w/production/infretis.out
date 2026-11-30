@@ -1,0 +1,7 @@
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/infretis/classes/repex_staple.py:749: RuntimeWarning: overflow encountered in multiply
+  probs = temp_right[start:-1:2] * temp_left[start + 1 :: 2]
+/local/data/data-fbsskr/Students/elias/rctis/lib/python3.14/site-packages/infretis/classes/repex_staple.py:745: RuntimeWarning: overflow encountered in multiply
+  temp_left[start:-1:2]
