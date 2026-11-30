@@ -15,13 +15,14 @@ wmdrun = [
 [simulation]
 interfaces = [
     0.0,
-    0.08,
-    0.13,
-    0.174,
-    0.208,
-    0.288,
-    0.363,
-    0.425,
+    0.064,
+    0.098,
+    0.139,
+    0.185,
+    0.235,
+    0.338,
+    0.454,
+    0.513,
     1.0,
 ]
 steps = 200
@@ -30,6 +31,7 @@ load_dir = "load"
 shooting_moves = [
     "sh",
     "sh",
+    "wf",
     "wf",
     "wf",
     "wf",
@@ -115,14 +117,14 @@ pattern = false
 delete_old = false
 delete_old_all = false
 visual_validation = false
-data_file = "infretis_data_3.txt"
+data_file = "infretis_data_9.txt"
 
 [infinit]
 pL = 0.3
 lamres = 0.001
 skip = 0.1
 initial_conf = "initial.traj"
-cstep = 2
+cstep = 8
 steps_per_iter = [
     200,
     200,
@@ -137,28 +139,29 @@ steps_per_iter = [
     200,
     200,
 ]
-prev_Pcross = 0.2787907323899041
+prev_Pcross = 0.2942293559497145
 
 [current]
-traj_num = 464
+traj_num = 1634
 cstep = 0
 active = [
-    455,
-    456,
-    457,
-    458,
-    459,
-    460,
-    461,
-    462,
-    463,
+    1624,
+    1625,
+    1626,
+    1627,
+    1628,
+    1629,
+    1630,
+    1631,
+    1632,
+    1633,
 ]
 locked = []
-size = 9
+size = 10
 wsubcycles = [
-    5949,
+    135493,
 ]
-tsubcycles = 5949
+tsubcycles = 135493
 
 [current.frac]
 
@@ -168,5 +171,5 @@ has_uint32 = 0
 uinteger = 0
 
 [current.rng_state.state]
-state = 143687962514917882974401729884515720780
+state = 132629241211966486783049013810663784583
 inc = 87136372517582989555478159403783844777

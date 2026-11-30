@@ -41,6 +41,7 @@ The set then changes by a few interfaces per pass instead of being re-placed who
 crowded levels near the barrier landed on the ridge, thinning removed them all and the set ended at q 0.02: worst
 ratio ~50, one ensemble from q 0.02 to B, against 13 interfaces from the plan.)
 """
+import json
 import os
 
 import numpy as np
@@ -562,12 +563,9 @@ def measured_levels(run_dir, model, burn_in=0.1, max_paths=4000, min_cross=20, i
     P_A(lambda_B), the mean committor of the first frames past lambda_A): anchors the levels between lambda_A and the
     first interface, which are otherwise extrapolated (loop_z_dp: first pair p 0.17 from the model's levels against
     0.022 measured, 2026-11-25)."""
-    from loop import rates
     from loop.backends import infretis_backend as be
-    r = rates.staple_rate(run_dir, burn_in=burn_in)
-    lv = [float(v) for v in r['interfaces']]
-    P = np.asarray(r['pcross'], float)
-    raw = be.raw_paths(run_dir, max_paths=max_paths)
+    lv, P, data_file, toml_file = _run_pcross(run_dir, burn_in)
+    raw = be.raw_paths(run_dir, data_file=data_file, toml_file=toml_file, max_paths=max_paths)
     a_l, b_cv = [], []
     for o in raw['ops']:
         a_l.append(o[:-1, 0]); b_cv.append(o[1:])
@@ -588,6 +586,26 @@ def measured_levels(run_dir, model, burn_in=0.1, max_paths=4000, min_cross=20, i
     return out
 
 
+def _run_pcross(run_dir, burn_in):
+    """(interfaces, P_A at each, data file, toml file) of a finished run: the iSTAR estimate of a staple run
+    (rates.staple_rate), or for infinit's pass 0 (RETIS iterations, pass0.json) the WHAM curve infinit writes
+    (last_infretis_pcross.txt, P(reach lambda) on a lambda grid) at the interfaces of its last iteration, whose
+    data file holds the paths (the run directory's own infretis_data.txt is empty there)."""
+    p0 = os.path.join(run_dir, 'pass0.json')
+    if not os.path.isfile(p0):
+        from loop import rates
+        r = rates.staple_rate(run_dir, burn_in=burn_in)
+        return [float(v) for v in r['interfaces']], np.asarray(r['pcross'], float), None, None
+    with open(p0) as f:
+        it = json.load(f)['iterations'][-1]
+    lv = [float(v) for v in it['interfaces']]
+    grid, pc = np.loadtxt(os.path.join(run_dir, 'last_infretis_pcross.txt'), ndmin=2).T
+    # P(reach lambda) = the curve at the first grid point at or above lambda (reaching it implies reaching lambda)
+    i = np.minimum(np.searchsorted(grid, lv, side='left'), len(grid) - 1)
+    P = np.where(np.asarray(lv) <= grid[0], 1.0, pc[i])
+    return lv, P, os.path.join(run_dir, os.path.basename(it['data_file'])), os.path.join(run_dir, it['toml'])
+
+
 class LevelMap:
     """The model with its committor levels re-mapped to measured ones (`measured_levels`): logit q_meas against
     logit h_model, piecewise linear through the measured points (both made non-decreasing), and outside them the
@@ -597,6 +615,10 @@ class LevelMap:
 
     def __init__(self, model, meas):
         self.model, self.meas = model, meas
+        # with the lambda_A anchor (measured_levels include_a): its q_meas = P_B is E[q(first frame past A)], the
+        # state level the end pair needs (state_levels), measured instead of averaged over mapped model levels
+        if meas['interfaces'] and abs(meas['interfaces'][0] - float(model.lambda_a)) < 1e-12:
+            self.h_state_a = float(meas['q_meas'][0])
         x, y = _lg(meas['h_model']), _lg(meas['q_meas'])
         o = np.argsort(x)
         x, y = x[o], np.maximum.accumulate(y[o])
@@ -742,6 +764,12 @@ def state_levels(model, steps, la, lb):
     # the first pair's p 1 - h_1)
     h_a = float(np.clip(np.average(np.clip(model.h_of_lambda(b[up]), 0, 1), weights=w[up]), 1e-300, 0.5)) if up.any() else 0.0
     h_b = float(np.clip(np.average(np.clip(model.h_of_lambda(b[dn]), 0, 1), weights=w[dn]), 0.5, 1 - 1e-15)) if dn.any() else 1.0
+    # a LevelMap anchored at lambda_A measured h_A itself (P_B = E[q(first frame)]); the mean of the mapped levels
+    # overshoots it (the map is anchored on the median, the first-frame levels are skewed: loop_wq2 planned the
+    # first pair at 0.11-0.28, the runs measured 0.02-0.08)
+    h_meas = getattr(model, 'h_state_a', None)
+    if h_meas is not None and up.any() and abs(la - float(model.lambda_a)) < 1e-12:
+        h_a = float(np.clip(h_meas, 1e-300, 0.5))
     return h_a, h_b
 
 
@@ -1573,7 +1601,7 @@ def even_regions(model, paths, placed, cfg, mode, log=None, max_moves=12, n_cand
                                   spread=(U0, cands[0][0]) if rule == 'uniform' else None,
                                   refused=refused[:3], n_refused=len(refused)))
                 done = None
-        if not done:
+        if not done and cfg.get('even_merge', True):
             for e in short[:1]:
                 tried.add(('merge', lv[e - 1]))
                 k = e - 1

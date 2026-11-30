@@ -19,7 +19,7 @@ Running with infretis.toml
 🔧 Starting internalrun with input: infretis.toml
 🚀 About to call setup_config - set breakpoint here!
 📋 Configuration loaded, starting scheduler...
-[pass0] iteration 1: 200 steps, 1 paths reached B, interfaces [0.0, 0.064, 0.144, 1.0]
+[pass0] iteration 1: 200 steps, 0 paths reached B, interfaces [0.0, 0.096, 0.15, 1.0]
 /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/inftools/inftools/tistools/path_weights.py:54: RuntimeWarning: invalid value encountered in divide
   w = D["path_f"] / D["path_w"]
 The following command can now be ran:
@@ -32,3 +32,66 @@ Running with infretis.toml
 🔧 Starting internalrun with input: infretis.toml
 🚀 About to call setup_config - set breakpoint here!
 📋 Configuration loaded, starting scheduler...
+[pass0] iteration 2: 200 steps, 2 paths reached B, interfaces [0.0, 0.069, 0.107, 0.159, 0.223, 0.255, 0.377, 0.442, 0.48, 1.0]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 3: 200 steps, 4 paths reached B, interfaces [0.0, 0.069, 0.101, 0.139, 0.196, 0.261, 0.358, 0.478, 0.526, 1.0]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 4: 200 steps, 11 paths reached B, interfaces [0.0, 0.068, 0.106, 0.158, 0.191, 0.259, 0.336, 0.453, 0.502, 1.0]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 5: 200 steps, 16 paths reached B, interfaces [0.0, 0.062, 0.096, 0.145, 0.184, 0.228, 0.334, 0.444, 0.505, 1.0]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 6: 200 steps, 19 paths reached B, interfaces [0.0, 0.062, 0.092, 0.143, 0.19, 0.233, 0.33, 0.456, 0.513, 1.0]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+Running with infretis.toml
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+[pass0] iteration 7: 200 steps, 23 paths reached B, interfaces [0.0, 0.062, 0.096, 0.138, 0.191, 0.236, 0.338, 0.46, 0.513, 1.0]
+The following command can now be ran:
+inft wham -toml combo.toml -data combo.txt -folder combo
+Weights saved to last_infretis_path_weigths.txt.
+Pcross saved to last_infretis_pcross.txt.
+* Active paths found. Trying to use previous active paths.
+* All ensemles are filled.
+[pass0] done: reached B = True, 8 iterations, 135493 saved frames

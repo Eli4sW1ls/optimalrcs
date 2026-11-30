@@ -234,15 +234,27 @@ def _reference(cfg, pool, model, k, prev_model, prev_interfaces, paths, mode, lo
 
 def dp_set(model, paths, ic, mode, run_dir, rpaths, log):
     """The dp placement ([interfaces] method = "dp"): levels (measured from the run in `run_dir` if levels =
-    "measured"), place_dp, and with [interfaces] regions = true (default false) the evening and balance steps on the
-    shooting-region lengths (`rpaths`). None if no set with at least two interior interfaces passes the gate."""
+    "measured"; the model's if no set is feasible on them), place_dp, then on the shooting-region lengths (`rpaths`)
+    [interfaces] regions = "split" (default: split windows > max_len_ratio x the median), true (evening and balance)
+    or false. None if no set with at least two interior interfaces passes the gate."""
     lm = itf.level_model(model, run_dir, ic, log=log)
     placed = itf.place_dp(lm, paths, ic, mode, log=log)
+    if (placed is None or len(placed['interfaces']) < 4) and lm is not model:
+        # the measured levels of a poor run (few reaches of B, a level far off) can leave no feasible set: the model's
+        common.say('placement (dp): no feasible set on the measured levels; dp on the model levels', log=log)
+        lm = model
+        placed = itf.place_dp(lm, paths, ic, mode, log=log)
     if placed is None or len(placed['interfaces']) < 4:
         common.say('placement (dp): no feasible set with two or more interior interfaces', log=log)
         return None
-    if ic.get('regions', False):        # off: uniform path lengths are not an optimum of the staple theory
-        placed = itf.even_regions(lm, paths, placed, ic, mode, log=log, rpaths=rpaths)
+    reg = ic.get('regions', 'split')
+    if reg == 'split':                  # split windows with staples > max_len_ratio x the median (no merges, no
+        # balance): equal p is not equal cost where q changes slowly but paths wander (Z below B; REPORT.md 5.2)
+        placed = itf.even_regions(lm, paths, placed, dict(ic, long_ratio=float(ic.get('max_len_ratio', 4.0)),
+                                                          split_rule='gain', even_merge=False),
+                                  mode, log=log, rpaths=rpaths)
+    elif reg is True:                   # the full evening step and balance (off by default: uniform path lengths
+        placed = itf.even_regions(lm, paths, placed, ic, mode, log=log, rpaths=rpaths)    # are no optimum)
         placed = itf.balance_regions(lm, paths, placed, ic, mode, log=log, rpaths=rpaths)
     if not placed['check']['ok']:
         common.say(f'placement (dp): fails {placed["check"]["fails"]} on the stored paths', log=log)
