@@ -78,6 +78,19 @@ def analyze(name):
     models = sorted([p for p in glob.glob(os.path.join(ldir, 'models', 'lambda_*.npz')) if os.path.basename(p)[7:-4].isdigit()],
                     key=lambda p: int(os.path.basename(p)[7:-4]))
     rows, maps = [], {}
+    # pass 0 = seed order parameter s (state CV): best possible monotone calibration g(s) ~ pi-weighted mean of q per s-bin
+    s = wq.state_cv(X0, X1)
+    edges = np.quantile(s[inside], np.linspace(0, 1, 201))
+    b = np.clip(np.digitize(s, edges) - 1, 0, 199)
+    wgt = pi * inside
+    g = np.bincount(b.ravel(), (wgt * q).ravel(), 200) / np.maximum(np.bincount(b.ravel(), wgt.ravel(), 200), 1e-300)
+    g = np.maximum.accumulate(g)
+    m0 = g[b]
+    m0[wq.in_a(X0, X1)], m0[wq.in_b(X0, X1)] = 0.0, 1.0
+    r0 = dict(pass_=0, cvs=['s'], **metrics(m0, q, pi, inside), ood_pi=0.0, note='seed lambda = s, best monotone calibration')
+    rows.append(r0)
+    maps[0] = (m0, s)
+    print(f'{name} pass 0 (seed s): rms_dq {r0["rms_dq"]:.4f}, logit_rmse {r0["logit_rmse"]:.3f}')
     for p in models:
         k = int(os.path.basename(p)[7:-4])
         mdl = lr.LambdaModel(p)

@@ -250,8 +250,10 @@ def _place_dp(cfg, pool, model, view, paths, k, mode, log):
     # [interfaces] levels = "measured": committor levels re-mapped to the crossing probabilities of the last run
     lm = itf.level_model(model, last_run_dir(pool), ic, log=log)
     placed = itf.place_dp(lm, paths, ic, mode, log=log)
-    if placed is None:
-        common.say('placement (dp): no feasible set; natural plan instead', log=log)
+    if placed is None or len(placed['interfaces']) < 3 or not np.isfinite(placed.get('objective', 0)):
+        common.say('placement (dp): no feasible set'
+                   + ('' if placed is None else f' ({len(placed["interfaces"])} interfaces, objective {placed.get("objective")})')
+                   + '; natural plan instead', log=log)
         return None
     # shooting-region lengths on the last run's own paths (whole accepted paths, unweighted; interfaces.window_frames)
     rp = itf.region_paths(pool, model, state_cv=system['state_cv'], n_passes=int(ic.get('region_passes', 1)))
@@ -498,6 +500,8 @@ def _freeze_place(model, paths, intfs, ic, mode, log, rpaths=None, run_dir=None)
     if ic.get('method', 'plan') == 'dp':
         lm = itf.level_model(model, run_dir, ic, log=log)            # levels = "measured": from the run in run_dir
         dp = itf.place_dp(lm, paths, ic, mode, log=log)
+        if dp is not None and (len(dp['interfaces']) < 3 or not np.isfinite(dp.get('objective', 0))):
+            dp = None                                                # A, B only / infinite objective: no set
         if dp is not None:
             dp = itf.even_regions(lm, paths, dp, ic, mode, log=log, rpaths=rpaths)
             if ic.get('balance', True):

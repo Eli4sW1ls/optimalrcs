@@ -535,10 +535,13 @@ def measured_levels(run_dir, model, burn_in=0.1, max_paths=4000, min_cross=20, i
     lam0 = np.concatenate(a_l)
     nxt = np.concatenate(b_cv)
     out = dict(run=run_dir, interfaces=[], pcross=[], q_meas=[], h_model=[], n_cross=[])
+    if not P[-1] > 0:                  # the run never reached B: every q_meas would be 0 (loop_z_dp_v pass 9)
+        out['pcross_global'] = float(P[-1]) if np.isfinite(P[-1]) else 0.0
+        return out
     for k in range(0 if include_a else 1, len(lv) - 1):
         up = (lam0 < lv[k]) & (nxt[:, 0] >= lv[k])
-        if up.sum() < min_cross or not P[k] > 0:
-            continue
+        if up.sum() < min_cross or not P[k] > 0 or not 0 < P[-1] / P[k] < 1:
+            continue                                                 # q_meas 0 or 1: no finite logit to map to
         hm = float(_sg(np.median(_lg(model.h_of_lambda(model(nxt[up, 1:]))))))   # the level placement sees
         out['interfaces'].append(lv[k]); out['pcross'].append(float(P[k]))
         out['q_meas'].append(float(P[-1] / P[k])); out['h_model'].append(hm); out['n_cross'].append(int(up.sum()))
@@ -605,6 +608,8 @@ def level_model(model, run_dir, cfg, log=None):
     try:
         meas = measured_levels(run_dir, model, burn_in=float(cfg.get('levels_burn_in', 0.1)),
                                include_a=bool(cfg.get('levels_include_a', True)))   # anchors lambda_A: first pair
+        if not meas.get('pcross_global', 0) > 0:
+            raise ValueError('the run did not reach B (P_cross 0)')
         if len(meas['interfaces']) < 2:
             raise ValueError(f'{len(meas["interfaces"])} usable interfaces')
         lm = LevelMap(model, meas)
@@ -1038,8 +1043,11 @@ def balance_regions(model, paths, placed, cfg, mode, log=None, sweeps=3, n_cand=
         return float(np.sum([np.log(max(x, 1e-12) / target_p) ** 2 for x in ps]))
 
     def pair_p(v, k):
-        h = np.r_[0.0, np.clip(model.h_of_lambda(np.asarray(v[1:-1])), 1e-9, 1 - 1e-9), 1.0]
-        return [1.0 / q_ratio(h[j], h[j + 1]) if 0 < j and j + 1 < len(v) - 1 else np.nan for j in (k - 1, k)]
+        # end pairs from the effective state levels (before 2026-11-30: not checked)
+        h = np.r_[h_a, np.clip(model.h_of_lambda(np.asarray(v[1:-1])), 1e-9, 1 - 1e-9), h_b]
+        n = len(v)
+        return [_pair_p(h[j], h[j + 1], j == 0, j + 1 == n - 1, h_a_known, h_b_known) if n > 2 else np.nan
+                for j in (k - 1, k)]
 
     def p_ok(v, k, p_before):
         # both adjacent pairs keep p >= p_floor, and none is pushed above p_max (a pair crossed almost surely adds an
@@ -1435,6 +1443,8 @@ def even_regions(model, paths, placed, cfg, mode, log=None, max_moves=12, n_cand
     steps = _steps(paths)
     rp, stat = (paths if rpaths is None else rpaths), cfg.get('region_stat', 'mean')   # region lengths: own paths
     lv = [float(v) for v in placed['interfaces']]
+    h_a, h_b = state_levels(model, steps, lv[0], lv[-1])            # end pairs of a merge, as in place_dp
+    h_a_known, h_b_known = h_a > 1e-8, h_b < 1 - 1e-8
     lgt = lambda q: np.log(q / (1 - q))
     cl = lambda q: min(max(float(q), 1e-9), 1 - 1e-9)
     moves, tried = [], set()
@@ -1522,8 +1532,12 @@ def even_regions(model, paths, placed, cfg, mode, log=None, max_moves=12, n_cand
                 k = e - 1
                 if not 1 <= k <= len(lv) - 2:
                     continue
-                inner = 0 < k - 1 and k + 1 < len(lv) - 1
-                p_m = 1.0 / q_ratio(cl(hs[k - 1]), cl(hs[k + 1])) if inner else 1.0
+                # the merged pair's p; a pair that touches a state from its effective level (place_dp's end pairs).
+                # Before 2026-11-30 an end pair counted as p = 1, so the top interface could always be merged into B:
+                # loop_z_dp_v pass 8 merged 0.70 and then 0.63, leaving one pair 0.48 -> B that no path crossed.
+                first, last = k - 1 == 0, k + 1 == len(lv) - 1
+                p_m = _pair_p(cl(h_a if first else hs[k - 1]), cl(h_b if last else hs[k + 1]), first, last,
+                              h_a_known, h_b_known)
                 trial = lv[:k] + lv[k + 1:]
                 if p_m >= p_floor and check(paths, trial, gate, mode)['ok']:
                     moves.append(dict(kind='merge', lam=lv[k], ensemble=e, frames=med[e], typical=typical))
