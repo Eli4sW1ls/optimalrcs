@@ -4,9 +4,9 @@
 
 Pass k places its interfaces with lambda_k (models/lambda_<k>.npz) on the pool passes that existed before its run
 (the infinit iterations and the runs of passes 1..k-1), the measured levels from the newest of those runs, and the
-shooting-region lengths on that run's own paths, as passes._place_dp does. Prints and writes the measured levels, the
-dp set and its local p, the evening and balance moves, the final set with the local p of every pair (end pairs from
-the effective state levels) and the gate result. --set overrides [interfaces] keys (e.g. --set eps=0.02).
+shooting-region lengths on that run's own paths, as passes._place_dp does. Uses passes.dp_set (the loop's own code path).
+Prints and writes the measured levels, the dp set, the final set with the local p of every pair (end pairs from the
+effective state levels), the bandwidth and the gate result (hard failures and report-only notes). --set overrides [interfaces] keys (e.g. --set eps=0.02).
 """
 import argparse
 import json
@@ -53,32 +53,25 @@ def replay(cfg_name, k, sets=(), log=None):
     run_dir = pool.meta(last).get('workdir')
     paths = itf.path_arrays(pool, model, passes=before, state_cv=sy['state_cv'], lineage='include')
     rp = itf.path_arrays(pool, model, passes=[last], state_cv=sy['state_cv'])
-    lm = itf.level_model(model, run_dir, ic, log=log)
+    from loop import passes
+    lm = itf.level_model(model, run_dir, ic)                        # for the levels table and the final p
     out = dict(config=cfg_name, k=k, pool_passes=before, run_dir=run_dir, overrides=list(sets),
                levels=lm.table() if hasattr(lm, 'table') else 'model levels')
-    placed = itf.place_dp(lm, paths, ic, mode, log=log)
-    if placed is None or len(placed['interfaces']) < 3 or not np.isfinite(placed.get('objective', 0)):
-        out['dp'] = None if placed is None else dict(interfaces=placed['interfaces'], objective=placed.get('objective'))
-        out['result'] = 'no feasible dp set: the loop takes the natural plan'
+    bal = passes.dp_set(model, paths, ic, mode, run_dir, rp, log)
+    if bal is None:
+        out['result'] = 'no dp set passes the gate: the loop takes the natural plan'
         return out
-    out['dp'] = dict(interfaces=placed['interfaces'], p=placed['p'], rounds=placed['rounds'])
-    ev = itf.even_regions(lm, paths, placed, ic, mode, log=log, rpaths=rp)
-    out['even'] = dict(interfaces=ev['interfaces'], refilled=[(m['lam'], m.get('ensemble')) for m in ev['refilled']
-                                                              if isinstance(m, dict)],
-                       removed=ev['removed'])
-    bal = ev
-    if ic.get('balance', True):
-        bal = itf.balance_regions(lm, paths, ev, ic, mode, log=log, rpaths=rp)
-        out['balance'] = bal.get('balanced')
+    out['dp'] = dict(interfaces=bal['interfaces'], p=bal['p'], rounds=bal['rounds'], target_p=bal['target_p'])
     lv = bal['interfaces']
     h_a, h_b = itf.state_levels(lm, itf._steps(paths), lv[0], lv[-1])
     h = np.r_[h_a, np.clip(lm.h_of_lambda(np.asarray(lv[1:-1])), 1e-9, 1 - 1e-9), h_b]
-    p = [itf._pair_p(h[j], h[j + 1], j == 0, j + 1 == len(lv) - 1, h_a > 1e-8, h_b < 1 - 1e-8)
+    p = [itf._pair_p(h[j], h[j + 1], j == 0, j + 1 == len(lv) - 1, h_a > 0, h_b < 1)
          for j in range(len(lv) - 1)]
     out['final'] = dict(interfaces=lv, p=[float(x) for x in p], h_a=float(h_a), h_b=float(h_b),
                         region_frames=bal.get('region_frames'), gate_ok=bool(bal['check']['ok']),
                         gate_fails=[list(map(str, f)) for f in bal['check']['fails']])
-    out['result'] = 'dp set used' if bal['check']['ok'] else 'final set fails the gate: the loop takes the natural plan'
+    out['final'].update(notes=[list(map(str, f)) for f in bal['check'].get('notes', [])], bandwidth=bal['check'].get('bandwidth'))
+    out['result'] = 'dp set used'
     return out
 
 

@@ -61,6 +61,49 @@ def staple_rate(run_dir, burn_in=0.1, n_snap=40, data_file=None, toml_file=None,
     return out
 
 
+def local_probs(run_dir, burn_in=0.1, data_file=None, toml_file=None):
+    """Measured local crossing probabilities of a staple run, both directions, from the iSTAR weight matrices
+    (inftools PathTable -> tistools get_transition_probs_weights: q[j][k], the probability that a path turning at
+    interface j that has reached k - 1 (k > j) or k + 1 (k < j) goes on to k; the q of compute_plocs' MSM).
+
+    p0 = q[0][1]: from lambda_A, reach lambda_1 (the [0+] pair; P(lambda_1) / P(lambda_A)).
+    For the ensemble with middle interface m = 1..N-2 (window m-1, m, m+1):
+      fw[m] = q[m-1][m+1]: a path from L that crossed M reaches R (LMR among the L-starts, LMR + LML),
+      bw[m] = q[m+1][m-1]: a path from R that crossed M reaches L (RML among the R-starts, RML + RMR).
+    Both enter the MSM that gives P_cross, so a window rarely crossed in either direction is estimated from few
+    paths. For committor-level interfaces without skips fw = (q_m - q_L) / (q_R - q_L) and bw = 1 - fw; the dp's pair
+    p (1 / q_ratio) targets the harder direction on each side of q = 1/2 (p 0.3 at small q: fw ~ 0.23).
+    n_*: unweighted paths in the denominators' cells. Returns dict(interfaces, p0, n0, fw, bw, n_fw, n_bw), fw / bw
+    indexed by m - 1 (m = 1..N-2), nan where no path."""
+    from inftools.istar.reading import calculate_infretis_weights
+    from inftools.istar.weights import PathTable
+    from inftools.istar import msm
+    data_file = data_file or os.path.join(run_dir, 'infretis_data.txt')
+    toml_file = toml_file or os.path.join(run_dir, 'infretis.toml')
+    sink = io.StringIO()
+    with contextlib.redirect_stdout(sink):
+        n_rows = sum(1 for line in open(data_file) if line.strip() and not line.startswith('#'))
+        wr = calculate_infretis_weights(data_file, toml_file, nskip=int(burn_in * n_rows))
+        table = PathTable(wr)
+        N = table.n_int
+        _, q = msm.get_transition_probs_weights(table.weight_matrices())
+        cnt = {e: np.zeros((N, N)) for e in range(N)}             # unweighted paths per cell
+        for e, rows, jm, km, _w in table._cells(table.n_paths, N):
+            np.add.at(cnt[e], (jm, km), 1.0)
+    n0 = int(cnt[1][0][0:].sum())
+    fw, bw, n_fw, n_bw = [], [], [], []
+    for m in range(1, N - 1):
+        # denominators as in get_transition_probs_weights: forward (j=m-1, k=m+1) over ensembles m, m+1; backward
+        # (j=m+1, k=m-1) over ensembles m+1, m+2
+        d_f = sum(cnt[e][m - 1][m:].sum() for e in (m, m + 1) if e <= N - 1)
+        d_b = sum(cnt[e][m + 1][:m + 1].sum() for e in (m + 1, m + 2) if e <= N - 1)
+        n_fw.append(int(d_f)); n_bw.append(int(d_b))
+        fw.append(float(q[m - 1][m + 1]) if d_f > 0 else float('nan'))
+        bw.append(float(q[m + 1][m - 1]) if d_b > 0 and m + 1 <= N - 1 else float('nan'))
+    return dict(interfaces=list(map(float, wr['interfaces'])), p0=float(q[0][1]) if n0 else float('nan'), n0=n0,
+                fw=fw, bw=bw, n_fw=n_fw, n_bw=n_bw)
+
+
 def reference_rate(system):
     """The reference rate of a system, or None: exact for 2D systems; `rate_ref` = another system's name (same
     committor, e.g. an uncoupled embedding) or a dict(rate, rel_err, source) from MD."""

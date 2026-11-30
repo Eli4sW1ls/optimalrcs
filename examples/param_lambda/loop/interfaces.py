@@ -197,73 +197,112 @@ def _place_gap_waived(cfg):
     return bool(cfg.get('gap_if_unmeasured', True)) and not bool(cfg.get('place_gap_always', False))
 
 
+# All check names. `plan` placement treats every one of PLAN_HARD as a failure (the original gate); the dp path only
+# the hard limits of the staple theory (infretis examples/staple_interface_optimum/REPORT.md, sec. 8-9): the spacing
+# gate (gaps below ~1.5-2 RMS steps cost 5x), shooting regions (NSG rejections) and the infinite-swap bandwidth
+# (paths spanning > 10 ensembles leave the exact permanent). Skips and single-step turns are symptoms of a gap below
+# the gate and cost efficiency, not correctness; they are reported. Override with [interfaces] hard_checks.
+PLAN_HARD = ('skip_up', 'skip_dn', 'skip2_up', 'skip2_dn', 'gap', 'gap_b', 'dist_a', 'dist_b', 'empty_region',
+             'region_frames', 'single_step_turns')
+DP_HARD = ('gap', 'gap_a', 'gap_b', 'empty_region', 'bandwidth')
+
+
+def hard_checks(cfg):
+    """The check names that fail a set under this [interfaces] config (the others are reported only)."""
+    if cfg.get('hard_checks') is not None:
+        return tuple(cfg['hard_checks'])
+    return DP_HARD if cfg.get('method', 'plan') == 'dp' else PLAN_HARD
+
+
+def bandwidth(paths, interfaces, q=0.9):
+    """Ensembles a path is valid in: interfaces inside its lambda range, + 1 ([i*] for every crossed i, plus the
+    turn). Weighted `q` quantile over the paths; infretis keeps the exact permanent up to 10."""
+    lv = np.asarray(interfaces, float)
+    n = np.array([np.sum((lv > lam.min()) & (lv < lam.max())) + 1 for lam, _, _ in paths], float)
+    w = np.array([wt for _, _, wt in paths], float)
+    if not len(n):
+        return np.nan
+    o = np.argsort(n)
+    return float(n[o][np.searchsorted(np.cumsum(w[o]) / w.sum(), q)])
+
+
 def check(paths, interfaces, cfg, mode, verified=None):
-    """Every spacing check of an interface set on the sampled paths. Returns a dict with per-interface rows,
-    per-ensemble rows, the failures and `ok`."""
-    eps, c, n_a, n_sh = float(cfg.get('eps', 0.01)), float(cfg.get('c', 1.0)), float(cfg.get('n_a', 3)), float(cfg.get('n_sh', 3))
-    max_empty = float(cfg.get('max_empty', eps))          # allowed fraction of excursions with an empty shooting region
-    skip_eps, skip2_eps = float(cfg.get('skip_eps', eps)), float(cfg.get('skip2_eps', eps))
-    gap_waived = bool(cfg.get('gap_if_unmeasured', True))      # the gap rule is the proxy for the skip rate: waived where measured
+    """Spacing checks of an interface set on the sampled paths.
+
+    Rows per interface (crossings, skip rates, gap / delta, distances to the states) and per ensemble (empty
+    shooting regions, frames inside), single-step turns and the bandwidth. `fails` holds the checks of
+    `hard_checks(cfg)` that fail, `notes` the others; `ok` = no fails."""
+    eps = float(cfg.get('eps', 0.01))
+    lim = dict(skip=float(cfg.get('skip_eps', eps)), skip2=float(cfg.get('skip2_eps', eps)), c=float(cfg.get('c', 1.0)),
+               c_min=float(cfg.get('c_min', cfg.get('c', 1.0))),
+               n_a=float(cfg.get('n_a', 3)), n_sh=float(cfg.get('n_sh', 3)), empty=float(cfg.get('max_empty', eps)),
+               band=float(cfg.get('max_band', 10)))
+    # the gap rule stands in for an unmeasured skip rate in the plan gate; the dp gate applies it everywhere
+    gap_waived = bool(cfg.get('gap_if_unmeasured', cfg.get('method', 'plan') != 'dp'))
     lv = [float(v) for v in interfaces]
-    steps = _steps(paths)
-    sigma_s = rms_step_s(paths)
-    rows, fails = [], []
-    stats = [crossing_stats(steps, lv[k], nxt_up=lv[k + 1] if k + 1 < len(lv) else None,
-                            nxt_dn=lv[k - 1] if k > 0 else None, nxt2_up=lv[k + 2] if k + 2 < len(lv) else None,
-                            nxt2_dn=lv[k - 2] if k >= 2 else None) for k in range(len(lv))]
-    deltas = np.array([st['delta'] for st in stats])
+    steps, sigma_s = _steps(paths), rms_step_s(paths)
+    st = [crossing_stats(steps, lv[k], nxt_up=lv[k + 1] if k + 1 < len(lv) else None,
+                         nxt_dn=lv[k - 1] if k > 0 else None, nxt2_up=lv[k + 2] if k + 2 < len(lv) else None,
+                         nxt2_dn=lv[k - 2] if k >= 2 else None) for k in range(len(lv))]
+    deltas = np.array([s['delta'] for s in st])
+    found = []                                                      # (name, where, value), hard or not
+
+    def delta_at(k):                                                # own delta, else the nearest measured one
+        if np.isfinite(deltas[k]):
+            return deltas[k]
+        have = np.flatnonzero(np.isfinite(deltas))
+        return float(deltas[have[np.argmin(np.abs(have - k))]]) if len(have) else np.nan
+
+    rows = []
     for k in range(1, len(lv) - 1):
-        st = stats[k]
-        row = dict(k=k, lam=lv[k], n_up=st['n_up'], n_dn=st['n_dn'], skip_up=st['skip_up'], skip_dn=st['skip_dn'],
-                   skip2_up=st['skip2_up'], skip2_dn=st['skip2_dn'],
-                   delta=st['delta'], unverified=not np.isfinite(st['delta']))
-        delta = st['delta']
-        if not np.isfinite(delta):
-            have = np.flatnonzero(np.isfinite(deltas))
-            delta = float(deltas[have[np.argmin(np.abs(have - k))]]) if len(have) else np.nan
-            row['delta_borrowed'] = delta
-        row['gap_up'] = (lv[k + 1] - lv[k]) / delta if delta and np.isfinite(delta) else np.nan
-        row['gap_dn'] = (lv[k] - lv[k - 1]) / delta if delta and np.isfinite(delta) else np.nan
-        if st['n_up'] >= 100 and np.isfinite(st['skip_up']) and st['skip_up'] > skip_eps:
-            fails.append(('skip_up', k, st['skip_up']))
-        if st['n_dn'] >= 100 and np.isfinite(st['skip_dn']) and st['skip_dn'] > skip_eps:
-            fails.append(('skip_dn', k, st['skip_dn']))
-        if st['n_up'] >= 100 and np.isfinite(st['skip2_up']) and st['skip2_up'] > skip2_eps:
-            fails.append(('skip2_up', k, st['skip2_up']))
-        if st['n_dn'] >= 100 and np.isfinite(st['skip2_dn']) and st['skip2_dn'] > skip2_eps:
-            fails.append(('skip2_dn', k, st['skip2_dn']))
-        if np.isfinite(row['gap_up']) and row['gap_up'] < c and not (gap_waived and st['n_up'] >= 100):
-            fails.append(('gap', k, row['gap_up']))
-        if k == 1:
-            d = st['first_frames_s'] - lv[0]
-            row['dist_a'] = float(np.quantile(d, 0.05) / sigma_s) if len(d) else np.nan
-            if np.isfinite(row['dist_a']) and row['dist_a'] < n_a:
-                fails.append(('dist_a', k, row['dist_a']))
-        if k == len(lv) - 2:
-            a, b, sb, w = steps
+        s, d = st[k], delta_at(k)
+        r = dict(k=k, lam=lv[k], n_up=s['n_up'], n_dn=s['n_dn'], skip_up=s['skip_up'], skip_dn=s['skip_dn'],
+                 skip2_up=s['skip2_up'], skip2_dn=s['skip2_dn'], delta=s['delta'], unverified=not np.isfinite(s['delta']),
+                 gap_up=(lv[k + 1] - lv[k]) / d if d else np.nan, gap_dn=(lv[k] - lv[k - 1]) / d if d else np.nan)
+        for key, n, x in (('skip_up', s['n_up'], lim['skip']), ('skip_dn', s['n_dn'], lim['skip']),
+                          ('skip2_up', s['n_up'], lim['skip2']), ('skip2_dn', s['n_dn'], lim['skip2'])):
+            if n >= 100 and s[key] > x:
+                found.append((key, k, s[key]))
+        # gaps below c_min fail; c_min..c (the dp's adaptive gaps) are reported as gap_low
+        for name, g, here in (('gap_b' if k == len(lv) - 2 else 'gap', r['gap_up'],
+                               not (gap_waived and s['n_up'] >= 100)),
+                              ('gap_a', r['gap_dn'] if k == 1 else np.nan, True)):  # lambda_A -> lambda_1 too
+            if here and g < lim['c_min']:
+                found.append((name, k, g))
+            elif here and g < lim['c']:
+                found.append(('gap_low', k, g))
+        if k == 1:                                                  # distance of the first frames past A, RMS steps
+            x = s['first_frames_s'] - lv[0]
+            r['dist_a'] = float(np.quantile(x, 0.05) / sigma_s) if len(x) else np.nan
+            if r['dist_a'] < lim['n_a']:
+                found.append(('dist_a', k, r['dist_a']))
+        if k == len(lv) - 2:                                        # the same below B
+            a, b, sb, _ = steps
             dn = (a >= lv[k]) & (b < lv[k])
-            d = lv[-1] - sb[dn]
-            row['dist_b'] = float(np.quantile(d, 0.05) / sigma_s) if dn.any() else np.nan
-            if np.isfinite(row['dist_b']) and row['dist_b'] < n_a:
-                fails.append(('dist_b', k, row['dist_b']))
-        rows.append(row)
-    ens_rows = []
+            r['dist_b'] = float(np.quantile(lv[-1] - sb[dn], 0.05) / sigma_s) if dn.any() else np.nan
+            if r['dist_b'] < lim['n_a']:
+                found.append(('dist_b', k, r['dist_b']))
+        rows.append(r)
+    ens = []
     for e, L, M, R in ensembles_of(lv, mode):
-        ws = window_stats(paths, L, M, R)
-        ws.update(e=e, L=L, M=M, R=R)
+        ws = dict(window_stats(paths, L, M, R), e=e, L=L, M=M, R=R)
         if ws['n_excursions'] >= 20:
-            if ws['p_empty'] > max_empty:
-                fails.append(('empty_region', e, ws['p_empty']))
-            # [0+] (L = M = lambda_0): short A -> A excursions with one interior frame are legitimate paths, so
-            # only the empty-region test applies there
-            if e >= 2 and ws['q05_frames'] < n_sh:
-                fails.append(('region_frames', e, ws['q05_frames']))
-        ens_rows.append(ws)
+            if ws['p_empty'] > lim['empty']:
+                found.append(('empty_region', e, ws['p_empty']))
+            if e >= 2 and ws['q05_frames'] < lim['n_sh']:           # [0+]: one-frame A -> A excursions are fine
+                found.append(('region_frames', e, ws['q05_frames']))
+        ens.append(ws)
     ts = turn_stats(paths, lv)
-    if ts['n_turns'] >= 20 and np.isfinite(ts['single_step']) and ts['single_step'] > eps:
-        fails.append(('single_step_turns', -1, ts['single_step']))
-    return dict(interfaces=lv, rows=rows, ensembles=ens_rows, turns=ts, sigma_s=sigma_s, fails=fails,
-                ok=not fails, n_paths=len(paths), unverified=[r['k'] for r in rows if r['unverified']])
+    if ts['n_turns'] >= 20 and ts['single_step'] > eps:
+        found.append(('single_step_turns', -1, ts['single_step']))
+    band = bandwidth(paths, lv)
+    if band > lim['band']:
+        found.append(('bandwidth', -1, band))
+    hard = hard_checks(cfg)
+    fails = [f for f in found if f[0] in hard]
+    return dict(interfaces=lv, rows=rows, ensembles=ens, turns=ts, bandwidth=band, sigma_s=sigma_s, fails=fails,
+                notes=[f for f in found if f[0] not in hard], ok=not fails, n_paths=len(paths),
+                unverified=[r['k'] for r in rows if r['unverified']])
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -463,9 +502,9 @@ def place(model, paths, plan_lam, cfg, mode, log=None, max_rounds=50):
             k = min(where, len(placed) - 2)                     # the upper interface of the window (never lambda_B)
         elif kind in ('skip_up', 'skip2_up', 'gap'):
             k = min(where + 1, len(placed) - 2)
-        elif kind in ('skip_dn', 'skip2_dn', 'dist_a'):
+        elif kind in ('skip_dn', 'skip2_dn', 'dist_a', 'gap_a'):
             k = max(where, 1)
-        elif kind == 'dist_b':
+        elif kind in ('dist_b', 'gap_b'):
             k = len(placed) - 2
         else:                                                   # single-step turns: drop the closest pair's upper member
             gaps = np.diff(placed)
@@ -689,7 +728,7 @@ def state_levels(model, steps, la, lb):
     past lambda_A (up-crossings), 1 - h_B the same of 1 - h at the first frames below lambda_B (down-crossings).
     With committor-level interfaces, P(reach lambda_1 before A | crossed lambda_A) = E[q(first frame)] / q(lambda_1)
     (optional stopping), so q_ratio(h_A, h_1) is the end pair's crossing-probability ratio; h(lambda_A) itself is 0.
-    Without crossings of a state its level falls back to 0 (A) or 1 (B), which leaves that end pair alone.
+    Without crossings of a state its level is 0 (A) or 1 (B): unknown, and `_pair_p` uses the forward measure.
 
     Caveat: the export's ramps near the states hold h above the committor there (Z, frozen lambda: first frames past
     A have model h 3.3e-5 vs exact 1.8e-6; first frames below B 0.990 vs 0.998), so the end pairs' ratios are
@@ -698,9 +737,12 @@ def state_levels(model, steps, la, lb):
     a, b, _, w = steps
     up = (a < la) & (b >= la)
     dn = (a > lb) & (b <= lb)
-    h_a = float(np.average(np.clip(model.h_of_lambda(b[up]), 0, 1), weights=w[up])) if up.any() else 1e-9
-    h_b = float(np.average(np.clip(model.h_of_lambda(b[dn]), 0, 1), weights=w[dn])) if dn.any() else 1 - 1e-9
-    return float(np.clip(h_a, 1e-9, 0.5)), float(np.clip(h_b, 0.5, 1 - 1e-9))
+    # no crossing: 0 (A) / 1 (B), i.e. unknown (`_pair_p`); a measured level is kept however small (before
+    # 2026-11-30 it was clipped to 1e-9 and anything below 1e-8 counted as unknown: a run that measured P_B 6e-9 made
+    # the first pair's p 1 - h_1)
+    h_a = float(np.clip(np.average(np.clip(model.h_of_lambda(b[up]), 0, 1), weights=w[up]), 1e-300, 0.5)) if up.any() else 0.0
+    h_b = float(np.clip(np.average(np.clip(model.h_of_lambda(b[dn]), 0, 1), weights=w[dn]), 0.5, 1 - 1e-15)) if dn.any() else 1.0
+    return h_a, h_b
 
 
 def _pair_p(h_i, h_j, first, last, h_a_known, h_b_known):
@@ -713,146 +755,151 @@ def _pair_p(h_i, h_j, first, last, h_a_known, h_b_known):
 
 
 def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None):
-    """Interfaces chosen at once by dynamic programming over a grid of committor levels (instead of greedy
-    thinning and refill).
+    """Interfaces chosen at once by dynamic programming over a grid of committor levels.
 
-    Hard limits, the frame checks of the gate on the stored paths with the placement margin: skip <= eps both ways,
-    gap >= c delta, first / last interface >= n_A RMS steps from the states; the window checks (empty shooting
-    region, frames in the window) on the solved set, a failing window excluded and the problem solved again.
-    Objective: sum over neighbour pairs of (ln(p / target_p))^2, p = 1 / q_ratio of the model's levels (end pairs
-    from the effective state levels, or the forward measure where the paths do not cross a state boundary);
-    target_p (default 0.3) is the crossing probability aimed at from one interface to the next. Path lengths are
-    evened out afterwards by `even_regions` (the program runs over pairs (previous, current) so that a failing
-    window (previous, next) can be excluded).
-    """
+    Objective: sum over neighbour pairs of ln(p / target_p)^2, p = 1 / q_ratio of the model's levels (the harder
+    direction on each side of q = 1/2; end pairs from the effective state levels, `_pair_p`).
+    Limits on the stored paths, `place_margin` stricter than `check`:
+    - per pair: the gap rule (spacing >= c x delta, the lambda_A and lambda_B gaps included; with c_min < c, gaps
+      down to c_min x delta are allowed at a cost, gap_weight x ln(c / gap)^2: where that buys a better p) and, if
+      they are hard checks (`hard_checks`), the skip rates;
+    - per window: empty shooting regions (NSG) and the other hard window checks; a failing window is banned and the
+      program solved again;
+    - bandwidth: while typical paths span more than max_band ensembles, target_p is lowered by 0.05 (not below
+      min_target_p, default 0.2);
+    - every pair p >= p_floor (default 0.05, as the re-check), at least two interior interfaces (one alone biases
+      infretis' P: REPORT.md sec. 7.3.3).
+    Returns None if no set is feasible."""
     margin = float(cfg.get('place_margin', 1.25))
-    lim = _place_limits(cfg, margin)
-    eps, c, eps2 = lim['skip_eps'], lim['c'], lim['skip2_eps']
-    n_a = float(cfg.get('n_a', 3)) * margin
-    gate = dict(cfg, eps=float(cfg.get('eps', 0.01)) / margin, n_a=n_a, n_sh=float(cfg.get('n_sh', 3)) * margin,
-                max_empty=float(cfg.get('max_empty', cfg.get('eps', 0.01))) / margin)
-    gate.update(lim)
-    gap_waived = lim['gap_if_unmeasured']
-    p_star = float(cfg.get('target_p', 0.3))
+    hard, lim = hard_checks(cfg), _place_limits(cfg, margin)
+    eps = float(cfg.get('eps', 0.01))
+    gate = dict(cfg, eps=eps / margin, n_a=float(cfg.get('n_a', 3)) * margin, n_sh=float(cfg.get('n_sh', 3)) * margin,
+                max_empty=float(cfg.get('max_empty', eps)) / margin, **lim)
+    waived = lim['gap_if_unmeasured'] and cfg.get('method', 'plan') != 'dp'   # dp: the gap rule everywhere
     steps = _steps(paths)
-    a, b, sb, w = steps
-    sigma_s = rms_step_s(paths)
+    a, b, _, w = steps
     la, lb = float(model.lambda_a), float(model.lambda_b)
     h_a, h_b = state_levels(model, steps, la, lb)
-    h_a_known, h_b_known = h_a > 1e-8, h_b < 1 - 1e-8
-    lo, hi = max(h_a, 1e-8), min(h_b, 1 - 1e-6)
-    lg = np.linspace(np.log(lo / (1 - lo)), np.log(hi / (1 - hi)), n_grid + 2)[1:-1]
-    hg = 1 / (1 + np.exp(-lg))
-    lam_g = np.asarray(model.scale(hg), float)
+    known_a, known_b = h_a > 0, h_b < 1
+
+    # grid: n_grid levels equally spaced in logit q between the state levels, mapped to lambda
+    zg = np.linspace(_lg(max(h_a, 1e-12)), _lg(min(h_b, 1 - 1e-6)), n_grid + 2)[1:-1]
+    lam_g = np.asarray(model.scale(_sg(zg)), float)
     keep = np.r_[True, np.diff(lam_g) > 1e-6 * (lb - la)] & (lam_g > la) & (lam_g < lb)
-    lam = np.r_[la, lam_g[keep], lb]
-    h = np.r_[h_a, hg[keep], h_b]
+    lam, h = np.r_[la, lam_g[keep], lb], np.r_[h_a, _sg(zg)[keep], h_b]
     N = len(lam)
-    # per node: crossings (weighted and counted), skip rates to every other node, step size, distance to the states
-    up_n, dn_n, delta, cross_w = np.zeros(N, int), np.zeros(N, int), np.full(N, np.nan), np.zeros(N)
-    skip_up, skip_dn = np.zeros((N, N)), np.zeros((N, N))
-    ok_first, ok_last = np.zeros(N, bool), np.zeros(N, bool)
-    for i in range(N):
-        L = lam[i]
+
+    # per node: crossings, step size delta (95% quantile) and skip rates to every other node
+    n_up, delta = np.zeros(N, int), np.full(N, np.nan)
+    n_dn = np.zeros(N, int)
+    skip_up, skip_dn = np.zeros((N, N)), np.zeros((N, N))            # [i, j]: crossings of i (up) / j (down) landing past
+    for i, L in enumerate(lam):
         up, dn = (a < L) & (b >= L), (a >= L) & (b < L)
-        up_n[i], dn_n[i] = int(up.sum()), int(dn.sum())
-        cr = up | dn
-        cross_w[i] = float(w[cr].sum())
-        if cr.any():
-            delta[i] = np.quantile(np.abs(b[cr] - a[cr]), 0.95)
+        n_up[i], n_dn[i] = up.sum(), dn.sum()
+        if (up | dn).any():
+            delta[i] = np.quantile(np.abs(b - a)[up | dn], 0.95)
         if up.any():
-            o = np.argsort(b[up]); bu, wu = b[up][o], w[up][o]
-            cw = np.r_[0, np.cumsum(wu)]
-            skip_up[i] = (cw[-1] - cw[np.searchsorted(bu, lam, side='left')]) / cw[-1]      # b >= lam_j
-            ok_first[i] = np.quantile(sb[up] - la, 0.05) / sigma_s >= n_a
+            o = np.argsort(b[up]); cw = np.r_[0, np.cumsum(w[up][o])]
+            skip_up[i] = 1 - cw[np.searchsorted(b[up][o], lam)] / cw[-1]
         if dn.any():
-            o = np.argsort(b[dn]); bd, wd = b[dn][o], w[dn][o]
-            cw = np.r_[0, np.cumsum(wd)]
-            skip_dn[:, i] = cw[np.searchsorted(bd, lam, side='left')] / cw[-1]          # b < lam_k (k < i)
-            ok_last[i] = np.quantile(lb - sb[dn], 0.05) / sigma_s >= n_a
-    # pair feasibility and cost
-    pcost = np.full((N, N), np.inf)
+            o = np.argsort(b[dn]); cw = np.r_[0, np.cumsum(w[dn][o])]
+            skip_dn[:, i] = cw[np.searchsorted(b[dn][o], lam)] / cw[-1]
+
+    # pair feasibility (gap rule, skips) and p
+    use_skip = 'skip_up' in hard or 'skip_dn' in hard
+    p_floor = float(cfg.get('p_floor', 0.05))
+    # gap rule per pair, adaptive: >= c delta is free, c_min..c costs gap_weight x ln(c / gap)^2, < c_min is out.
+    # gap_weight 3: a gap at half of c costs about as much as a pair at p ~ 0.1, as in the staple theory (gaps below
+    # the gate ~5x, r ~ 20 ~6x the cost; REPORT.md 7.3, 7.4). Replays 2026-11-30: Z keeps c (pass 7: no narrow gap),
+    # loop_wq2 (coarse step, q 0.3 -> B within 0.9 delta) narrows to 0.2-0.7 delta for p 0.13-0.26; weight 100 left
+    # p at the 0.05 floor along the barrier there instead.
+    c_full = lim['c']
+    c_low = c_full * float(cfg.get('c_min', cfg.get('c', 1.0))) / float(cfg.get('c', 1.0))
+    w_gap = float(cfg.get('gap_weight', 3.0))
+    feasible, p, gap, gap_pen = np.zeros((N, N), bool), np.ones((N, N)), np.full((N, N), np.inf), np.zeros((N, N))
     for i in range(N - 1):
         for j in range(i + 1, N):
-            if i == 0 and j < N - 1 and not ok_first[j]:
+            d = delta[j] if i == 0 else delta[i]                         # step size at the interior member
+            if np.isfinite(d) and not (waived and i > 0 and n_up[i] >= 100):
+                gap[i, j] = (lam[j] - lam[i]) / d
+                if gap[i, j] < c_low:
+                    continue
+                gap_pen[i, j] = w_gap * np.log(c_full / gap[i, j]) ** 2 if gap[i, j] < c_full else 0.0
+            if use_skip and ((0 < i and n_up[i] >= 100 and skip_up[i, j] > lim['skip_eps'])
+                             or (j < N - 1 and n_dn[j] >= 100 and skip_dn[i, j] > lim['skip_eps'])):
                 continue
-            if j == N - 1 and i > 0 and not ok_last[i]:
-                continue
-            if 0 < i and np.isfinite(delta[i]) and lam[j] - lam[i] < c * delta[i] and not (gap_waived and up_n[i] >= 100):
-                continue
-            if 0 < i and up_n[i] >= 100 and skip_up[i, j] > eps:
-                continue
-            if j < N - 1 and dn_n[j] >= 100 and skip_dn[i, j] > eps:
-                continue
-            p = _pair_p(h[i], h[j], i == 0, j == N - 1, h_a_known, h_b_known)
-            pcost[i, j] = np.log(p / p_star) ** 2
+            p[i, j] = _pair_p(h[i], h[j], i == 0, j == N - 1, known_a, known_b)
+            feasible[i, j] = p[i, j] >= p_floor                         # the re-check would fail it anyway
+
+    def cost(p_star):
+        return np.where(feasible & ~pair_ban, np.log(p / p_star) ** 2 + gap_pen, np.inf)
 
     def solve(wcost, pc):
-        """best[prev, cur]: cheapest chain A -> ... -> prev -> cur; the ensemble at cur is charged when its next
-        interface is chosen (window (prev, next))."""
-        best = np.full((N, N), np.inf)
-        argp = np.zeros((N, N), int)
+        """best[prev, cur]: cheapest chain A -> ... -> prev -> cur; the window (prev, next) of the ensemble at cur
+        is charged when next is chosen. Returns (chain of node indices, objective) or (None, inf)."""
+        best, argp = np.full((N, N), np.inf), np.zeros((N, N), int)
         best[0, 1:] = pc[0, 1:]
         for cur in range(1, N - 1):
             col = best[:cur, cur]
             if not np.isfinite(col).any():
                 continue
-            tot = col[:, None] + wcost[:cur, :]                       # (prev, next)
+            tot = col[:, None] + wcost[:cur, :]                             # (prev, next)
             ip = np.argmin(tot, axis=0)
             cand = tot[ip, np.arange(N)] + pc[cur]
             cand[:cur + 1] = np.inf
             better = cand < best[cur]
-            best[cur, better] = cand[better]
-            argp[cur, better] = ip[better]
+            best[cur, better], argp[cur, better] = cand[better], ip[better]
         prev = int(np.argmin(best[:, N - 1]))
         if not np.isfinite(best[prev, N - 1]):
             return None, np.inf
-        chain = [N - 1, prev]
-        cur, nxt = prev, N - 1
+        chain, cur, nxt = [N - 1, prev], prev, N - 1
         while cur != 0:
-            p_ = int(argp[cur, nxt]); chain.append(p_); nxt, cur = cur, p_
-        return chain[::-1], float(best[chain[-2], N - 1])
+            cur, nxt = int(argp[cur, nxt]), cur
+            chain.append(cur)
+        return chain[::-1], float(best[chain[1], N - 1]) if len(chain) > 1 else np.inf
 
-    def windows(chain):
-        return [(chain[k - 1], chain[k + 1]) for k in range(1, len(chain) - 1)]
-
-    banned = np.zeros((N, N), bool)                                   # windows (previous, next)
-    # two interfaces skipped in one step: a step crossing `previous` upward that lands at or beyond `next`, or one
-    # crossing `next` downward that lands below `previous` (the window (previous, next) of the ensemble at `cur`)
+    # windows (prev, next) banned: A, x, B (a single interior interface), and two interfaces skipped in one step
+    banned = np.zeros((N, N), bool)
+    banned[0, N - 1] = True
     for i in range(1, N - 1):
-        if up_n[i] >= 100:
-            banned[i, :] |= skip_up[i] > eps2
-    for j in range(1, N - 1):
-        if dn_n[j] >= 100:
-            banned[:, j] |= skip_dn[:, j] > eps2
-    pc = pcost.copy()                                                 # pairs; [0+] failures ban (A, first)
+        if 'skip2_up' in hard and n_up[i] >= 100:
+            banned[i, :] |= skip_up[i] > lim['skip2_eps']
+        if 'skip2_dn' in hard and n_dn[i] >= 100:
+            banned[:, i] |= skip_dn[:, i] > lim['skip2_eps']
+    pair_ban = np.zeros((N, N), bool)                                   # [0+] windows (A, first) that failed
+    p_star, p_min = float(cfg.get('target_p', 0.3)), float(cfg.get('min_target_p', 0.2))
     rounds, chain, obj = [], None, np.inf
-    for r in range(max_rounds):
-        wcost = np.where(banned, np.inf, 0.0)
-        chain, obj = solve(wcost, pc)
+    for _ in range(max_rounds):
+        chain, obj = solve(np.where(banned, np.inf, 0.0), cost(p_star))
         if chain is None:
             break
         lv = [float(lam[k]) for k in chain]
         chk = check(paths, lv, gate, mode)
-        rounds.append(dict(n=len(lv), objective=obj, fails=chk['fails'][:6]))
+        rounds.append(dict(n=len(lv), objective=obj, target_p=p_star, fails=chk['fails'][:6]))
         win = [f for f in chk['fails'] if f[0] in ('empty_region', 'region_frames') and f[1] >= 1]
-        if not win:
-            break
-        for kind, e, _ in win:
-            if e == 1:                                                # [0+]: window (lambda_A, first interface)
-                pc[0, chain[1]] = np.inf
-            else:                                                     # ensemble e: window (lv[e-2], lv[e])
+        for _, e, _ in win:                                             # ban the failing windows, solve again
+            if e == 1:
+                pair_ban[0, chain[1]] = True
+            else:
                 banned[chain[e - 2], chain[min(e, len(chain) - 1)]] = True
+        if win:
+            continue
+        if any(f[0] == 'bandwidth' for f in chk['fails']) and p_star - 0.05 >= p_min - 1e-9:
+            p_star -= 0.05                                              # fewer interfaces: shorter spans
+            continue
+        break
     if chain is None:
         return None
-    lv = [float(lam[k]) for k in chain]
-    hs = h[chain]
-    p = [_pair_p(hs[i], hs[i + 1], i == 0, i + 1 == len(lv) - 1, h_a_known, h_b_known) for i in range(len(lv) - 1)]
+    lv, hs = [float(lam[k]) for k in chain], h[chain]
+    ps = [float(p[chain[i], chain[i + 1]]) for i in range(len(chain) - 1)]
+    gs = [float(gap[chain[i], chain[i + 1]]) for i in range(len(chain) - 1)]
     out = dict(interfaces=lv, check=check(paths, lv, cfg, mode), removed=[], refilled=[], rounds=rounds,
-               objective=obj, p=[float(x) for x in p], h=[float(x) for x in hs], target_p=p_star, n_grid=N)
+               objective=obj, p=ps, gaps=gs, h=[float(x) for x in hs], target_p=p_star, n_grid=N)
     if log:
-        common.say(f'placement (dp): {len(lv)} interfaces, local p {[round(x, 2) for x in p]} (target {p_star:g}), '
-                   f'{len(rounds)} round(s); q = {[float(f"{x:.2g}") for x in hs[1:-1]]}', log=log)
+        common.say(f'placement (dp): {len(lv)} interfaces, local p {[round(x, 2) for x in ps]} (target {p_star:g}), '
+                   f'{len(rounds)} round(s); q = {[float(f"{x:.2g}") for x in hs[1:-1]]}; '
+                   f'bandwidth {out["check"]["bandwidth"]:.0f}; gaps below c x margin ({c_full:.2f} delta): '
+                   f'{[round(g_, 2) for g_ in gs if g_ < c_full] or "none"}', log=log)
     return out
 
 
@@ -1019,7 +1066,7 @@ def balance_regions(model, paths, placed, cfg, mode, log=None, sweeps=3, n_cand=
     cache = {}
     target_p, w_p = float(cfg.get('target_p', 0.3)), float(cfg.get('balance_p_weight', 0.3))
     h_a, h_b = state_levels(model, steps, lv[0], lv[-1])
-    h_a_known, h_b_known = h_a > 1e-8, h_b < 1 - 1e-8
+    h_a_known, h_b_known = h_a > 0, h_b < 1
 
     def win(v, e):
         nr = _near(v, e)
@@ -1444,7 +1491,7 @@ def even_regions(model, paths, placed, cfg, mode, log=None, max_moves=12, n_cand
     rp, stat = (paths if rpaths is None else rpaths), cfg.get('region_stat', 'mean')   # region lengths: own paths
     lv = [float(v) for v in placed['interfaces']]
     h_a, h_b = state_levels(model, steps, lv[0], lv[-1])            # end pairs of a merge, as in place_dp
-    h_a_known, h_b_known = h_a > 1e-8, h_b < 1 - 1e-8
+    h_a_known, h_b_known = h_a > 0, h_b < 1
     lgt = lambda q: np.log(q / (1 - q))
     cl = lambda q: min(max(float(q), 1e-9), 1 - 1e-9)
     moves, tried = [], set()
@@ -1582,8 +1629,8 @@ def worst_ratio(model, paths, interfaces, steps=None):
     # (state_levels falls back to 0 / 1, e.g. pass-0 paths never come back below lambda_B) the forward measure
     # instead: from the last interface B is reached with probability h, from A the first is crossed with ~1 - h
     if len(lv) > 2:
-        ra = q_ratio(h_a, h[1]) if h_a > 1e-8 else 1.0 / max(1.0 - h[1], 1e-9)
-        rb = q_ratio(h[-2], h_b) if h_b < 1 - 1e-8 else 1.0 / max(h[-2], 1e-9)
+        ra = q_ratio(h_a, h[1]) if h_a > 0 else 1.0 / max(1.0 - h[1], 1e-9)
+        rb = q_ratio(h[-2], h_b) if h_b < 1 else 1.0 / max(h[-2], 1e-9)
         r = [ra] + r + [rb]
     else:
         r = [1.0 / 1e-9]
@@ -1654,7 +1701,9 @@ def health_table(res, pred_median=None):
     for e in res['ensembles']:
         lines.append(f'| {e["e"]} | ({e["L"]:.4f}, {e["M"]:.4f}, {e["R"]:.4f}) | {e["n_excursions"]} | {_f(e["p_empty"])} | {_f(e["q05_frames"], 0)} |')
     lines.append(f'\nsingle-step turns: {_f(res["turns"]["single_step"])} of {res["turns"]["n_turns"]:.0f}; '
-                 f'failures: {res["fails"] if res["fails"] else "none"}')
+                 f'bandwidth (90% of paths span <= this many ensembles): {_f(res.get("bandwidth", np.nan), 0)}; '
+                 f'failures: {res["fails"] if res["fails"] else "none"}'
+                 + (f'; reported only: {res["notes"]}' if res.get('notes') else ''))
     return '\n'.join(lines)
 
 

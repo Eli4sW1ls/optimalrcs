@@ -232,11 +232,27 @@ def _reference(cfg, pool, model, k, prev_model, prev_interfaces, paths, mode, lo
                 gate_ok=bool(gate['ok']), gate_fails=gate['fails'][:20])
 
 
+def dp_set(model, paths, ic, mode, run_dir, rpaths, log):
+    """The dp placement ([interfaces] method = "dp"): levels (measured from the run in `run_dir` if levels =
+    "measured"), place_dp, and with [interfaces] regions = true (default false) the evening and balance steps on the
+    shooting-region lengths (`rpaths`). None if no set with at least two interior interfaces passes the gate."""
+    lm = itf.level_model(model, run_dir, ic, log=log)
+    placed = itf.place_dp(lm, paths, ic, mode, log=log)
+    if placed is None or len(placed['interfaces']) < 4:
+        common.say('placement (dp): no feasible set with two or more interior interfaces', log=log)
+        return None
+    if ic.get('regions', False):        # off: uniform path lengths are not an optimum of the staple theory
+        placed = itf.even_regions(lm, paths, placed, ic, mode, log=log, rpaths=rpaths)
+        placed = itf.balance_regions(lm, paths, placed, ic, mode, log=log, rpaths=rpaths)
+    if not placed['check']['ok']:
+        common.say(f'placement (dp): fails {placed["check"]["fails"]} on the stored paths', log=log)
+        return None
+    return placed
+
+
 def _place_dp(cfg, pool, model, view, paths, k, mode, log):
-    """[interfaces] method = "dp": interfaces at crossing probability ~target_p by dynamic programming, then
-    even shooting-region lengths (interfaces.place_dp, even_regions). Pass 1 reports infinit's
-    set at its committor levels under the new lambda (not used). None (natural plan instead) if no feasible set or
-    the result fails the gate."""
+    """dp_set for learning pass k (measured levels from the last run, regions on its own paths); pass 1 also reports
+    infinit's set at its levels under the new lambda. None: the natural plan instead."""
     ic, system = cfg['interfaces'], cfg['system_spec']
     if k == 1:
         try:
@@ -247,22 +263,10 @@ def _place_dp(cfg, pool, model, view, paths, k, mode, log):
                        f'{[float(f"{x:.2g}") for x in lv["h"]]} under lambda_1', log=log)
         except Exception as e:                               # noqa: BLE001
             common.say(f'infinit set: not reported ({type(e).__name__}: {e})', log=log)
-    # [interfaces] levels = "measured": committor levels re-mapped to the crossing probabilities of the last run
-    lm = itf.level_model(model, last_run_dir(pool), ic, log=log)
-    placed = itf.place_dp(lm, paths, ic, mode, log=log)
-    if placed is None or len(placed['interfaces']) < 3 or not np.isfinite(placed.get('objective', 0)):
-        common.say('placement (dp): no feasible set'
-                   + ('' if placed is None else f' ({len(placed["interfaces"])} interfaces, objective {placed.get("objective")})')
-                   + '; natural plan instead', log=log)
-        return None
-    # shooting-region lengths on the last run's own paths (whole accepted paths, unweighted; interfaces.window_frames)
     rp = itf.region_paths(pool, model, state_cv=system['state_cv'], n_passes=int(ic.get('region_passes', 1)))
-    placed = itf.even_regions(lm, paths, placed, ic, mode, log=log, rpaths=rp)
-    if ic.get('balance', True):
-        placed = itf.balance_regions(lm, paths, placed, ic, mode, log=log, rpaths=rp)
-    if not placed['check']['ok']:
-        common.say(f'placement (dp): fails {placed["check"]["fails"]} on the stored paths; natural plan instead', log=log)
-        return None
+    placed = dp_set(model, paths, ic, mode, last_run_dir(pool), rp, log)
+    if placed is None:
+        common.say('placement (dp): natural plan instead', log=log)
     return placed
 
 
@@ -457,8 +461,8 @@ def _path_lengths(raw, n_ens):
 
 def stop_test(cfg, state, log):
     """All of: stability spread below threshold at every resolved level; prospective SD(Z_q) within tolerance of
-    the refit; interfaces unchanged within tolerance and every check passing on the last pass's own paths with
-    no unverified interface; OOD fraction below threshold and not rising."""
+    the refit; the re-check passing on the last pass's own paths with no unverified interface (and, for the plan
+    method, interfaces unchanged within interface_tol); OOD fraction below threshold and not rising."""
     sc = cfg['stop']
     if len(state.data['passes']) < 2:
         return False
@@ -473,8 +477,11 @@ def stop_test(cfg, state, log):
     pz, nz = d.get('prospective', {}).get('zq', {}).get('sdzqs'), d['new']['zq']['sdzqs']
     if pz is None or pz > (1 + float(sc.get('zq_tolerance', 0.2))) * nz:
         why.append(f'prospective SD(Z_q) {pz} vs refit {nz:.3f}')
+    # the set itself: unchanged within interface_tol for the plan method; the dp places afresh each pass, so the
+    # measured local p of the re-check (p_floor) stands in for it there
     a, b = np.asarray(cur['interfaces']), np.asarray(prev['interfaces'])
-    if len(a) != len(b) or np.max(np.abs(a - b)) > float(sc.get('interface_tol', 0.02)) * (a[-1] - a[0]):
+    if cfg['interfaces'].get('method', 'plan') != 'dp' and (
+            len(a) != len(b) or np.max(np.abs(a - b)) > float(sc.get('interface_tol', 0.02)) * (a[-1] - a[0])):
         why.append('interfaces changed')
     if not cur['recheck']['ok'] or cur['recheck']['unverified']:
         why.append('spacing checks fail on the pass\'s own paths')
@@ -494,21 +501,13 @@ def last_run_dir(pool):
 
 
 def _freeze_place(model, paths, intfs, ic, mode, log, rpaths=None, run_dir=None):
-    """Placement of a freeze / verification round: [interfaces] method = "dp" places afresh on the given paths
-    (place_dp + even_regions; the natural thinning of `intfs` if it finds no set passing the gate), otherwise thins
-    and refills `intfs` (interfaces.place)."""
+    """Placement of a freeze / verification round: dp_set afresh on the given paths with method = "dp" (the thinning
+    of `intfs` if it finds no set), otherwise thinning and refill of `intfs` (interfaces.place)."""
     if ic.get('method', 'plan') == 'dp':
-        lm = itf.level_model(model, run_dir, ic, log=log)            # levels = "measured": from the run in run_dir
-        dp = itf.place_dp(lm, paths, ic, mode, log=log)
-        if dp is not None and (len(dp['interfaces']) < 3 or not np.isfinite(dp.get('objective', 0))):
-            dp = None                                                # A, B only / infinite objective: no set
-        if dp is not None:
-            dp = itf.even_regions(lm, paths, dp, ic, mode, log=log, rpaths=rpaths)
-            if ic.get('balance', True):
-                dp = itf.balance_regions(lm, paths, dp, ic, mode, log=log, rpaths=rpaths)
-            if dp['check']['ok']:
-                return dp
-        common.say('placement (dp): no set passes the gate on these paths; thinning the given set instead', log=log)
+        placed = dp_set(model, paths, ic, mode, run_dir, rpaths, log)
+        if placed is not None:
+            return placed
+        common.say('placement (dp): thinning the given set instead', log=log)
     return itf.place(model, paths, intfs, ic, mode, log=log)
 
 
@@ -599,6 +598,27 @@ def own_paths(raw, state_cv):
     return [(o[:, 0], o[:, 1 + state_cv], float(W.max())) for o, W in zip(raw['ops'], raw['W']) if W.max() > 0]
 
 
+def _p_floor(run_dir, ic, recheck, label, log):
+    """Measured local crossing probabilities of the run (rates.local_probs: the [0+] pair and, per window, forward
+    L -> R and backward R -> L), stored in `recheck`. Returns the failures: any of them below [interfaces] p_floor
+    (default 0.05; 0 = report only) where at least p_floor_min_paths (20) paths measure it. Such a window is
+    estimated from few paths and dominates the error of P_cross (loop_z_dp_v pass 8: last pair 0.48 -> B)."""
+    from loop import rates
+    try:
+        lp = recheck['local_p'] = rates.local_probs(run_dir, burn_in=float(ic.get('levels_burn_in', 0.1)))
+    except Exception as e:                                   # noqa: BLE001
+        common.say(f'{label} local p: not measured ({type(e).__name__}: {e})', log=log)
+        return []
+    floor, min_n = float(ic.get('p_floor', 0.05)), int(ic.get('p_floor_min_paths', 20))
+    vals = [('p0_low', 0, lp['p0'], lp['n0'])]
+    vals += [('p_fw_low', m, v, n) for m, (v, n) in enumerate(zip(lp['fw'], lp['n_fw']), start=1)]
+    vals += [('p_bw_low', m, v, n) for m, (v, n) in enumerate(zip(lp['bw'], lp['n_bw']), start=1)]
+    common.say(f'{label} local p (measured): [0+] {lp["p0"]:.3g} ({lp["n0"]} paths); window m forward/backward: '
+               + ', '.join(f'{m}: {f:.3g}/{b:.3g}' for m, (f, b) in enumerate(zip(lp['fw'], lp['bw']), start=1))
+               + f' [floor {floor:g}]', log=log)
+    return [(name, m, v) for name, m, v, n in vals if floor > 0 and n >= min_n and not v >= floor]
+
+
 def run_and_check(cfg, pool, pdir, model, model_path, intfs, mode, cycles, seed, label, kind, log):
     """Seeds cut from the pool, an infretis run with lambda frozen (resumed if it exists), ingested as a new pool
     pass, and every spacing check on the run's own paths (plus accepted paths with an empty shooting region).
@@ -661,15 +681,18 @@ def run_and_check(cfg, pool, pdir, model, model_path, intfs, mode, cycles, seed,
         pool.store(pool.passes()[-1] + 1, pieces, raw, meta)
     own = own_paths(raw, system['state_cv'])
     recheck = itf.check(own, intfs, ic, mode)
-    recheck['empty_shooting_regions'] = itf.empty_shooting_regions(raw, intfs, mode)
-    n_empty = sum(v['empty'] for v in recheck['empty_shooting_regions'].values())
-    # strict (any accepted path without shooting points fails) unless [interfaces] max_empty allows a fraction per
-    # ensemble: infretis rejects shooting moves from such a path, so a few only cost rejected moves
+    # NSG by the sampler's own definition: any accepted path without a shooting region fails, unless [interfaces]
+    # max_empty allows that fraction per ensemble (infretis then only rejects the move)
+    esr = recheck['empty_shooting_regions'] = itf.empty_shooting_regions(raw, intfs, mode)
+    n_empty = sum(v['empty'] for v in esr.values())
+    worst = max([v['fraction'] for v in esr.values() if np.isfinite(v['fraction'])] or [0])
     lim = ic.get('max_empty')
-    worst = max([v['fraction'] for v in recheck['empty_shooting_regions'].values() if np.isfinite(v['fraction'])] or [0])
     if (n_empty and lim is None) or (lim is not None and worst > float(lim)):
-        recheck['ok'] = False
         recheck['fails'].append(('accepted_paths_with_empty_shooting_region', -1, n_empty))
-    common.say(f'{label} re-check on its own paths: {"OK" if recheck["ok"] else recheck["fails"]}\n'
+    if mode == 'staple':
+        recheck['fails'] += _p_floor(run_dir, ic, recheck, label, log)
+    recheck['ok'] = not recheck['fails']
+    common.say(f'{label} re-check on its own paths: {"OK" if recheck["ok"] else recheck["fails"]}'
+               + (f'; reported only: {recheck["notes"][:6]}' if recheck.get('notes') else '') + '\n'
                + itf.health_table(recheck), log=log)
     return cost, raw, recheck

@@ -15,8 +15,8 @@ wmdrun = [
 [simulation]
 interfaces = [
     0.0,
-    0.091,
-    0.188,
+    0.064,
+    0.144,
     1.0,
 ]
 steps = 200
@@ -127,23 +127,23 @@ steps_per_iter = [
     200,
     200,
 ]
-prev_Pcross = 0.22355908403639832
+prev_Pcross = 0.22397695245557508
 
 [current]
-traj_num = 246
+traj_num = 238
 cstep = 0
 active = [
-    242,
-    243,
-    244,
-    245,
+    234,
+    235,
+    236,
+    237,
 ]
 locked = []
 size = 4
 wsubcycles = [
-    1263,
+    1124,
 ]
-tsubcycles = 1263
+tsubcycles = 1124
 
 [current.frac]
 
