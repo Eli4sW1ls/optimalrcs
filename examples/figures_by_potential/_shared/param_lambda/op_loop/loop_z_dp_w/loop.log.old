@@ -1,0 +1,188 @@
+== loop loop_z_dp_w (z_br, infretis) in /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w
+pass 0: infinit in /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_0
+pass 0: 5 iterations, reached B: True, 7963377 saved frames, final interfaces [0.05, 0.061, 0.076, 0.118, 0.182, 0.281, 0.354, 0.453, 0.508, 0.539, 0.555, 0.85]
+pool: pass 0 (infinit iteration 0): 111 pieces, 1046 frames, 223 paths
+pool: pass 1 (infinit iteration 1): 433 pieces, 892950 frames, 218 paths
+pool: pass 2 (infinit iteration 2): 1130 pieces, 3177669 frames, 208 paths
+pool: pass 3 (infinit iteration 3): 1077 pieces, 7521626 frames, 194 paths
+pool: pass 4 (infinit iteration 4): 941 pieces, 16702113 frames, 157 paths
+pass 0: figure /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_0/interfaces_paths.png
+== pass 1
+teacher: 4429902 frames, 10000 iterations, 213 s
+teacher: {'n_frames': 4429902, 'seconds': 213.26113367080688, 'iterations': 10000, 'provisional_b': None, 'cvs': [np.str_('y'), np.str_('x'), 'u', 'v'], 'final': {'iter': 10000.0, 'delta_r2': 96.93964633840278, 'max_z_zq_stopped': 4.695634088651492, 'max_sd_zq_stopped': 1.3045842109072798, 'delta_x': 0.000695422531733417, 'time_elapsed': 212.69416904449463}, 'rms_vs_exact': 0.177621601434496}
+   student: 0.0% of the frames held out (|label residual| > 1.0)
+   student epoch   6: sdzqs   23.256 spread 0.2118
+   student epoch  12: sdzqs   21.840 spread 0.0899
+   student epoch  18: sdzqs   23.718 spread 0.0378
+   student epoch  24: sdzqs   24.419 spread 0.0575
+   student epoch  30: sdzqs   23.014 spread 0.0422
+   student epoch  36: sdzqs   25.172 spread 0.0297
+   student epoch  42: sdzqs   23.243 spread 0.0860
+   student epoch  48: sdzqs   24.555 spread 0.1080
+export: sigma_s 0.004489, kappa_A 5.96, kappa_B 0.441, maha thr 10.2
+diagnostics: SD(Z_q) new 50.863; exact: spread 0.2543, logit RMSE 1.444
+infinit set (reported, not used): 14 interfaces at q = [7.7e-05, 0.00012, 0.00045, 0.0015, 0.0046, 0.013, 0.12, 0.19, 0.28, 0.36, 0.72, 0.93] under lambda_1
+levels (measured, loop_z_dp_w/pass_0): 0.0500: model q 7.35e-05 -> measured 7.3e-07, 0.0620: model q 7.45e-05 -> measured 2.79e-06, 0.0770: model q 0.000103 -> measured 1.05e-05, 0.1050: model q 0.000445 -> measured 2.97e-05, 0.1640: model q 0.00156 -> measured 9.77e-05, 0.2550: model q 0.00467 -> measured 0.000318, 0.3330: model q 0.00559 -> measured 0.000956, 0.4190: model q 0.896 -> measured 0.00423, 0.4960: model q 0.903 -> measured 0.016, 0.5350: model q 0.907 -> measured 0.0475, 0.5480: model q 0.908 -> measured 0.253, 0.5660: model q 0.91 -> measured 0.489, 0.6580: model q 0.928 -> measured 0.809
+placement (dp): 12 interfaces, local p [0.25, 0.32, 0.32, 0.32, 0.32, 0.32, 0.32, 0.25, 0.21, 0.21, 0.28] (target 0.3), 25 round(s); q = [2.9e-06, 9.3e-06, 2.9e-05, 9.3e-05, 0.0003, 0.00094, 0.003, 0.012, 0.057, 0.28]; bandwidth 8; gaps below c x margin (0.90 delta): [0.73]
+placement (shooting regions, rule gain): ['skip 0.8374 (ens 8: 1733 -> 741 frames) [gate refused 36 improving candidate(s): 0.8374: region of ensemble 10; 0.8374: region of ensemble 10; 0.8374: region of ensemble 10]']; mean frames per window [23, 61, 237, 508, 434, 437, 1732, 1047, 197, 271]
+placement (dp): fails [('empty_region', 10, 0.020425139550043964)] on the stored paths
+placement (dp): natural plan instead
+placement: 13 interfaces kept of 13 planned; removed none
+placement refill (placement limits): added 0.0722 (q 0.000211; ratio 12 -> 3.6)
+run: 14 interfaces, 2000 cycles in /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_1/run
+pass 1 local p (measured): [0+] 0.0217 (199 paths); window m forward/backward: 1: 0.427/0.581, 2: 0.491/0.455, 3: 0.524/0.539, 4: 0.624/0.497, 5: 0.188/0.518, 6: 0.341/0.737, 7: 0/1, 8: nan/1, 9: 1/0.0576, 10: 0.307/0.252, 11: 0.76/0.473, 12: 0.335/0.665 [floor 0.05]
+pass 1 re-check on its own paths: [('p0_low', 0, 0.02172747404281973)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.0722 | 970 / 963 | 0.000 | 0.000 | 0.000 | – | 3.47 | 7.6 | – |  |
+| 2 | 0.1157 | 1805 / 1808 | 0.000 | 0.000 | 0.000 | 0.000 | 5.06 | – | – |  |
+| 3 | 0.1808 | 2006 / 2000 | 0.000 | 0.000 | 0.000 | 0.000 | 5.07 | – | – |  |
+| 4 | 0.2438 | 2017 / 2009 | 0.000 | 0.000 | 0.000 | 0.000 | 2.94 | – | – |  |
+| 5 | 0.2810 | 1901 / 1880 | 0.001 | 0.000 | 0.000 | 0.000 | 3.22 | – | – |  |
+| 6 | 0.3395 | 462 / 458 | 0.001 | 0.000 | 0.000 | 0.000 | 2.66 | – | – |  |
+| 7 | 0.5433 | 221 / 218 | 0.000 | 0.000 | 0.000 | 0.000 | 1.24 | – | – |  |
+| 8 | 0.7539 | 142 / 140 | 0.000 | 0.000 | 0.000 | 0.000 | 0.97 | – | – |  |
+| 9 | 0.8363 | 1055 / 1047 | 0.000 | 0.000 | 0.000 | 0.000 | 1.52 | – | – |  |
+| 10 | 0.8411 | 2742 / 2731 | 0.000 | 0.000 | 0.000 | 0.000 | 10.38 | – | – |  |
+| 11 | 0.8447 | 1081 / 1083 | 0.000 | 0.000 | 0.000 | 0.000 | 4.27 | – | – |  |
+| 12 | 0.8474 | 492 / 482 | 0.000 | 0.000 | – | 0.000 | 3.85 | – | 7.7 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.0722) | 895 | 0.000 | 1 |
+| 2 | (0.0500, 0.0722, 0.1157) | 399 | 0.000 | 14 |
+| 3 | (0.0722, 0.1157, 0.1808) | 482 | 0.000 | 17 |
+| 4 | (0.1157, 0.1808, 0.2438) | 478 | 0.000 | 36 |
+| 5 | (0.1808, 0.2438, 0.2810) | 578 | 0.000 | 15 |
+| 6 | (0.2438, 0.2810, 0.3395) | 500 | 0.000 | 9 |
+| 7 | (0.2810, 0.3395, 0.5433) | 316 | 0.000 | 4 |
+| 8 | (0.3395, 0.5433, 0.7539) | 174 | 0.000 | 5 |
+| 9 | (0.5433, 0.7539, 0.8363) | 84 | 0.000 | 12 |
+| 10 | (0.7539, 0.8363, 0.8411) | 168 | 0.000 | 5 |
+| 11 | (0.8363, 0.8411, 0.8447) | 274 | 0.000 | 18 |
+| 12 | (0.8411, 0.8447, 0.8474) | 254 | 0.000 | 15 |
+| 13 | (0.8447, 0.8474, 0.8500) | 153 | 0.000 | 12 |
+
+single-step turns: 0.001 of 50365; bandwidth (90% of paths span <= this many ensembles): 7; failures: [('p0_low', 0, 0.02172747404281973)]
+pass 1: shooting-region frames per ensemble 2..13 (median, own paths) [133, 278, 371, 337, 317, 199, 29, 61, 7036, 6021, 826, 218]; max / median 23.6x
+pass 1: figure /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_1/interfaces_paths.png, /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_1/diagnostics.png
+== pass 2
+teacher: 4120631 frames, 10000 iterations, 191 s
+teacher: {'n_frames': 4120631, 'seconds': 190.7998824119568, 'iterations': 10000, 'provisional_b': None, 'cvs': [np.str_('y'), np.str_('x'), 'u', 'v'], 'final': {'iter': 10000.0, 'delta_r2': 49.18256494865625, 'max_z_zq_stopped': 5.682230815847112, 'max_sd_zq_stopped': 4.6325819649602735, 'delta_x': 0.0013830099006262963, 'time_elapsed': 190.54358339309692}, 'rms_vs_exact': 0.16448908323230493}
+   student: 13.0% of the frames held out (|label residual| > 1.0)
+   student epoch   6: sdzqs   12.568 spread 0.3845
+   student epoch  12: sdzqs    9.916 spread 0.2099
+   student epoch  18: sdzqs   14.140 spread 0.2324
+   student epoch  24: sdzqs   11.509 spread 0.1872
+   student epoch  30: sdzqs    9.514 spread 0.2039
+   student epoch  36: sdzqs   11.824 spread 0.2485
+   student epoch  42: sdzqs   13.647 spread 0.2742
+   student epoch  48: sdzqs   14.029 spread 0.2249
+export: sigma_s 0.004477, kappa_A 5.98, kappa_B 0.442, maha thr 9.88
+diagnostics: SD(Z_q) new 109.939, previous model on the newest data 185.387; exact: spread 0.3103, logit RMSE 0.410
+levels (measured, pass_1/run): 0.0500: model q 2.98e-05 -> measured 3.6e-06, 0.0722: model q 0.000187 -> measured 0.000165, 0.1157: model q 0.000358 -> measured 0.000387, 0.1808: model q 0.00101 -> measured 0.000813, 0.2438: model q 0.00213 -> measured 0.00127, 0.2810: model q 0.00318 -> measured 0.00167, 0.3395: model q 0.00519 -> measured 0.00351, 0.5433: model q 0.0508 -> measured 0.0099, 0.7539: model q 0.201 -> measured 0.282, 0.8363: model q 0.526 -> measured 0.659, 0.8411: model q 0.623 -> measured 0.773, 0.8447: model q 0.69 -> measured 0.853, 0.8474: model q 0.8 -> measured 0.91
+placement (dp): 13 interfaces, local p [0.1, 0.31, 0.31, 0.27, 0.27, 0.27, 0.17, 0.27, 0.33, 0.31, 0.32, 0.32] (target 0.3), 7 round(s); q = [3.7e-05, 0.00012, 0.00038, 0.0014, 0.0052, 0.019, 0.12, 0.43, 0.81, 0.94, 0.98]; bandwidth 6; gaps below c x margin (0.90 delta): [0.69]
+placement (shooting regions, rule gain): ['split 0.8075 (ens 10: 7207 -> 2277 frames)', 'skip 0.6972 (ens 9: 3777 -> 2222 frames) [gate refused 12 improving candidate(s): 0.6972: skip_dn at 0.6199; 0.6906: skip_up at 0.6199; 0.7340: skip_up at 0.7163]', 'split 0.2103 (ens 5: 837 -> 234 frames)']; mean frames per window [46, 91, 320, 194, 156, 234, 16, 18, 3777, 2277, 228, 126, 30]
+run: 15 interfaces, 2000 cycles in /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_2/run
+pass 2 local p (measured): [0+] 0.0502 (172 paths); window m forward/backward: 1: 0.322/0.92, 2: 0.254/0.764, 3: 0.0084/1, 4: 1/0.241, 5: 0.00494/1, 6: 1/1, 7: 1/0.741, 8: 1/1, 9: 0.59/1, 10: 1/0.128, 11: 0.361/0.609, 12: 1/0.676, 13: 0.581/0.5 [floor 0.05]
+pass 2 re-check on its own paths: [('p_fw_low', 3, 0.0083977771300474), ('p_fw_low', 5, 0.004937483043561298)]; reported only: [('dist_a', 1, 2.7575657097216286), ('skip_up', 7, 0.019005450710995582), ('gap_low', 7, np.float64(0.7126427521785378)), ('skip_dn', 8, 0.09990731350004123), ('skip_dn', 9, 0.011158091932455528), ('dist_b', 13, 2.1778074798561295)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.0601 | 483 / 477 | 0.000 | 0.000 | 0.000 | – | 1.35 | 2.8 | – |  |
+| 2 | 0.0671 | 610 / 599 | 0.000 | 0.000 | 0.000 | 0.000 | 2.90 | – | – |  |
+| 3 | 0.0851 | 949 / 941 | 0.000 | 0.000 | 0.000 | 0.000 | 14.23 | – | – |  |
+| 4 | 0.1950 | 904 / 899 | 0.000 | 0.000 | 0.000 | 0.000 | 0.95 | – | – |  |
+| 5 | 0.2103 | 1034 / 1016 | 0.000 | 0.003 | 0.000 | 0.000 | 11.59 | – | – |  |
+| 6 | 0.3526 | 314 / 319 | 0.000 | 0.000 | 0.000 | 0.000 | 1.00 | – | – |  |
+| 7 | 0.5373 | 156 / 155 | 0.019 | 0.000 | 0.000 | 0.000 | 0.71 | – | – |  |
+| 8 | 0.6199 | 148 / 144 | 0.000 | 0.100 | 0.000 | 0.000 | 0.93 | – | – |  |
+| 9 | 0.7163 | 224 / 225 | 0.000 | 0.011 | 0.000 | 0.000 | 1.11 | – | – |  |
+| 10 | 0.8007 | 1231 / 1231 | 0.000 | 0.000 | 0.000 | 0.000 | 0.98 | – | – |  |
+| 11 | 0.8075 | 824 / 824 | 0.000 | 0.000 | 0.000 | 0.000 | 25.67 | – | – |  |
+| 12 | 0.8330 | 353 / 357 | 0.000 | 0.000 | 0.000 | 0.000 | 1.22 | – | – |  |
+| 13 | 0.8444 | 306 / 313 | 0.008 | 0.000 | – | 0.000 | 0.92 | – | 2.2 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.0601) | 704 | 0.000 | 1 |
+| 2 | (0.0500, 0.0601, 0.0671) | 296 | 0.000 | 3 |
+| 3 | (0.0601, 0.0671, 0.0851) | 368 | 0.000 | 7 |
+| 4 | (0.0671, 0.0851, 0.1950) | 220 | 0.000 | 16 |
+| 5 | (0.0851, 0.1950, 0.2103) | 401 | 0.000 | 4 |
+| 6 | (0.1950, 0.2103, 0.3526) | 443 | 0.000 | 3 |
+| 7 | (0.2103, 0.3526, 0.5373) | 138 | 0.000 | 5 |
+| 8 | (0.3526, 0.5373, 0.6199) | 143 | 0.000 | 2 |
+| 9 | (0.5373, 0.6199, 0.7163) | 120 | 0.000 | 1 |
+| 10 | (0.6199, 0.7163, 0.8007) | 92 | 0.000 | 3 |
+| 11 | (0.7163, 0.8007, 0.8075) | 226 | 0.000 | 12 |
+| 12 | (0.8007, 0.8075, 0.8330) | 254 | 0.000 | 13 |
+| 13 | (0.8075, 0.8330, 0.8444) | 197 | 0.000 | 4 |
+| 14 | (0.8330, 0.8444, 0.8500) | 219 | 0.000 | 4 |
+
+single-step turns: 0.003 of 52210; bandwidth (90% of paths span <= this many ensembles): 6; failures: [('p_fw_low', 3, 0.0083977771300474), ('p_fw_low', 5, 0.004937483043561298)]; reported only: [('dist_a', 1, 2.7575657097216286), ('skip_up', 7, 0.019005450710995582), ('gap_low', 7, np.float64(0.7126427521785378)), ('skip_dn', 8, 0.09990731350004123), ('skip_dn', 9, 0.011158091932455528), ('dist_b', 13, 2.1778074798561295), ('region_frames', 9, 1.0)]
+pass 2: shooting-region frames per ensemble 2..14 (median, own paths) [39, 88, 442, 302, 418, 685, 25, 19, 10678, 6692, 246, 121, 29]; max / median 43.4x
+pass 2: figure /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_2/interfaces_paths.png, /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_2/diagnostics.png
+stop test: continue (stability 0.1123; prospective SD(Z_q) 185.3871061751535 vs refit 109.939; spacing checks fail on the pass's own paths)
+== pass 3
+teacher: 5171759 frames, 10000 iterations, 383 s
+teacher: {'n_frames': 5171759, 'seconds': 383.27549052238464, 'iterations': 10000, 'provisional_b': None, 'cvs': [np.str_('y'), np.str_('x'), 'u', 'v'], 'final': {'iter': 10000.0, 'delta_r2': 89.33232236127718, 'max_z_zq_stopped': 3.0788811312531497, 'max_sd_zq_stopped': 7.347331230941358, 'delta_x': 0.0009024806266451344, 'time_elapsed': 382.99362874031067}, 'rms_vs_exact': 0.11799210945790241}
+   student: 17.5% of the frames held out (|label residual| > 1.0)
+   student epoch   6: sdzqs   31.700 spread 0.3732
+   student epoch  12: sdzqs   10.877 spread 0.3883
+   student epoch  18: sdzqs   16.181 spread 0.2777
+   student epoch  24: sdzqs   15.368 spread 0.2791
+   student epoch  30: sdzqs   12.030 spread 0.3839
+   student epoch  36: sdzqs   44.515 spread 0.4054
+   student epoch  42: sdzqs   25.903 spread 0.3377
+   student epoch  48: sdzqs   27.309 spread 0.2733
+export: sigma_s 0.004482, kappa_A 5.97, kappa_B 0.441, maha thr 9.96
+diagnostics: SD(Z_q) new 105.963, previous model on the newest data 153.879; exact: spread 0.2862, logit RMSE 0.329
+levels (measured, pass_2/run): 0.0500: model q 1.92e-05 -> measured 4.95e-08, 0.0601: model q 6.67e-05 -> measured 9.85e-07, 0.0671: model q 0.000123 -> measured 3.05e-06, 0.0851: model q 0.000398 -> measured 1.28e-05, 0.1950: model q 0.00268 -> measured 0.000182, 0.2103: model q 0.00297 -> measured 0.000329, 0.3526: model q 0.0119 -> measured 0.00287, 0.5373: model q 0.0708 -> measured 0.112, 0.6199: model q 0.215 -> measured 0.243, 0.7163: model q 0.574 -> measured 0.362, 0.8007: model q 0.765 -> measured 0.756, 0.8075: model q 0.791 -> measured 0.932, 0.8330: model q 0.912 -> measured 0.977, 0.8444: model q 0.958 -> measured 0.986
+placement (dp): 16 interfaces, local p [0.24, 0.24, 0.34, 0.34, 0.34, 0.34, 0.29, 0.29, 0.29, 0.12, 0.12, 0.28, 0.28, 0.31, 0.29] (target 0.3), 1 round(s); q = [2.1e-07, 8.6e-07, 2.5e-06, 7.3e-06, 2.1e-05, 6.2e-05, 0.00021, 0.00074, 0.0026, 0.022, 0.18, 0.65, 0.9, 0.97]; bandwidth 9; gaps below c x margin (0.90 delta): [0.83, 0.66, 0.7]
+placement (shooting regions, rule gain): ['split 0.8198 (ens 13: 6967 -> 4646 frames)', 'skip 0.5948 (ens 12: 4415 -> 2328 frames) [gate refused 18 improving candidate(s): 0.5948: skip_up at 0.4529; 0.8077: skip_dn at 0.6252; 0.5793: skip_up at 0.4529]', 'skip 0.8202 (ens 14: 1104 -> 464 frames) [gate refused 15 improving candidate(s): 0.8202: skip_up at 0.8198; 0.8204: skip_up at 0.8198; 0.8203: skip_up at 0.8198]']; mean frames per window [14, 21, 52, 98, 230, 344, 470, 645, 425, 23, 4415, 4645, 1104, 120, 168]
+run: 17 interfaces, 2000 cycles in /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_3/run
+pass 3 local p (measured): [0+] 0.135 (147 paths); window m forward/backward: 1: 0.588/0.548, 2: 0.521/0.465, 3: 0.495/0.721, 4: 0.638/0.556, 5: 0.319/0.824, 6: 0.485/0.839, 7: 0.728/0.984, 8: 0.0531/0.888, 9: 1/0.975, 10: 0.839/0.985, 11: 0/nan, 12: nan/0.211, 13: 0.588/0.352, 14: 0.437/1, 15: 0.567/0.991 [floor 0.05]
+pass 3 re-check on its own paths: [('empty_region', 1, 0.043459716967363525), ('empty_region', 2, 0.03830774527773984), ('empty_region', 10, 0.052239764191743546), ('empty_region', 11, 0.0956465808343617), ('accepted_paths_with_empty_shooting_region', -1, 8)]; reported only: [('skip_up', 1, 0.134187920041497), ('skip_dn', 1, 0.05494693843738686), ('dist_a', 1, 2.369624202209023), ('skip_dn', 2, 0.12559339321976454), ('skip2_dn', 2, 0.0295106878194595), ('skip_up', 9, 0.24214045046429483)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.0540 | 361 / 349 | 0.134 | 0.055 | 0.000 | – | 0.80 | 2.4 | – |  |
+| 2 | 0.0571 | 448 / 430 | 0.001 | 0.126 | 0.000 | 0.030 | 1.36 | – | – |  |
+| 3 | 0.0621 | 706 / 687 | 0.000 | 0.000 | 0.000 | 0.000 | 2.18 | – | – |  |
+| 4 | 0.0759 | 1100 / 1091 | 0.000 | 0.000 | 0.000 | 0.000 | 3.76 | – | – |  |
+| 5 | 0.1024 | 1489 / 1478 | 0.000 | 0.000 | 0.000 | 0.000 | 5.41 | – | – |  |
+| 6 | 0.1430 | 1487 / 1490 | 0.000 | 0.000 | 0.000 | 0.000 | 5.67 | – | – |  |
+| 7 | 0.2033 | 1664 / 1659 | 0.003 | 0.000 | 0.000 | 0.000 | 6.53 | – | – |  |
+| 8 | 0.2578 | 1666 / 1672 | 0.007 | 0.000 | 0.004 | 0.000 | 3.65 | – | – |  |
+| 9 | 0.3388 | 252 / 253 | 0.242 | 0.064 | 0.062 | 0.000 | 0.49 | – | – |  |
+| 10 | 0.4529 | 132 / 137 | 0.157 | 0.323 | 0.000 | 0.044 | 0.60 | – | – |  |
+| 11 | 0.6252 | 89 / 86 | 0.000 | 0.127 | 0.000 | 0.000 | 0.81 | – | – |  |
+| 12 | 0.8113 | 3631 / 3633 | 0.000 | 0.000 | 0.000 | 0.000 | 5.31 | – | – |  |
+| 13 | 0.8198 | 541 / 535 | 0.001 | 0.000 | 0.000 | 0.000 | 0.72 | – | – |  |
+| 14 | 0.8220 | 591 / 579 | 0.000 | 0.014 | 0.000 | 0.000 | 8.55 | – | – |  |
+| 15 | 0.8368 | 390 / 387 | 0.000 | 0.000 | – | 0.000 | 4.63 | – | 7.4 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.0540) | 573 | 0.043 | 1 |
+| 2 | (0.0500, 0.0540, 0.0571) | 324 | 0.038 | 1 |
+| 3 | (0.0540, 0.0571, 0.0621) | 411 | 0.000 | 1 |
+| 4 | (0.0571, 0.0621, 0.0759) | 396 | 0.000 | 4 |
+| 5 | (0.0621, 0.0759, 0.1024) | 432 | 0.000 | 10 |
+| 6 | (0.0759, 0.1024, 0.1430) | 466 | 0.000 | 18 |
+| 7 | (0.1024, 0.1430, 0.2033) | 421 | 0.000 | 31 |
+| 8 | (0.1430, 0.2033, 0.2578) | 378 | 0.000 | 7 |
+| 9 | (0.2033, 0.2578, 0.3388) | 263 | 0.000 | 2 |
+| 10 | (0.2578, 0.3388, 0.4529) | 189 | 0.052 | 0 |
+| 11 | (0.3388, 0.4529, 0.6252) | 156 | 0.096 | 0 |
+| 12 | (0.4529, 0.6252, 0.8113) | 66 | 0.000 | 1 |
+| 13 | (0.6252, 0.8113, 0.8198) | 101 | 0.000 | 69 |
+| 14 | (0.8113, 0.8198, 0.8220) | 294 | 0.000 | 4 |
+| 15 | (0.8198, 0.8220, 0.8368) | 270 | 0.000 | 3 |
+| 16 | (0.8220, 0.8368, 0.8500) | 110 | 0.000 | 38 |
+
+single-step turns: 0.048 of 65860; bandwidth (90% of paths span <= this many ensembles): 8; failures: [('empty_region', 1, 0.043459716967363525), ('empty_region', 2, 0.03830774527773984), ('empty_region', 10, 0.052239764191743546), ('empty_region', 11, 0.0956465808343617), ('accepted_paths_with_empty_shooting_region', -1, 8)]; reported only: [('skip_up', 1, 0.134187920041497), ('skip_dn', 1, 0.05494693843738686), ('dist_a', 1, 2.369624202209023), ('skip_dn', 2, 0.12559339321976454), ('skip2_dn', 2, 0.0295106878194595), ('skip_up', 9, 0.24214045046429483), ('skip_dn', 9, 0.06360509599793641), ('skip2_up', 9, 0.06242101636125966), ('gap_low', 9, np.float64(0.4871115836341019)), ('skip_up', 10, 0.15671067499974306), ('skip_dn', 10, 0.3230661513586927), ('skip2_dn', 10, 0.044433025669490485), ('gap_low', 10, np.float64(0.596190838029013)), ('gap_low', 13, np.float64(0.7152490877376624)), ('skip_dn', 14, 0.014236807275688218), ('region_frames', 2, 1.0), ('region_frames', 3, 1.0), ('region_frames', 10, 0.0), ('region_frames', 11, 0.0), ('region_frames', 12, 1.0), ('single_step_turns', -1, 0.048474380489472516)]
+pass 3: shooting-region frames per ensemble 2..16 (median, own paths) [14, 21, 53, 119, 222, 340, 518, 605, 305, 12, 3881, 7449, 1028, 137, 183]; max / median 33.4x
+pass 3: figure /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_3/interfaces_paths.png, /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp_w/pass_3/diagnostics.png
+stop test: continue (stability 0.1900; prospective SD(Z_q) 153.87877537309222 vs refit 105.963; spacing checks fail on the pass's own paths)
+== pass 4
+teacher: 4958650 frames, 10000 iterations, 208 s
