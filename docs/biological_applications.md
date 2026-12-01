@@ -111,6 +111,20 @@ all-atom models. Both have the advantage that the variables are physically obvio
   is exactly what it lacks.
 - **Risk:** τ ≈ 20 s with metastable intermediates means long paths (REPPTIS or memory-reduced territory, like
   trypsin).
+- **Relevance:**
+  - Dasatinib is an approved CML / Ph+ ALL drug (BCR-ABL + Src family).
+  - The T338 step of the mechanism involves the gatekeeper residue: Src T338 is the equivalent of ABL T315, and T315I causes clinical resistance.
+  - The salt bridge, αC, hinge and DFG are conserved across the kinome, so CVs found here transfer to other kinases.
+  - Residence time drives kinase drug design.
+  - Details are in the README section "Why this system".
+- **Set up (30 Nov 2026):** [examples/systems/src_dasatinib](../examples/systems/src_dasatinib/README.md).
+  - System: 3G5D chain B with the loops built, amber99sb-ildn + GAFF2/AM1-BCC + TIP3P, 54k atoms.
+  - CV pool: 23 columns (salt bridge + bridging water, T338 water, hinge, αC, loops).
+  - Plan: state 3 lives about 4 ms, so full-path TIS/RETIS from bound to unbound is infeasible.
+    - Per-step infinit runs (water switch 1 → 2, then 3 → 4 → 5 → 6) are connected at shared state boundaries.
+    - They are then run as one StapleTIS run on a global λ. Staples are cut at turns, so dwells inside intermediates are cut too, provided λ varies inside them.
+    - Fallback: combine the steps through a master equation.
+  - Numbering: Tiwary's residue numbers are offset by 264 (Thr74 = T338, Glu46 = E310, Met77 = M341).
 
 ### 4c. Trypsin–benzamidine, as the benchmark that leads to uPA
 - **What is known:**
@@ -190,7 +204,7 @@ Suggested order: cavity–C60 (now) → 5-ALA reanalysis (existing data, cheap) 
 | Lipid flip-flop | 4 mechanisms (Post & Hummer) | distinct, separated by membrane rearrangement (tunnelling vs pore) | high | not for validation |
 | **Gramicidin A, K⁺/Na⁺ permeation** | **1 (single-file pore)** | single; known variables: ion z, water wire, carbonyl libration; no committor work found | low | single-pathway biological option (not cancer) |
 | KcsA conduction | 1 pore, several knock-on mechanisms | mechanistic variants, force-field dependent | high | no |
-| **c-Src–dasatinib** | **1 exit**, several *sequential* metastable intermediates; 12/12 metaD runs; water entering the Glu–Lys salt bridge as the switch | single, multi-step, long-lived intermediates | medium (long paths: REPPTIS / memory reduction) | **cancer target, single channel** |
+| **c-Src–dasatinib** | ordered metastable intermediates inside the pocket; the final exit branches (states 3/4/5 → 6) and is followed by run-dependent surface diffusion (Tiwary Fig. 4); 12/12 metaD runs unbound; water entering the Glu–Lys salt bridge as the switch | sequential early steps, possibly parallel at the exit (exit directions not characterized) | medium (long paths: StapleTIS / master equation) | **cancer target; channels at the exit to be checked** |
 | HSP90 N-terminal domain | one main route plus a slower route under α-helix 3 (τRAMD, one compound) | distinct, gated by the α3 loop-vs-helix state | medium | pick a loop binder with a fast k_off |
 | Carbonic anhydrase II (model for cancer targets CA IX/XII) | conical pocket with one mouth; steered MD gives 6 routes over the mouth, one dominant (the substrate path) | near-continuum at the mouth | low–medium | cancer-related single-mouth option; **Zn²⁺ force field** and slow sulfonamide k_off are the caveats; weak coumarin-type inhibitors unbind fast |
 | FKBP12 + small ligands | wide, shallow pocket; exit points form a cloud (WExplore, von Mises–Fisher fits) | continuum | low | simple protein–ligand single-exit case; ns–µs unbinding |
@@ -202,9 +216,9 @@ Suggested order: cavity–C60 (now) → 5-ALA reanalysis (existing data, cheap) 
 | ABL–imatinib | ≥ 2, differ between wild type and mutant | distinct, large conformational change | very high | outlook only |
 
 **Single-pathway shortlist:**
-1. Octa-acid host–guest (simple; known water CVs; reference rates).
+1. Octa-acid host–guest (simple; known water CVs; reference rates). Set up for OAH–G4, the slowest of the 12 published pairs (k_off ≈ 120 s⁻¹, residence time 8 ms): `examples/systems/octa_acid`.
 2. 5-ALA permeation (cancer-relevant; existing ∞RETIS data).
-3. c-Src–dasatinib (cancer target; one exit with sequential intermediates, so long paths but no channel mixing problem).
+3. c-Src–dasatinib (cancer target; sequential intermediates inside the pocket, so long paths; the exit step may branch, so channel mixing must be checked there).
 4. Optionally FKBP12 fragments (cheap protein–ligand) or gramicidin A (ion channel).
 
 CA IX/XII would be the cancer-relevant single-mouth enzyme, but only with a validated Zn²⁺ model.
