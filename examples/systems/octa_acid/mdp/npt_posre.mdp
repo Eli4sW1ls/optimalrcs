@@ -1,0 +1,22 @@
+; stage 2: 500 ps NPT, still restrained: density of the new box with the complex held in place
+define          = -DPOSRES
+integrator      = md
+dt              = 0.002
+nsteps          = 250000
+continuation    = yes
+gen-vel         = no
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+ref-t           = 300
+pcoupl          = C-rescale
+pcoupltype      = isotropic
+tau-p           = 2.0
+ref-p           = 1.0
+compressibility = 4.5e-5
+refcoord-scaling = com
+nstenergy       = 500
+nstlog          = 5000
+nstxout-compressed = 5000
+comm-mode       = linear
+nstcomm         = 100

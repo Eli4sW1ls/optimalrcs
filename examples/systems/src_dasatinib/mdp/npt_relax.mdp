@@ -1,0 +1,21 @@
+; 2 ns NPT, all restraints released.  Check the hinge H-bonds (Met341) and the K295-E310 salt bridge in the CV
+; output: both must stay formed (state 1 of Tiwary et al. 2017).
+integrator      = md
+dt              = 0.002
+nsteps          = 1000000
+nstxout-compressed = 5000
+nstenergy       = 1000
+nstlog          = 5000
+tcoupl          = V-rescale
+tc-grps         = Protein_LIG Water_and_ions
+tau-t           = 1.0 1.0
+ref-t           = 300 300
+pcoupl          = C-rescale
+pcoupltype      = isotropic
+tau-p           = 5.0
+ref-p           = 1.0
+compressibility = 4.5e-5
+gen-vel         = no
+continuation    = yes
+comm-mode       = linear
+nstcomm         = 100

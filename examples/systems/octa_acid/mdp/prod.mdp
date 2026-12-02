@@ -1,0 +1,19 @@
+; stage 4: NVT production at the mean NPT volume, as in the published runs (V-rescale 0.1 ps, 300 K).
+; nsteps is set by run_equil.sh from PROD_NS (default 100 ns).  Full system every 5 ps (water is needed for the
+; cavity-water CVs): about 0.7 GB per 100 ns for the bound system.
+integrator      = md
+dt              = 0.002
+nsteps          = 50000000
+continuation    = yes
+gen-vel         = no
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+ref-t           = 300
+pcoupl          = no
+nstenergy       = 5000
+nstlog          = 50000
+nstxout-compressed = 2500
+nstcalcenergy   = 100
+comm-mode       = linear
+nstcomm         = 100

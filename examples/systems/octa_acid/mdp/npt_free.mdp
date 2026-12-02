@@ -1,0 +1,23 @@
+; stage 3: 2 ns NPT, no restraints.  Positions + velocities every 10 ps (trr): run_equil.sh starts the NVT
+; production from the frame whose volume is closest to the mean volume of the last 1 ns.
+integrator      = md
+dt              = 0.002
+nsteps          = 1000000
+continuation    = yes
+gen-vel         = no
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+ref-t           = 300
+pcoupl          = C-rescale
+pcoupltype      = isotropic
+tau-p           = 2.0
+ref-p           = 1.0
+compressibility = 4.5e-5
+nstenergy       = 500
+nstlog          = 5000
+nstxout         = 5000
+nstvout         = 5000
+nstxout-compressed = 5000
+comm-mode       = linear
+nstcomm         = 100

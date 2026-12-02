@@ -49,17 +49,6 @@ def errors(q, qe, w):
     return rms, float(np.sqrt(np.average((_lg(q[m]) - _lg(qe[m])) ** 2, weights=w[m])))
 
 
-def lagged(cv, piece, t, lag):
-    """cv at t - lag within the same piece (the piece's first frame where t - lag falls before it)."""
-    o = np.lexsort((t, piece))
-    start = np.r_[True, piece[o][1:] != piece[o][:-1]]
-    first = np.maximum.accumulate(np.where(start, np.arange(len(o)), 0))     # position of the piece's first frame
-    src = np.maximum(np.arange(len(o)) - lag, first)
-    out = np.empty_like(cv)
-    out[o] = cv[o][src]
-    return out
-
-
 def inputs(view, cfg, idx, which, lags):
     """Standardized input columns (unit range, as teacher.fit) for frames idx, and their names."""
     cv = view.cv[idx]
@@ -72,7 +61,7 @@ def inputs(view, cfg, idx, which, lags):
     cols = list(specs)
     if which == 'd8':
         for L in lags:
-            X = np.column_stack([X, lagged(cv, view.piece[idx], view.t[idx], L)])
+            X = np.column_stack([X, teacher.lagged_cv(cv, view.piece[idx], view.t[idx], L)])
             cols += [f'{n}(t-{L})' for n in names]
     lo, hi = np.quantile(X, 0.001, axis=0), np.quantile(X, 0.999, axis=0)
     return (X - lo) / np.where(hi > lo, hi - lo, 1.0), cols

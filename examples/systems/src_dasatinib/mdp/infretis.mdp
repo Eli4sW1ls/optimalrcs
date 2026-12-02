@@ -1,0 +1,24 @@
+; infretis GROMACS engine (as DATA/inf-init_paper/gromacs_input/grompp.mdp for trypsin: md-vv, V-rescale, C-rescale)
+; infretis overrides nsteps / output frequencies; copy to gromacs_input/grompp.mdp together with _common.inc.
+integrator      = md-vv
+dt              = 0.002
+nsteps          = 5000000
+nstxout         = 0
+nstvout         = 0
+nstfout         = 0
+nstcalcenergy   = 100
+nstenergy       = 1000
+nstlog          = 1000
+tcoupl          = V-rescale
+tc-grps         = Protein_LIG Water_and_ions
+tau-t           = 1.0 1.0
+ref-t           = 300 300
+pcoupl          = C-rescale
+pcoupltype      = isotropic
+tau-p           = 5.0
+ref-p           = 1.0
+compressibility = 4.5e-5
+continuation    = yes
+gen-vel         = no
+comm-mode       = linear
+nstcomm         = 100

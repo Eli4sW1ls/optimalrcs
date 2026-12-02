@@ -1,0 +1,6 @@
+define      = -DPOSRES
+integrator  = steep
+emtol       = 500
+emstep      = 0.01
+nsteps      = 20000
+nstenergy   = 100

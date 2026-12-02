@@ -1,0 +1,47 @@
+# StapleTIS (mode = "staple") for octa-acid OAH-G4 unbinding, for AFTER infinit (infinit itself runs plain
+# infRETIS: ../infinit/infretis.toml).  Run from a folder next to gromacs_input/ (paths are "../gromacs_input").
+[runner]
+workers = 1
+wmdrun = ["gmx mdrun -ntmpi 1 -ntomp 5 -nb gpu -pme gpu -bonded gpu"]   # md-vv: no -update gpu
+
+[simulation]
+# lambda = d_site (nm) PLACEHOLDERS: take the interfaces from the infinit run (../infinit) once it has converged.
+# Bound basin (50 ns, B0): 99 / 99.9 % = 0.125 / 0.150 nm; guest outside the portal at ~0.5 nm.
+interfaces = [0.15, 0.25, 0.35, 0.45, 0.55, 0.70, 0.90, 1.20, 1.50]
+steps = 1000
+seed = 0
+load_dir = "load"
+shooting_moves = ["sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh"]
+mode = "staple"
+staple_infinite_swap = true
+
+[simulation.tis_set]
+maxlength = 100000          # x subcycles x dt = 20 ns cap per staple
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+gmx = "gmx"
+input_path = "../gromacs_input"
+timestep = 0.002
+subcycles = 100             # 0.2 ps per order-parameter frame (same as infinit)
+temperature = 300
+gmx_format = "g96"
+maxwarn = 1
+
+[orderparameter]
+class = "OctaAcidCV"
+module = "../oa_orderp.py"
+conf = "../gromacs_input/conf.gro"
+template = "../gromacs_input/conf_template.pdb"
+lam = "d_site"
+
+[output]
+data_dir = "./"
+screen = 10
+pattern = false
+delete_old = true

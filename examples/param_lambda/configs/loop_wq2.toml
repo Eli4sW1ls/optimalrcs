@@ -35,6 +35,7 @@ iters_per_cv = 500                  # budget = 500 x inputs (histories included)
 iters_base = 5000
 max_iter_cap = 40000
 features = []
+# history_lags = [5, 20]              # off: the CVs 5 and 20 frames back as extra teacher inputs (Z offline: RMS 0.055 -> 0.025 cold, worse warm)
 
 [interfaces]
 # The protocol of loop_z_dp_u (dp placement with measured levels incl. the anchor at lambda_A, uniform shooting regions,

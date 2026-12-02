@@ -1,0 +1,18 @@
+; stage 1: 100 ps NVT, host + guest heavy atoms restrained (1000 kJ/mol/nm^2): relax the water around the complex
+define          = -DPOSRES
+integrator      = md
+dt              = 0.002
+nsteps          = 50000
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+ref-t           = 300
+pcoupl          = no
+gen-vel         = yes
+gen-temp        = 300
+gen-seed        = -1
+nstenergy       = 500
+nstlog          = 5000
+nstxout-compressed = 5000
+comm-mode       = linear
+nstcomm         = 100

@@ -20,6 +20,7 @@ python cavity_orderp.py analyze <workdir>/geometry.json <workdir>/em.gro <workdi
 | `mdp/pull_ceiling.inc` | free case: only the height ceiling (3 nm above the pocket floor) |
 | `mdp/infretis.mdp` | md-vv engine settings for path sampling |
 | `cavity_orderp.py` | infretis order parameter `CavityCV` → `[state, d, z, rho, w_cav, w_shared, n_lig]`, plus `analyze` for xtc files |
+| `render_3d.py` | labelled PyMOL images of a built system → `figures/cavity_3d_section.png` (slab through the pocket axis), `figures/cavity_3d_oblique.png` (wall surface, pocket, C60); `pymol -cq render_3d.py -- <workdir>` |
 | `infretis_template/infretis.toml` | engine/order-parameter template (interfaces are placeholders) |
 
 ## Model
@@ -80,3 +81,5 @@ Literature RC to test against (SGOOP, Tiwary & Berne JCP 2016):
   model is meant to show.
 - Not done yet: ΔG calibration (PMF along d), basin runs for interface placement, and the axial run.
 - Possible speed-ups: `--lattice 0.25` (about 2× fewer wall atoms), a 2 nm vacuum, `fourierspacing` 0.16.
+- 1 Dec 2026: rebuilt in `runs/free1` (git-ignored; build + EM only, the restrained fill was stopped after a few ps and no
+  production was run) for the 3D images in `figures/`.

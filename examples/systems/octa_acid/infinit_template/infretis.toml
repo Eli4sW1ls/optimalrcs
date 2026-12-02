@@ -1,0 +1,70 @@
+# infinit (initial-path generation, plain infRETIS: sh + wf moves, no staple) for octa-acid OAH-G4 unbinding.
+# Run from this folder:   source /home/software/venvs/rctis/bin/activate; source /usr/local/gromacs/bin/GMXRC
+#                         inft infinit -toml infretis.toml
+# Order parameter lambda = d_site (nm): distance of the guest carbon centre from the bound site on the host axis
+# (oa_orderp.py).  Bound basin (50 ns, B0): 99 / 99.9 % = 0.125 / 0.150 nm.  Guest outside the portal at ~0.5 nm.
+
+[infinit]
+pL = 0.3                                   # minimum local crossing probability between interfaces
+initial_conf = "../gromacs_input/conf.g96" # equilibrated bound frame with velocities (make_tis_conf.sh)
+lamres = 0.001                             # nm; interfaces are rounded to multiples of this
+skip = 0.1                                 # fraction of the first paths skipped when estimating P_cross
+steps_per_iter = [40, 100, 200, 400]       # infretis steps per infinit iteration
+cstep = -1                                 # -1: start by generating the [0-] and [0+] paths
+
+[runner]
+workers = 4                                # 4 workers share the RTX 4080 (9.6k atoms do not fill it)
+wmdrun = [
+    "gmx mdrun -ntmpi 1 -ntomp 5 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 5 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 5 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 5 -nb gpu -pme gpu -bonded gpu",
+]                                          # no -update gpu: md-vv cannot update on the GPU
+
+[simulation]
+# lambda_A = 0.15 nm = the 99.9th percentile of d_site in 50 ns of bound MD (B0: 0.12 crossings/ns at 10 ps
+# resolution); B1 (one deep water, from the unbound run) stays below it too (99 %: 0.13 nm).  The two-water
+# intermediate seen on binding (n_bowl = 2, d_site 0.11-0.31 nm, median 0.18) straddles lambda_A: it crosses
+# 0.15 nm ~700 times/ns, with excursions above it of ~2 ps, so its [0+] paths are short.
+# lambda_B = 1.50 nm: guest centre ~0.9 nm above the rim; in the unbound run it went from 1.5 to 0.15 nm in 0.9 ns.
+interfaces = [0.15, 1.50]
+steps = 40
+seed = 0
+load_dir = "load"
+shooting_moves = ["sh", "sh", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf",
+                  "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf"]
+
+[simulation.tis_set]
+maxlength = 25000                          # frames of 0.2 ps -> 5 ns cap per path (reactive paths ~1 ns)
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+gmx = "gmx"
+input_path = "../gromacs_input"
+timestep = 0.002
+subcycles = 100                            # 0.2 ps per order-parameter frame, see the note below
+# subcycles: the engine writes x+v (trr, ~230 kB/frame) and energies every subcycles steps.  Tests at 10 fs output:
+# d_site decorrelates in 1-4 ps (B0) and 0.5-1 ps (two-water intermediate); 0.1 and 0.2 ps frames see the same
+# lambda_A crossings (683/ns in the intermediate), 0.5 ps frames miss 44 %.  MD speed is the same for 25-500
+# (~430 ns/day on the laptop), the OP costs ~2 ms/frame; disk: ~1.1 GB per ns of path at 100 (2.2 GB at 50).
+temperature = 300                          # infretis writes ref-t; grompp.mdp must not contain it
+gmx_format = "g96"
+maxwarn = 1
+
+[orderparameter]
+class = "OctaAcidCV"
+module = "../oa_orderp.py"
+conf = "../gromacs_input/conf.gro"
+template = "../gromacs_input/conf_template.pdb"
+lam = "d_site"
+
+[output]
+data_dir = "./"
+screen = 1
+pattern = true
+delete_old = true
+keep_maxop_trajs = true                    # required by infinit with delete_old (keeps the highest-lambda paths)

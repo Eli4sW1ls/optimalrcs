@@ -1,0 +1,19 @@
+; 200 ps NVT, heavy atoms of protein + ligand restrained (1000 kJ/mol/nm^2)
+define          = -DPOSRES -DPOSRES_LIG
+integrator      = md
+dt              = 0.002
+nsteps          = 100000
+nstxout-compressed = 5000
+nstenergy       = 1000
+nstlog          = 5000
+tcoupl          = V-rescale
+tc-grps         = Protein_LIG Water_and_ions
+tau-t           = 0.1 0.1
+ref-t           = 300 300
+pcoupl          = no
+gen-vel         = yes
+gen-temp        = 300
+gen-seed        = -1
+continuation    = no
+comm-mode       = linear
+nstcomm         = 100

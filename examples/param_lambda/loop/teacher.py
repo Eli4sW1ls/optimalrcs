@@ -11,6 +11,8 @@
 
 The CVs of the fit are the pool CVs plus the configured extra linear forms (teacher.features, e.g. "u", "v" of
 lambda_runtime.Features), standardized to unit range as the notebooks do (the polynomial basis in y).
+Optional histories (`history_lags`, frames): the pool CVs at t - lag within the piece (the piece's first frame where
+t - lag falls before it) as extra inputs. They only shape the teacher's labels; the student still sees the CVs at t.
 """
 import os
 import sys
@@ -24,6 +26,17 @@ from lambda_runtime import Features
 from loop import env
 
 _CUPY_DIR = os.path.join(env.REPO, 'optimalrcs-cupy')
+
+
+def lagged_cv(cv, piece, t, lag):
+    """cv at t - lag within the same piece (the piece's first frame where t - lag falls before it)."""
+    o = np.lexsort((t, piece))
+    start = np.r_[True, piece[o][1:] != piece[o][:-1]]
+    first = np.maximum.accumulate(np.where(start, np.arange(len(o)), 0))     # position of each piece's first frame
+    src = np.maximum(np.arange(len(o)) - int(lag), first)
+    out = np.empty_like(cv)
+    out[o] = cv[o][src]
+    return out
 
 
 def _optimalrcs_cupy():
@@ -145,6 +158,12 @@ def fit(view, cfg, seed_q=None, provisional_b=None, seed=0, log=None):
     specs = list(cfg.get('cvs') or view.cv_names) + list(cfg.get('features', []))
     feat = Features(list(view.cv_names), specs)
     X = feat(cv)
+    names = list(specs)
+    hist = list(cfg.get('cvs') or view.cv_names)            # histories: these CVs L frames back, as extra inputs
+    hcol = [list(view.cv_names).index(n) for n in hist]
+    for L in cfg.get('history_lags', []):
+        X = np.column_stack([X, lagged_cv(cv, piece, t, L)[:, hcol]])
+        names += [f'{n}(t-{int(L)})' for n in hist]
     lo, hi = np.quantile(X, 0.001, axis=0), np.quantile(X, 0.999, axis=0)
     X = (X - lo) / np.where(hi > lo, hi - lo, 1.0)          # unit range, as the raw CVs of the toy runs
     if seed_q is None:
@@ -194,7 +213,7 @@ def fit(view, cfg, seed_q=None, provisional_b=None, seed=0, log=None):
     del X_gpu, q
     cp.get_default_memory_pool().free_all_blocks()
     res = dict(q=out, mask=mask, history=history, iterations=max_iter, seconds=secs, n_frames=int(len(idx)),
-               provisional_b=provisional_b, features=specs)
+               provisional_b=provisional_b, features=names)
     if log:
         common.say(f'teacher: {len(idx)} frames, {max_iter} iterations, {secs:.0f} s'
                    + (f', provisional B at s >= {provisional_b}' if provisional_b is not None else ''), log=log)

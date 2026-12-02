@@ -1,0 +1,49 @@
+# StapleTIS (mode = "staple").  Keys follow examples/data/infretis_inputs/*/infretis.toml; check against your infretis
+# version (staple mode, wf moves, ...).  Fill in the interfaces after the bound-basin run (lambda_A) and the
+# exploratory pulled / unbinding paths (placement), see README.md "Path sampling plan".
+# gromacs_input/ (make_infretis_input.sh): conf.gro, ref.gro, topol.top, LIG/, index.ndx, grompp.mdp
+[runner]
+workers = 1
+files = ["gromacs_input/LIG/LIG_GMX.itp", "gromacs_input/LIG/posre_LIG.itp"]
+wmdrun = ["gmx mdrun -ntmpi 1 -ntomp 4 -nb gpu -pme gpu -bonded gpu"]
+
+[simulation]
+# d (nm).  lambda_A from the 20 ns bound-basin run (runs/equil1/cvs_prod.txt): d = 0.31 +- 0.016, 99th pct 0.358,
+# max 0.408 -> lambda_A = 0.36.  The rest are placeholders until the exploratory paths; unbound d > 1.8 nm (Tiwary 2017).
+interfaces = [0.36, 0.42, 0.50, 0.60, 0.75, 0.90, 1.10, 1.35, 1.80]
+steps = 1000
+seed = 0
+load_dir = "load"
+shooting_moves = ["sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh"]
+mode = "staple"
+staple_infinite_swap = true
+
+[simulation.tis_set]
+maxlength = 500000          # x subcycles x dt = 100 ns cap; the ms-lived intermediates make full 1->6 paths infeasible
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+gmx = "gmx"
+input_path = "gromacs_input"
+timestep = 0.002
+subcycles = 50              # 0.1 ps per order-parameter frame
+temperature = 300
+gmx_format = "g96"
+maxwarn = 1
+
+[orderparameter]
+class = "SrcDasatinibCV"
+module = "../src_orderp.py"
+conf = "gromacs_input/conf.gro"
+ref = "gromacs_input/ref.gro"
+
+[output]
+data_dir = "./"
+screen = 10
+pattern = false
+delete_old = true

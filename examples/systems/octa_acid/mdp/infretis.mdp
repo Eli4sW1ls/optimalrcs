@@ -1,0 +1,16 @@
+; infretis GROMACS engine: md-vv, NVT as the published runs.  infretis sets ref-t (from temperature in
+; infretis.toml), dt, gen_vel, gen_seed, continuation, nsteps and the output frequencies (keys matched with
+; underscores exactly as infretis writes them, so gen-vel / continuation must not appear here: grompp rejects
+; "gen_vel" + "gen-vel" as doubly defined), and refuses ref-t / gen-temp in this file.
+integrator      = md-vv
+dt              = 0.002
+nsteps          = 5000000
+nstcalcenergy   = 100
+nstenergy       = 1000
+nstlog          = 1000
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+pcoupl          = no
+comm-mode       = linear
+nstcomm         = 100

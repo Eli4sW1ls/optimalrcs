@@ -415,3 +415,14 @@ def test_lag_one_update_equals_library_npneq():
     u, starts = teacher.stopped_targets(piece, b, 1)
     new = teacher._npneq_lag(u, starts, chunk=700)(r, fk, cp.asarray(piece), 0.0, w_traj=w)
     assert float(cp.abs(new - ref).max()) < 1e-8
+
+
+def test_teacher_lagged_cv():
+    from loop import teacher
+    cv = np.arange(10.0)[:, None]
+    piece = np.array([0] * 4 + [1] * 6)
+    t = np.array([0, 1, 2, 3, 0, 1, 2, 3, 4, 5.0])
+    out = teacher.lagged_cv(cv, piece, t, 2)[:, 0]
+    assert out.tolist() == [0, 0, 0, 1, 4, 4, 4, 5, 6, 7]
+    perm = np.random.default_rng(0).permutation(10)                    # frame order in the arrays does not matter
+    assert (teacher.lagged_cv(cv[perm], piece[perm], t[perm], 2)[:, 0] == out[perm]).all()
