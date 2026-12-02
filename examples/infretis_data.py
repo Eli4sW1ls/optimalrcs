@@ -552,6 +552,23 @@ def load_infretis_data(sim_dir, include_zero_minus=False, weighting=None, cut_at
     return cvs, order, time, weights, paths, settings
 
 
+def crossing_probabilities(sim_dir, burn_in_fraction=0.1, data_file=None, toml_file=None):
+    """P_A(lambda_i): the probability to reach interface i after leaving A, for every interface (the first is 1),
+    from inftools' iSTAR analysis of the run (path_f / path_w weights; the first `burn_in_fraction` of the rows
+    of infretis_data.txt skipped). The same numbers as the loop's production rates (`rates.json`, 'pcross')."""
+    import contextlib
+    import io
+    from inftools.istar.reading import calculate_infretis_weights
+    from inftools.istar.weights import PathTable
+    from inftools.istar.msm import compute_plocs
+    data_file = data_file or os.path.join(sim_dir, "infretis_data.txt")
+    toml_file = toml_file or os.path.join(sim_dir, "infretis.toml")
+    n_rows = sum(1 for line in open(data_file) if line.strip() and not line.startswith("#"))
+    with contextlib.redirect_stdout(io.StringIO()):
+        table = PathTable(calculate_infretis_weights(data_file, toml_file, nskip=int(burn_in_fraction * n_rows)))
+        return np.asarray(compute_plocs(table), float)
+
+
 def make_compact_archive(sim_dir, out_dir, paths_per_ensemble=5000, burn_in_fraction=0.4, thin=1):
     """Write a compressed copy of an infretis run with the order parameters of the paths the loader reads.
 

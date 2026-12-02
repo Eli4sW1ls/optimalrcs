@@ -769,6 +769,8 @@ def prepare_data(args):
             with_info=True, **common)
         cvs, order, time, weights, paths, settings, info = cvs
         n_history = [i["n_history"] for i in info]
+        piece_ens = [i["ens"] for i in info]            # infretis ensemble column of every piece (0 = [0-])
+        piece_mirrored = [i["mirrored"] for i in info]
         args.weights = settings["weighting"]
     else:
         if history_frames:
@@ -785,6 +787,7 @@ def prepare_data(args):
             args.tis_dir, interfaces, weighting=args.weights, odd_columns=odd_columns,
             fd_columns=list(range(1, 1 + dim)) if dim else [1], **common)
         n_history = [0] * len(order)
+        piece_ens = piece_mirrored = None               # not recorded for toytis / PyRETIS runs
 
     # history-only frames (--history-frames): weight 0, never A or B
     history = np.concatenate([np.arange(len(path)) < nh for path, nh in zip(order, n_history)])
@@ -798,6 +801,9 @@ def prepare_data(args):
     i_traj = np.concatenate([np.full(len(path), path_id, dtype=int)
                              for path_id, path in enumerate(cvs)])
     group_traj = np.concatenate([np.full(len(piece), n, dtype=int) for piece, n in zip(order, paths)])
+    # per frame: the ensemble of its piece and whether the piece is mirrored (infretis runs; None otherwise)
+    ens_traj = None if piece_ens is None else np.repeat(piece_ens, [len(p) for p in order]).astype(int)
+    mirrored_traj = None if piece_mirrored is None else np.repeat(piece_mirrored, [len(p) for p in order]).astype(bool)
     del cvs, order, time, weights, paths
 
     # Training may use fewer CVs, but plots always see the data's full dimension.
@@ -824,7 +830,8 @@ def prepare_data(args):
     assert np.all(np.diff(t_traj)[same_path] > 0)
     return types.SimpleNamespace(X=X, X_all=X_all, lam=lam, t_traj=t_traj, i_traj=i_traj,
                                  group_traj=group_traj, path_weights=path_weights,
-                                 boundary0=boundary0, boundary1=boundary1, dim=dim, history=history)
+                                 boundary0=boundary0, boundary1=boundary1, dim=dim, history=history,
+                                 ens_traj=ens_traj, mirrored_traj=mirrored_traj)
 
 
 def save_fit_figures(q, figure_dir, iteration_key):
