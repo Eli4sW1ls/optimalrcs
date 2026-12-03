@@ -552,17 +552,42 @@ def load_infretis_data(sim_dir, include_zero_minus=False, weighting=None, cut_at
     return cvs, order, time, weights, paths, settings
 
 
+def _pcross_wham(data, interfaces, nskip=0):
+    """P_A(lambda_i) at every interface with inftools' binless WHAM, as infinit computes it
+    (`inftools.tistools.path_weights.get_path_weights`, its `ploc_wham`): path_f / path_w per plus ensemble,
+    scaled to the ensemble's path count. For path tables without the minop/ptype columns that iSTAR needs."""
+    keep = np.arange(len(data["pnr"])) >= nskip
+    keep &= data["path_f"][:, 0] == 0                    # plus-ensemble paths ([0-] column empty)
+    f, pw, maxop = data["path_f"][keep, 1:], data["path_w"][keep, 1:], data["maxop"][keep]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        w = np.nan_to_num(f / pw)
+        w = np.nan_to_num(w / w.sum(0) * f.sum(0))
+    wsum = w.sum(0)
+    p = np.ones(len(interfaces))
+    for i, lam in enumerate(interfaces[1:]):
+        nj = wsum[:i + 1]
+        njl = ((maxop >= lam)[:, None] * w[:, :i + 1]).sum(0)
+        p[i + 1] = njl.sum() / np.sum(nj / p[:i + 1])
+    return p
+
+
 def crossing_probabilities(sim_dir, burn_in_fraction=0.1, data_file=None, toml_file=None):
     """P_A(lambda_i): the probability to reach interface i after leaving A, for every interface (the first is 1),
     from inftools' iSTAR analysis of the run (path_f / path_w weights; the first `burn_in_fraction` of the rows
-    of infretis_data.txt skipped). The same numbers as the loop's production rates (`rates.json`, 'pcross')."""
+    of infretis_data.txt skipped). The same numbers as the loop's production rates (`rates.json`, 'pcross').
+    Tables without the minop/ptype columns (infinit combo_N.txt) use inftools' binless WHAM instead (_pcross_wham)."""
     import contextlib
     import io
+    data_file = data_file or os.path.join(sim_dir, "infretis_data.txt")
+    toml_file = toml_file or os.path.join(sim_dir, "infretis.toml")
+    interfaces = read_settings(sim_dir, toml_file)["interfaces"]
+    data = read_infretis_data(data_file, len(interfaces))
+    if np.all(np.isnan(data["minop"])):
+        # no minop/ptype columns (infinit combo_N.txt, older plain-RETIS runs): iSTAR cannot read the table
+        return _pcross_wham(data, interfaces, nskip=int(burn_in_fraction * len(data["pnr"])))
     from inftools.istar.reading import calculate_infretis_weights
     from inftools.istar.weights import PathTable
     from inftools.istar.msm import compute_plocs
-    data_file = data_file or os.path.join(sim_dir, "infretis_data.txt")
-    toml_file = toml_file or os.path.join(sim_dir, "infretis.toml")
     n_rows = sum(1 for line in open(data_file) if line.strip() and not line.startswith("#"))
     with contextlib.redirect_stdout(io.StringIO()):
         table = PathTable(calculate_infretis_weights(data_file, toml_file, nskip=int(burn_in_fraction * n_rows)))

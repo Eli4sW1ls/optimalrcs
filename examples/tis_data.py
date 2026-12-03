@@ -620,6 +620,9 @@ def add_data_arguments(parser):
                              "archive instead of <tis_dir>/load/<pnr>/order.txt")
     parser.add_argument("--data-file", metavar="FILE",
                         help="infretis: the path table (default <tis_dir>/infretis_data.txt; .gz allowed)")
+    parser.add_argument("--toml-file", metavar="FILE",
+                        help="infretis: the toml with the interfaces of --data-file (default <tis_dir>/infretis.toml; "
+                             "for infinit: combo_N.toml together with --data-file combo_N.txt)")
     parser.add_argument("--bb-weight-fix", choices=["auto", "on", "off"], default="auto",
                         help="infretis StapleTIS runs from before infretis commit 1ed2805 gave the B-to-B RMR "
                              "paths of the last ensemble path_w = 0.5 instead of 1, which doubles their path_f "
@@ -736,7 +739,7 @@ def prepare_data(args):
     import infretis_data
     infretis_run = infretis_data.is_infretis_run(args.tis_dir)
     if infretis_run:
-        interfaces = infretis_data.read_settings(args.tis_dir)["interfaces"]
+        interfaces = infretis_data.read_settings(args.tis_dir, getattr(args, "toml_file", None))["interfaces"]
     else:
         interfaces = read_interfaces(args.tis_dir, args.interfaces_file)
     if args.lambda_a is None:
@@ -765,7 +768,7 @@ def prepare_data(args):
         cvs = infretis_data.load_infretis_data(
             args.tis_dir, weighting=args.weights, odd_columns=tuple(getattr(args, "odd_columns", ())), fd_columns=[1],
             h5_file=getattr(args, "h5", None), data_file=getattr(args, "data_file", None),
-            bb_weight_fix=getattr(args, "bb_weight_fix", "auto"), history_frames=history_frames,
+            toml_file=getattr(args, "toml_file", None), bb_weight_fix=getattr(args, "bb_weight_fix", "auto"), history_frames=history_frames,
             with_info=True, **common)
         cvs, order, time, weights, paths, settings, info = cvs
         n_history = [i["n_history"] for i in info]

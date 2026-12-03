@@ -52,13 +52,15 @@ def cut_interface(d, interfaces):
     return per_piece[d.i_traj]
 
 
-def equilibrium_weights(d, tis_dir, burn_in_fraction=0.1):
+def equilibrium_weights(d, tis_dir, burn_in_fraction=0.1, data_file=None, toml_file=None):
     """Frame weights for Z_eq / F: the pieces of each ensemble are rescaled so that their summed path weight is
     P_A(M), the crossing probability of the interface they were cut at (inftools' iSTAR analysis of the run).
-    The sum is over pieces, not frames: a long piece keeps its extra frames. Mean 1 over the weighted frames."""
+    The sum is over pieces, not frames: a long piece keeps its extra frames. Mean 1 over the weighted frames.
+    data_file / toml_file: the path table and its toml (default infretis_data.txt / infretis.toml in tis_dir;
+    for infinit: combo_N.txt / combo_N.toml)."""
     import infretis_data
-    pcross = infretis_data.crossing_probabilities(tis_dir, burn_in_fraction)
-    interfaces = infretis_data.read_settings(tis_dir)['interfaces']
+    pcross = infretis_data.crossing_probabilities(tis_dir, burn_in_fraction, data_file=data_file, toml_file=toml_file)
+    interfaces = infretis_data.read_settings(tis_dir, toml_file)['interfaces']
     cut = cut_interface(d, interfaces)
     w = np.asarray(d.path_weights, float)
     piece_w = np.zeros(int(d.i_traj.max()) + 1)
