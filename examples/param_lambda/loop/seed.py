@@ -228,25 +228,59 @@ def _stored_paths(pool, passes):
     return out
 
 
-def build_seeds(pool, model, interfaces, mode, out_dir, passes=None, max_paths=3000, max_staple_len=None, log=None):
+def run_stored_paths(run_dirs, max_paths=3000, max_scan=5000):
+    """`_stored_paths` entries of finished runs instead of the pool: the paths with frames to cut seeds from
+    (`path_source`: load/<pnr>, or for a pruned run its archive.h5 rows whose frame files are still in load/),
+    newest first, untainted first within a run. cv is the recorded order [lambda, cv_0, ...] and lam its column 0,
+    the run's own order parameter."""
+    from inftools.istar.reading import OrderSource
+    out = []
+    for i, d in enumerate(dict.fromkeys(run_dirs)):
+        load, h5 = os.path.join(d, 'load'), be.order_h5(d) or (os.path.join(d, 'archive.h5')
+                                                               if os.path.isfile(os.path.join(d, 'archive.h5')) else None)
+        pnrs = {int(x) for x in os.listdir(load) if x.isdigit()} if os.path.isdir(load) else set()
+        if h5:
+            import h5py
+            with h5py.File(h5, 'r') as h:
+                pnrs |= {int(k) for k in h.keys() if k.isdigit()}
+        tainted = be.read_taint(d)
+        rows = []
+        with OrderSource(load_dir=load, h5_file=h5) as src:
+            for pnr in sorted(pnrs, reverse=True)[:max_scan]:         # the newest; a pruned run has few with frames
+                if len(rows) >= max_paths:
+                    break
+                where = path_source(d, pnr)
+                op = src.get(pnr) if where is not None else None
+                if op is not None and len(op) > 1:
+                    op = np.asarray(op, float)
+                    rows.append(dict(pass_index=i, workdir=d, pnr=pnr, cv=op, lam=op[:, 0], src=where,
+                                     tainted=be.path_tainted(d, pnr, tainted)))
+        out += sorted(rows, key=lambda r: r['tainted'])                 # stable: newest first within each group
+    return out
+
+
+def build_seeds(pool, model, interfaces, mode, out_dir, passes=None, max_paths=3000, max_staple_len=None, log=None,
+                stored=None):
     """One seed path directory per ensemble under out_dir/<i>. Returns (dirs, tainted_inodes, report).
 
     Paths are scanned in preference order (most recent pass, untainted, not yet used) and the first valid candidate
-    per ensemble is taken, so lambda and the validity checks run only on the paths actually inspected."""
-    passes = pool.passes() if passes is None else passes
+    per ensemble is taken, so lambda and the validity checks run only on the paths actually inspected. `stored`: the
+    candidate paths themselves (`run_stored_paths`; pool and passes are then not used)."""
+    passes = (pool.passes() if passes is None else passes) if stored is None else []
     # only paths whose frames can be found (path_source: the load directory, or for a pruned run the archive's
     # traj.txt with frame files still present) can seed; dropped before the cap, or the newest pruned runs fill it
     # (loop_z, 2026-11-20: [0-] found no candidate)
     paths = []
-    for p in _stored_paths(pool, passes):
+    for p in (_stored_paths(pool, passes) if stored is None else stored):
         p['src'] = path_source(p['workdir'], p['pnr'])
         if p['src'] is not None:
             paths.append(p)
         if len(paths) >= max_paths:
             break
     # last resort: artificial A -> B paths (loop/artificial_paths.py), all tainted, after every stored path
-    from loop import artificial_paths
-    paths += artificial_paths.load(os.path.dirname(pool.dir))
+    if pool is not None:
+        from loop import artificial_paths
+        paths += artificial_paths.load(os.path.dirname(pool.dir))
     n = len(interfaces)
     la, lb = float(interfaces[0]), float(interfaces[-1])
 
@@ -264,7 +298,9 @@ def build_seeds(pool, model, interfaces, mode, out_dir, passes=None, max_paths=3
             return [(s, t, dict(max_lambda=float(lam[s:t + 1].max()))) for s, t in retis_segments(lam, la, lb)
                     if lam[s:t + 1].max() > lam_i and t - s >= 2]
         out = []
-        for s, t in staple_candidates(lam, interfaces, e):
+        # the cut-outs around a window core, then the whole path (an active path of the ensemble is valid as it is;
+        # the cut-outs miss some, which matters when few paths have frames left: a pruned run)
+        for s, t in staple_candidates(lam, interfaces, e) + [(0, len(lam) - 1)]:
             if max_staple_len and t - s + 1 > max_staple_len:
                 continue
             op = np.column_stack([lam[s:t + 1], p['cv'][s:t + 1, 1:]])

@@ -114,7 +114,7 @@ octa_acid/
   equil/bound/            freshly built bound system (9,611 atoms): run the equilibration here
   equil/unbound/          freshly built unbound system (13,427 atoms)
   gromacs_input/          infretis/infinit input from the laptop equilibration (frame at 1720 ps, with velocities)
-  infinit/infretis.toml   infinit, plain infRETIS (sh + wf), interfaces [0.15, 1.50] nm in d_site
+  infinit/infretis.toml   infinit, plain infRETIS (sh + wf), interfaces [0.12, 2.00] nm in d_site
 ```
 
 **Dependency (done 1 Dec 2026):** infretis 2026.1.1 imports `psutil` for profiling but does not declare it. It is now installed in `/home/software/venvs/rctis`, together with MDAnalysis 2.11. On a fresh venv:
@@ -146,8 +146,8 @@ nohup inft infinit -toml infretis.toml > infinit.out 2>&1 &
 ```
 
 - **Workers:** 4 workers share the GPU with `-nb gpu -pme gpu -bonded gpu`. md-vv cannot update on the GPU, so there is no `-update gpu` there.
-- **λ_A = 0.15 nm** is the 99.9th percentile of `d_site` in 50 ns of bound MD (B0). B1 stays below it too (99%: 0.13 nm, unbound run after binding). The two-water intermediate seen on binding (`n_bowl` = 2, `d_site` 0.11–0.31 nm) straddles λ_A, but its excursions above 0.15 nm last only about 2 ps, so it doesn't make paths long.
-- **λ_B = 1.50 nm** puts the guest centre about 0.9 nm above the rim. In the unbound run the guest went from 1.5 to 0.15 nm in 0.9 ns.
+- **λ_A = 0.12 nm** (~98th percentile of `d_site` in B0; B1 has the same distribution). The first infinit with 0.15 nm (99.9th percentile) gave [0⁻] paths of 0.12–1.25 ns. Crossings counted in those paths at 0.1 ps give ~40 ps at 0.12 nm. The rate doesn't depend on λ_A as long as it lies inside the bound basin. The two-water intermediate (`n_bowl` = 2, `d_site` 0.11–0.31 nm) lies mostly above λ_A.
+- **λ_B = 2.00 nm:** the guest is fully hydrated there (37–40 waters within 0.5 nm, against 17 at 1.5 nm, where it still shares the host's water shell). It has no host contacts beyond 1.4 nm. That is ~0.6 nm inside the TIS box's Wigner–Seitz cell. In the unbound run the guest came back below 2.0 nm 65 times; 2 of those touched the host and 1 bound (corrected 2 Dec 2026 after fixing the guest-imaging bug in oa_orderp.py).
 - **subcycles = 100 (0.2 ps per frame).** The engine writes x+v and energies every `subcycles` steps.
   - At 10 fs output, `d_site` decorrelates in 1–4 ps (B0) and 0.5–1 ps (intermediate).
   - 0.1 and 0.2 ps frames see the same λ_A crossings. 0.5 ps frames miss 44% of them.
@@ -187,6 +187,7 @@ nohup inft infinit -toml infretis.toml > infinit.out 2>&1 &
 | `infinit_template/`, `infretis_template/` | infinit toml (plain infRETIS) and StapleTIS toml |
 | `render_3d.py` | labelled PyMOL images in `figures/` |
 | `plot_equil.py` | stability plots: `figures/equil_<run>.png` (energies), `figures/cvs_prod.png` (production CVs) |
+| `check_a_mixing.py` | water states (B0 / B1 / two-water I) at the start and end of every path, per infinit iteration and ensemble group; shows whether B1 reaches [0⁻] |
 
 ## 7. Path sampling notes
 

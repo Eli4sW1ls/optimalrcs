@@ -22,12 +22,15 @@ wmdrun = [
 ]                                          # no -update gpu: md-vv cannot update on the GPU
 
 [simulation]
-# lambda_A = 0.15 nm = the 99.9th percentile of d_site in 50 ns of bound MD (B0: 0.12 crossings/ns at 10 ps
-# resolution); B1 (one deep water, from the unbound run) stays below it too (99 %: 0.13 nm).  The two-water
-# intermediate seen on binding (n_bowl = 2, d_site 0.11-0.31 nm, median 0.18) straddles lambda_A: it crosses
-# 0.15 nm ~700 times/ns, with excursions above it of ~2 ps, so its [0+] paths are short.
-# lambda_B = 1.50 nm: guest centre ~0.9 nm above the rim; in the unbound run it went from 1.5 to 0.15 nm in 0.9 ns.
-interfaces = [0.15, 1.50]
+# lambda_A = 0.12 nm (~98th percentile of d_site in B0; B1 has the same distribution).  It was 0.15 (99.9 %): the
+# [0-] paths then lasted 0.12-1.25 ns (mean 0.63 ns, infinit on the workstation).  Crossings counted in those
+# [0-] paths at 0.1 ps: 26/ns at 0.12 -> mean [0-] ~40 ps (0.13: ~90 ps, 0.14: ~190 ps).  The rate does not depend
+# on lambda_A as long as it lies inside the bound basin.  The two-water intermediate seen on binding (n_bowl = 2,
+# d_site 0.11-0.31 nm) lies mostly above it; a B0 <-> B1 switch needs the guest to lift, i.e. to cross lambda_A.
+# lambda_B = 2.00 nm: guest fully hydrated (n_hyd 37-40 vs 17 at 1.5 nm, where it still shares the host's water
+# shell), no host contact beyond 1.4 nm; ~0.6 nm inside the TIS box's Wigner-Seitz cell (inradius 2.58 nm), ~2 nm
+# from the host's periodic image.  Unbound run: 65 returns below 2.0 nm, 2 touched the host, 1 bound.
+interfaces = [0.12, 2.00]
 steps = 40
 seed = 0
 load_dir = "load"

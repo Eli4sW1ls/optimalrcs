@@ -610,6 +610,82 @@ def measured_levels(run_dir, model, burn_in=0.1, max_paths=4000, min_cross=20, i
     return out
 
 
+def refine_frames(paths, factor, kind='brownian', seed=0, n_bins=50):
+    """The stored paths with `factor` - 1 frames inserted between neighbours: what a run with frames `factor` times
+    denser would store, for placing its interfaces (gap rule, skips, shooting regions) on a run saved at the coarse
+    spacing. kind 'brownian': a Brownian bridge between the stored frames, with the frame variance of lambda (and of s)
+    binned in lambda (overdamped dynamics: the step shrinks by sqrt(factor)); 'linear': straight lines (ballistic
+    at the frame scale). s gets the same normals scaled by its own variance (fully correlated with lambda)."""
+    f = int(factor)
+    if f <= 1:
+        return paths
+    rng = np.random.default_rng(seed)
+    lam0 = np.concatenate([lam[:-1] for lam, _, _ in paths])
+    w = np.concatenate([np.full(len(lam) - 1, wt) for lam, _, wt in paths])
+    edges = np.quantile(lam0, np.linspace(0, 1, n_bins + 1))
+    kb = np.clip(np.searchsorted(edges, lam0, side='right') - 1, 0, n_bins - 1)
+
+    def binned_var(col):                    # weighted mean squared frame step of lambda (0) or s (1), per lambda bin
+        d2 = np.concatenate([np.diff(p[col]) ** 2 for p in paths])
+        return np.bincount(kb, d2 * w, n_bins) / np.maximum(np.bincount(kb, w, n_bins), 1e-300)
+    var_l, var_s = binned_var(0), binned_var(1)
+    frac = np.arange(f) / f                                               # positions within a step, 0 = the stored frame
+    out = []
+    for lam, s, wt in paths:
+        n = len(lam) - 1
+        z = np.zeros((n, f))
+        if kind == 'brownian' and f > 1:
+            e = rng.standard_normal((n, f)) / np.sqrt(f)
+            W = np.cumsum(e, axis=1)
+            z = np.c_[np.zeros(n), W[:, :-1]] - frac[None, :] * W[:, -1:]   # bridge: 0 at both stored frames
+        k = np.clip(np.searchsorted(edges, lam[:-1], side='right') - 1, 0, n_bins - 1)
+
+        def fill(x, var):
+            y = x[:-1, None] + np.diff(x)[:, None] * frac[None, :] + np.sqrt(var[k])[:, None] * z
+            return np.r_[y.ravel(), x[-1]]
+        lam_f = fill(lam, var_l)
+        s_f = lam_f if s is lam else fill(s, var_s)
+        out.append((lam_f, s_f, wt))
+    return out
+
+
+class CurveLevels:
+    """Committor levels of a seed lambda from a run's crossing probability: q(lambda) = P_A(lambda_B) / P_A(lambda)
+    (`measured_levels`' gambler's ruin, applied to the whole curve), log-linear in P_A between the given points. The
+    forward p of a pair is then exactly the measured ratio P_A(lambda_j) / P_A(lambda_i); the backward p assumes the
+    seed lambda's surfaces are isocommittors. What placement needs: h_of_lambda, scale, lambda_a, lambda_b, and the
+    measured first-frame level h_state_a = P_A(lambda_B) (E[q] of the first frames past lambda_A)."""
+
+    def __init__(self, lam, pcross, lambda_a, lambda_b):
+        lam, P = np.asarray(lam, float), np.asarray(pcross, float)
+        ok = np.isfinite(P) & (P > 0)
+        lam, P = lam[ok], P[ok]
+        if lam.size and lam.max() > lambda_b and not np.isclose(lam, lambda_b).any():   # a curve past lambda_B
+            o = np.argsort(lam)
+            lam, P = np.r_[lam, lambda_b], np.r_[P, np.exp(np.interp(lambda_b, lam[o], np.log(P[o])))]
+        ok = (lam >= lambda_a) & (lam <= lambda_b + 1e-12)
+        o = np.argsort(lam[ok])
+        lam, P = lam[ok][o], np.minimum.accumulate(P[ok][o])             # P_A non-increasing in lambda
+        if len(lam) < 2 or lam[-1] < lambda_b - 1e-12:
+            raise ValueError('the crossing probability does not reach lambda_B (P_B = 0): no committor scale')
+        self.lambda_a, self.lambda_b = float(lambda_a), float(lambda_b)
+        self.lam, self.logq = lam, np.log(P[-1]) - np.log(P)              # log q, non-decreasing in lambda
+        self.h_state_a = float(P[-1] / P[0])
+
+    def h_of_lambda(self, lam):
+        lam = np.asarray(lam, float)
+        h = np.exp(np.interp(lam, self.lam, self.logq))
+        return np.where(lam <= self.lambda_a, 0.0, np.where(lam >= self.lambda_b, 1.0, h))
+
+    def scale(self, h):
+        """lambda of level h (the first lambda at that level where the curve is flat)."""
+        y = self.logq + 1e-12 * np.arange(len(self.logq))                 # strictly increasing for the inverse
+        return np.interp(np.log(np.clip(np.asarray(h, float), 1e-300, 1.0)), y, self.lam)
+
+    def __call__(self, cv):                                               # the order parameter is lambda itself
+        return np.asarray(cv, float)[:, 0]
+
+
 def _run_pcross(run_dir, burn_in):
     """(interfaces, P_A at each, data file, toml file) of a finished run: the iSTAR estimate of a staple run
     (rates.staple_rate), or for infinit's pass 0 (RETIS iterations, pass0.json) the WHAM curve infinit writes

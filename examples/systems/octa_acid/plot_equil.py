@@ -6,7 +6,7 @@ Per run directory (made by run_equil.sh):
   figures/equil_<name>.png   potential energy, temperature, pressure, density/volume: equilibration stages
                              (nvt -> npt_posre -> npt_free) and production, raw + running mean
 Over all runs:
-  figures/cvs_prod.png       main CVs of the productions (one column per run)
+  figures/cvs_prod[_<runs>].png  main CVs of the productions (one column per run; G4 bound+unbound: cvs_prod.png)
 CVs are computed with oa_orderp.py from prod.xtc (MDAnalysis) and cached in <run>/cvs_prod_xtc.txt.
 Needs gmx on PATH (source GMXRC).
 """
@@ -27,7 +27,13 @@ import oa_orderp  # noqa: E402
 C1, C2 = '#2a78d6', '#eb6834'          # categorical slots 1, 2
 INK, MUTED, GRID = '#222222', '#6b6b6b', '#e4e4e0'
 EQ_STAGES = ['nvt', 'npt_posre', 'npt_free']
-LAM_A, LAM_B = 0.15, 1.50
+LAM = {'G4': (0.12, 2.00), 'G5': (0.07, 2.00)}           # current lambda_A, lambda_B per guest
+
+
+def guest_of(run):
+    L = open(os.path.join(run, 'conf.gro')).read().splitlines()
+    n = int(L[1])
+    return 'G5' if any(a[5:10].strip() == 'MOL' and a[10:15].strip() == 'N1' for a in L[2:2 + n]) else 'G4'
 
 plt.rcParams.update({'font.size': 9, 'axes.edgecolor': MUTED, 'axes.labelcolor': INK, 'xtick.color': MUTED,
                      'ytick.color': MUTED, 'axes.grid': True, 'grid.color': GRID, 'grid.linewidth': 0.6,
@@ -132,7 +138,7 @@ def plot_energies(run, name, out):
     axes[-1, 1].set_xlabel('production time [ns]  (NVT, 300 K)')
     axes[0, 0].set_title('Equilibration', loc='left', fontsize=10, pad=16)
     axes[0, 1].set_title('Production', loc='left', fontsize=10, pad=16)
-    fig.suptitle(f'OAH–G4, {name} start: energy time series (thin: raw; thick: running mean '
+    fig.suptitle(f'OAH–{guest_of(run)}, {name} start: energy time series (thin: raw; thick: running mean '
                  f'50 ps equil. / 1 ns prod.)', fontsize=10.5, x=0.01, ha='left')
     fig.tight_layout()
     path = os.path.join(out, f'equil_{name}.png')
@@ -145,9 +151,9 @@ def prod_cvs(run, stride):
     cache = os.path.join(run, 'cvs_prod_xtc.txt')
     xtc = os.path.join(run, 'prod.xtc')
     if not os.path.exists(cache) or os.path.getmtime(cache) < os.path.getmtime(xtc):
-        X = oa_orderp.evaluate(os.path.join(run, 'conf.gro'), [xtc], os.path.join(run, 'conf_template.pdb'),
-                               stride=stride)
-        np.savetxt(cache, X, header='time_ps ' + ' '.join(oa_orderp.CV_NAMES), fmt='%.5g')
+        X, names = oa_orderp.evaluate(os.path.join(run, 'conf.gro'), [xtc], os.path.join(run, 'conf_template.pdb'),
+                                      stride=stride, names=True)
+        np.savetxt(cache, X, header='time_ps ' + ' '.join(names), fmt='%.5g')
     names = open(cache).readline().split()[1:]
     a = np.loadtxt(cache)
     return {n: a[:, i] for i, n in enumerate(names)}
@@ -157,7 +163,7 @@ def plot_cvs(runs, out, stride):
     rows = [('d_site', [('d_site', None)], r'$d_{site}$ = $\lambda$ [nm]'),
             ('n_contact', [('n_contact', None)], 'guest–host contacts'),
             ('water', [('n_deep', 'n_deep'), ('n_bowl', 'n_bowl')], 'waters in cavity'),
-            ('cos_br', [('cos_br', None)], r'cos$\theta_{Br}$'),
+            ('orient', [('cos_br', None)], r'cos$\theta_{Br}$ (G4) / cos$\theta_{head}$ (G5)'),
             ('host_rmsd', [('host_rmsd', None)], 'host RMSD [nm]'),
             ('rim', [('rim_d1', 'rim_d1'), ('rim_d2', 'rim_d2')], 'portal diameter [nm]')]
     fig, axes = plt.subplots(len(rows), len(runs), figsize=(5.2 * len(runs), 10), sharex=True, squeeze=False)
@@ -170,9 +176,12 @@ def plot_cvs(runs, out, stride):
         stats[name] = cv
         for i, (key, series, ylab) in enumerate(rows):
             ax = axes[i, j]
+            if key == 'orient' and 'cos_br' not in cv:
+                series = [('cos_head', None)]
             for k, (n, lab) in enumerate(series):
                 trace(ax, t, cv[n], w, color=(C1, C2)[k], label=lab)
             if key == 'd_site':
+                LAM_A, LAM_B = LAM[guest_of(run)]
                 ax.axhline(LAM_A, color=INK, lw=0.8, ls='--')
                 ax.text(t[-1], LAM_A, r' $\lambda_A$', va='center', fontsize=8, color=INK, clip_on=False)
                 if cv['d_site'].max() > 0.6 * LAM_B:
@@ -184,10 +193,11 @@ def plot_cvs(runs, out, stride):
                 ax.set_ylabel(ylab)
         axes[0, j].set_title(f'{name} start', loc='left', fontsize=10)
         axes[-1, j].set_xlabel('production time [ns]')
-    fig.suptitle(f'OAH–G4 production CVs (every {dt:g} ps; thick: 0.5 ns running mean)', fontsize=10.5,
+    fig.suptitle(f'OAH–{"/".join(sorted({guest_of(r) for r, _ in runs}))} production CVs (every {dt:g} ps; thick: 0.5 ns running mean)', fontsize=10.5,
                  x=0.01, ha='left')
     fig.tight_layout()
-    path = os.path.join(out, 'cvs_prod.png')
+    tag = '' if [n for _, n in runs] == ['bound', 'unbound'] else '_' + '_'.join(n for _, n in runs)
+    path = os.path.join(out, f'cvs_prod{tag}.png')
     fig.savefig(path, dpi=150)
     plt.close(fig)
     return path, stats
@@ -204,12 +214,13 @@ def main():
     for r, n in runs:
         print(plot_energies(r, n, a.out))
     path, stats = plot_cvs(runs, a.out, a.stride)
+    runs_ = [(n, r) for r, n in runs]
     print(path)
     for n, cv in stats.items():
         d = cv['d_site']
         q = np.percentile(d, [50, 90, 99, 99.5, 99.9])
         print(f'{n}: d_site p50/90/99/99.5/99.9 = ' + ' / '.join(f'{x:.3f}' for x in q) +
-              f'  max {d.max():.3f}  frac>{LAM_A} {np.mean(d > LAM_A):.4f}  '
+              f'  max {d.max():.3f}  frac>lambda_A {np.mean(d > LAM[guest_of(dict(runs_)[n])][0]):.4f}  '
               f'n_deep>0.5 {np.mean(cv["n_deep"] > 0.5):.3f}  n_contact min {cv["n_contact"].min():.1f}  '
               f'host_rmsd max {cv["host_rmsd"].max():.3f}')
 

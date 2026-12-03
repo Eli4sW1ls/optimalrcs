@@ -4,7 +4,7 @@
                            [--clearance 1.6] [--gmx gmx]
 
 Force field, charges and water model are taken unchanged from the published topology (GAFF + RESP, TIP3P, host
-OAH with all 8 carboxylates deprotonated = -8, guest -1, Na+ counter-ions only).  Writes into <workdir>:
+OAH with all 8 carboxylates deprotonated = -8, guest G4 -1 / G5 +1, Na+ counter-ions only).  Writes into <workdir>:
     conf.gro       start structure (atom order MOL | CLP | Na+ | WAT, as in the published files)
     topol.top      published topology + POSRES includes + updated [ molecules ]
     posre_MOL.itp, posre_CLP.itp   heavy-atom position restraints (1000 kJ/mol/nm^2), used only in the NVT stage
@@ -32,7 +32,7 @@ import numpy as np
 from make_index import write_index
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-N_MOL, N_CLP = 28, 184
+N_MOL, N_CLP = 28, 184                        # N_MOL is reset from the source structure (G4 28, G5 30)
 
 
 def read_gro(path):
@@ -169,9 +169,15 @@ def main():
     start = os.path.join(src, 'b.gro' if a.start == 'bound' else 'u.gro')
     title, atoms, xyz, box = read_gro(start)
     res = [x[5:10].strip() for x in atoms]
+    global N_MOL
+    N_MOL = res.index('CLP')
+    src_top = open(os.path.join(src, 'topol.top')).read()
+    n_na_src = int(re.search(r'^Na\+\s+(\d+)\s*$', src_top.split('[ molecules ]')[-1], re.M).group(1))
     assert res[:N_MOL] == ['MOL'] * N_MOL and res[N_MOL:N_MOL + N_CLP] == ['CLP'] * N_CLP, 'unexpected atom order'
     n_heavy = posre(os.path.join(src, 'topol.top'), W)
     shutil.copy(os.path.join(src, 'conf_template.pdb'), W)
+    if os.path.exists(os.path.join(src, 'deeplda.npz')):          # published Deep-LDA CVs (extract_deeplda.py)
+        shutil.copy(os.path.join(src, 'deeplda.npz'), W)
     info = dict(system=a.system, start=a.start, box=a.box, source=src, posre_heavy_atoms=n_heavy)
 
     if a.box == 'original':
@@ -182,7 +188,7 @@ def main():
         cx = whole_complex(xyz, box)
         rec = [(1, 'MOL', atoms[i][10:15].strip(), cx[i]) for i in range(N_MOL)]
         rec += [(2, 'CLP', atoms[N_MOL + i][10:15].strip(), cx[N_MOL + i]) for i in range(N_CLP)]
-        write_gro(os.path.join(W, 'complex.gro'), 'OAH-G4 complex', rec, box)
+        write_gro(os.path.join(W, 'complex.gro'), f'{a.system} complex', rec, box)
         run([a.gmx, 'editconf', '-f', 'complex.gro', '-o', 'boxed.gro', '-bt', 'dodecahedron', '-d',
              str(a.clearance), '-c'], W, log='editconf.log')
         run([a.gmx, 'solvate', '-cp', 'boxed.gro', '-cs', 'spc216.gro', '-o', 'solv.gro'], W, log='solvate.log')
@@ -201,7 +207,7 @@ def main():
         n_wat0 = sum(r[1] == 'WAT' for r in rec) // 3
         write_gro(os.path.join(W, 'solv_wat.gro'), 'solvated', rec, box2)
         # counter-ions: genion replaces waters; Na+ are then moved in front of the water (published atom order)
-        n_na = 9
+        n_na = n_na_src                               # neutralising Na+ of the published topology (G4 9, G5 7)
         topology(os.path.join(src, 'topol.top'), os.path.join(W, 'topol_ions.top'), 0, n_wat0)
         open(os.path.join(W, 'ions.mdp'), 'w').write('integrator=steep\nnsteps=0\ncutoff-scheme=Verlet\n'
                                                      'coulombtype=PME\nrcoulomb=1.0\nrvdw=1.0\n')

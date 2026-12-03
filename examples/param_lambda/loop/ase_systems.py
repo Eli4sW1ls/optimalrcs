@@ -155,16 +155,29 @@ def atom_positions(s, pos=None):
     return p.reshape(-1, 3)
 
 
-def engine_table(s, subcycles=1, dt_factor=1):
+def frame_steps(subcycles=1, dt_factor=1, frame_factor=1):
+    """(timestep divisor, subcycles) of the engine. `dt_factor` f: dt / f with f times the subcycles (same frames,
+    finer integrator). `frame_factor` g: frames g times denser in time (each path g times more frames, so a crossing
+    step jumps less far and fewer windows are skipped): the subcycles / g when they divide, else dt / g."""
+    sub, f, g = int(subcycles), int(dt_factor), int(frame_factor)
+    div = 1
+    if g > 1:
+        if sub % g == 0:
+            sub //= g
+        else:
+            div = g
+    return div * f, sub * f
+
+
+def engine_table(s, subcycles=1, dt_factor=1, frame_factor=1):
     """The [engine] table of infretis.toml (overdamped Langevin through ASE, or `integrator` = 'langevin' for the
     underdamped systems; the engine converts the friction from 1/fs, so ASE gets gamma per ASE time unit).
-    `dt_factor` f: integration step dt / f with f times the subcycles, so the frames (and the time between them,
-    the one the interfaces see) stay as they are and only the integrator's discretisation changes."""
+    `dt_factor`, `frame_factor`: `frame_steps`."""
     calc = dict(s['calculator'], module=CALCS)
-    f = int(dt_factor)
+    div, sub = frame_steps(subcycles, dt_factor, frame_factor)
     return {
         'class': 'ase', 'engine': 'ase', 'temperature': s['kT'] / KB, 'input_path': '.',
-        'timestep': s['dt'] * TIME_FS / f, 'subcycles': int(subcycles) * f, 'integrator': s.get('integrator', 'overdamped_lgv'),
+        'timestep': s['dt'] * TIME_FS / div, 'subcycles': sub, 'integrator': s.get('integrator', 'overdamped_lgv'),
         'langevin_fixcm': False, 'langevin_friction': s['gamma'] / TIME_FS,
         'calculator_settings': calc,
         'particles': {'mass': [1.0] * n_atoms(s), 'name': ['H'] * n_atoms(s), 'pos': atom_positions(s).tolist()},

@@ -12,6 +12,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 E="$(cd "${1:?run dir}" && pwd)"; F=${2:?frame}; T=${3:?tpr}; D=${4:?dest}; t=${5:-}
 G="$D/gromacs_input"; mkdir -p "$G" "$D/infinit" "$D/staple"
 cp "$E/topol.top" "$E/posre_MOL.itp" "$E/posre_CLP.itp" "$E/conf_template.pdb" "$G/"
+[ -f "$E/deeplda.npz" ] && cp "$E/deeplda.npz" "$G/"   # published Deep-LDA weights (G5 sw_a..c columns)
 cat "$HERE/mdp/_common.inc" "$HERE/mdp/infretis.mdp" > "$G/grompp.mdp"
 cp "$HERE/infinit_template/gromacs_input_README.md" "$G/README.md"
 cp "$HERE/oa_orderp.py" "$D/"

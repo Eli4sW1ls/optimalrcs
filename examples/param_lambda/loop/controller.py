@@ -71,7 +71,8 @@ def ingest_pass0(cfg, workdir, rec, log=None):
     """Store every infinit iteration as a pool pass (pieces cut with its own interfaces, seed lambda)."""
     system, pc = cfg['system_spec'], cfg['pool']
     pool = pool_mod.Pool(cfg['loop_dir'])
-    sub = int(cfg['run'].get('subcycles', 1))
+    r = cfg['run']                                              # MD steps per saved frame
+    sub = ase_systems.frame_steps(r.get('subcycles', 1), r.get('dt_factor', 1), r.get('frame_factor', 1))[1]
     stored = []
     for i, it in enumerate(rec['iterations']):
         k = i

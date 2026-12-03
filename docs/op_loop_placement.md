@@ -361,6 +361,40 @@ Consequences:
 - The adaptive pass length (`[run] pass_stop = "paths"`, off in the Z configs) counts accepted paths per ensemble,
   not frames.
 
+### 2.9 Standalone: placement on any infretis run (`loop/place_run.py`, added 2026-12-03)
+
+The dp placement (`passes.dp_set`: dp, split step, gate) for the order parameter a finished run used, e.g. a seed
+lambda, without the loop. It writes a staple run directory ready to start:
+
+    cd examples/param_lambda
+    PYTHONPATH=$PWD python -m loop.place_run <run dir> --out <new dir> [--cycles 20000] [--frame-factor 2]
+    cd <new dir> && infretisrun -i infretis.toml
+
+- **Source.** An infinit directory: levels from `last_infretis_pcross.txt`, paths of every iteration. Or a finished
+  staple run: levels from the iSTAR P_A at its interfaces, and its measured local p bans windows sampled below the
+  p-floor. A RETIS run without infinit's curve is not supported. The run must have reached B.
+- **Levels.** q(lambda) = P_A(lambda_B) / P_A(lambda), log-linear between the curve's points (`CurveLevels`). The
+  forward p of a pair is then the measured crossing-probability ratio, whatever the seed lambda. The backward p
+  assumes the seed lambda's surfaces are isocommittors, so it is only approximate for a poor seed lambda.
+- **Settings.** The loop's dp protocol (`DEFAULTS` in the script, as `configs/loop_wq2.toml`); `--config <loop>`
+  takes a loop's `[interfaces]` and `--set key=value` overrides single keys.
+- **Output.** `infretis.toml` (the source's engine and order parameter, the new interfaces, staple mode with
+  infinite swap, relative input paths made absolute), `load/<i>` with one seed per ensemble cut from the paths
+  still present in the source's `load/` (`seed.run_stored_paths`), `lineage.json`, `placement.json` (interfaces,
+  p, q per interface, gate notes, seeds), `placement.log`.
+
+**Denser frames (`--frame-factor F`, loop: `[run] frame_factor`).** The new run saves frames F times denser:
+the subcycles / F, or the timestep / F for the ase and turtlemd engines when F does not divide the subcycles;
+`maxlength` x F. Lambda then moves less per frame, so fewer crossing steps skip an interface, and the gap rule
+(spacing >= c x delta, delta the 95% quantile of |d lambda| per crossing step) allows narrower windows near the
+states, where the coarse step forced wide gaps. The placement sees the source paths refined to that spacing
+(`refine_frames`): a Brownian bridge between the stored frames, with the frame variance of lambda binned in lambda,
+so for overdamped dynamics delta shrinks by about sqrt(F). Use `--bridge linear` for dynamics that are ballistic at
+the frame scale. The seeds keep the source's spacing; the first shooting moves replace them. Costs: F times more
+frames per path to store and to evaluate the order parameter on. With a smaller timestep (ase, subcycles 1)
+the integrator also changes, so the dynamics (and the rate, Z: rate_em_factor 1.035 against the grid TPT rate)
+change slightly. In the loop, set `frame_factor` before pass 0: the pool keeps one frame spacing.
+
 ## Part 3: freeze and production
 
 - **Freeze** (`passes.freeze`, or `python -m loop.freeze_cmd <config> --name <name> --from-freeze` to re-freeze into a

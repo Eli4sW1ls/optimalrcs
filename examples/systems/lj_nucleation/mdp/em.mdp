@@ -1,0 +1,6 @@
+; stage 0: steepest descent from the lattice
+integrator  = steep
+emtol       = 100
+emstep      = 0.01
+nsteps      = 5000
+nstenergy   = 100
