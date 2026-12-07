@@ -88,6 +88,12 @@ so existing tomls only need `module = "OP_npneq.py"`).
   - They tell the channels apart for λ < 7 Å but not beyond, where the two routes pass close together.
   - Replace pw2 with a continuous CHARMM pathway-2 path when available.
 
+**Extended (4 Dec 2026)** for the seed-λ staple run: exit-gate waters and distances, the Ser190/Gly219 amidine
+H-bonds, ligand–residue contact distances and burial, side-chain χ angles (Ser190, Gln192, Ser195, Trp215, His57,
+Leu99) and velocities (dλ/dt, ligand COM in the pocket frame), appended after the atom coordinates (123 columns;
+earlier columns unchanged). Choice and checks in
+[examples/systems/trypsin/seed_staple/README.md](../examples/systems/trypsin/seed_staple/README.md).
+
 Two technical notes:
 - Store full coordinates for a sparse subset (e.g. one accepted path in 50, plus all reactive paths), so new CVs
   never again require resampling.

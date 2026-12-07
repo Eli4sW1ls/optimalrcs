@@ -13,6 +13,7 @@ Loop directory: <examples/figures_by_potential/_shared/op_loop/<name>/> (common.
 """
 import json
 import os
+import shutil
 import time
 
 import numpy as np
@@ -53,7 +54,11 @@ def run_pass0(cfg, log=None):
     """infinit with the seed order parameter until B is reached; every iteration is stored as a pool pass."""
     system, run, p0 = cfg['system_spec'], cfg['run'], cfg['pass0']
     workdir = os.path.join(cfg['loop_dir'], 'pass_0')
-    if not os.path.isfile(os.path.join(workdir, 'pass0.json')):
+    if not os.path.isfile(os.path.join(workdir, 'pass0.json')) and p0.get('import_dir'):
+        if os.path.isdir(workdir):
+            raise FileExistsError(f'{workdir} exists without pass0.json: remove it to redo pass 0')
+        rec = import_pass0(workdir, p0, system, log=log)
+    elif not os.path.isfile(os.path.join(workdir, 'pass0.json')):
         if os.path.isdir(workdir):
             raise FileExistsError(f'{workdir} exists without pass0.json: remove it to redo pass 0')
         be.write_pass0(workdir, system, run, p0, seed=int(cfg.get('seed', 0)))
@@ -65,6 +70,72 @@ def run_pass0(cfg, log=None):
     common.say(f'pass 0: {len(rec["iterations"])} iterations, reached B: {rec["reached_b"]}, '
                f'{rec["saved_frames"]} saved frames, final interfaces {np.round(rec["final_interfaces"], 4).tolist()}', log=log)
     return workdir, rec
+
+
+def import_pass0(workdir, p0, system, log=None):
+    """Pass 0 from an existing infinit run instead of running one ([pass0] import_dir; GROMACS systems).
+
+    Every iteration k of the run (restart_<k>.toml, the last one restart.toml) becomes an iteration of pass0.json
+    with its interfaces and its path table: [pass0] tables = a pattern with {k} for tables that replace the run's own
+    (e.g. runs/g5_tis/loop/combine_with_active.py's <prefix>_it<k>.txt, which add the paths that were active when
+    the iteration ended), else the run's data file of that iteration. pass_0/load is a symlink to the run's load/
+    (infinit renumbers nothing across iterations: the tables' path numbers are load/<n>). The run is not modified."""
+    src = os.path.abspath(os.path.join(common.REPO, p0['import_dir']) if not os.path.isabs(p0['import_dir'])
+                          else p0['import_dir'])
+    iters = []
+    k = 1
+    while os.path.isfile(os.path.join(src, f'restart_{k}.toml')):
+        iters.append((k, os.path.join(src, f'restart_{k}.toml')))
+        k += 1
+    if os.path.isfile(os.path.join(src, 'restart.toml')):
+        iters.append((k, os.path.join(src, 'restart.toml')))
+    if not iters:
+        raise FileNotFoundError(f'{src}: no restart_<k>.toml / restart.toml')
+    os.makedirs(workdir)
+    os.symlink(os.path.join(src, 'load'), os.path.join(workdir, 'load'))
+    pc = os.path.join(src, 'last_infretis_pcross.txt')         # infinit's crossing probability: the measured levels
+    if os.path.isfile(pc):                                      # of the placement (interfaces.measured_levels)
+        os.symlink(pc, os.path.join(workdir, 'last_infretis_pcross.txt'))
+    lam_b = float(system['lambda_b'])
+    rec = dict(iterations=[], imported_from=src, reached_b=False, saved_frames=0)
+    for k, toml in iters:
+        t = be.read_toml(toml)
+        table = (p0['tables'].format(k=k) if p0.get('tables') else os.path.join(src, t['output']['data_file']))
+        table = table if os.path.isabs(table) else os.path.join(common.REPO, table)
+        if not os.path.isfile(table):
+            common.say(f'pass 0 import: iteration {k}: no table {table}, skipped', log=log)
+            continue
+        t['simulation']['load_dir'] = 'load'
+        be.write_toml(t, os.path.join(workdir, f'infretis_{k}.toml'))
+        shutil.copy2(table, os.path.join(workdir, f'infretis_data_{k}.txt'))
+        frames, n_b = 0, 0
+        with open(table) as f:
+            for line in f:
+                if line.startswith('#') or not line.strip():
+                    continue
+                parts = line.split()
+                frames += int(float(parts[1]))
+                n_b += float(parts[2]) >= lam_b
+        rec['reached_b'] |= n_b > 0
+        rec['saved_frames'] += frames
+        rec['iterations'].append(dict(cstep=int(t['current']['cstep']), steps=int(t['current']['cstep']),
+                                      interfaces=[float(v) for v in t['simulation']['interfaces']],
+                                      data_file=f'infretis_data_{k}.txt', toml=f'infretis_{k}.toml',
+                                      saved_frames=frames, n_b=int(n_b), source_toml=toml, source_table=table))
+    rec['final_interfaces'] = rec['iterations'][-1]['interfaces']
+    with open(os.path.join(workdir, 'pass0.json'), 'w') as f:
+        json.dump(rec, f, indent=1)
+    common.say(f'pass 0: imported {len(rec["iterations"])} infinit iterations from {src}', log=log)
+    return rec
+
+
+def _with_state_column(pieces, raw, n_cv):
+    """An infinit run whose order parameter is the system's CV source itself writes [cv_0, ..., cv_n-1] (the state
+    CV cv_0 is lambda), the loop's runs [lambda, cv_0, ...]: put the state CV in front once more."""
+    if pieces['cv'].shape[1] == n_cv:
+        pieces = dict(pieces, cv=np.column_stack([pieces['cv'][:, 0], pieces['cv']]))
+        raw = dict(raw, ops=[np.column_stack([np.asarray(o)[:, 0], o]) for o in raw['ops']])
+    return pieces, raw
 
 
 def ingest_pass0(cfg, workdir, rec, log=None):
@@ -87,6 +158,7 @@ def ingest_pass0(cfg, workdir, rec, log=None):
                                 # weight (the loader's default); the path_f override is for staple runs
                                 weighting=pc.get('weighting') if cfg['pass0'].get('mode', 'retis') == 'staple' else None)
         raw = be.raw_paths(workdir, data_file=data_file, toml_file=toml_file)
+        pieces, raw = _with_state_column(pieces, raw, len(system['cv_names']))
         n_excl = 0
         if cfg['pass0'].get('exclude_box'):
             pieces, raw, n_excl = exclude_box(pieces, raw, cfg['pass0']['exclude_box'], system['cv_names'])

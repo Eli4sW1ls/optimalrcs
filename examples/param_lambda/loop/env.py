@@ -35,8 +35,9 @@ def put_on_path():
         raise ImportError(f'ase was imported from {sys.modules["ase"].__file__} before loop.env; import loop.env first')
 
 
-def subprocess_env(threads=1):
-    """Environment for subprocesses: the checkouts on PYTHONPATH, single-threaded BLAS."""
+def subprocess_env(threads=1, omp=True):
+    """Environment for subprocesses: the checkouts on PYTHONPATH, single-threaded BLAS. omp=False: no
+    OMP_NUM_THREADS (removed if inherited), for GROMACS runs."""
     env = os.environ.copy()
     old = env.get('PYTHONPATH', '')
     env['PYTHONPATH'] = ':'.join(_SOURCES + [EXAMPLES, PARAM_LAMBDA] + ([old] if old else []))
@@ -44,6 +45,8 @@ def subprocess_env(threads=1):
         env.setdefault('TOYTIS', TOYTIS)          # ase_calcs.py (loaded by infretis) reads it
     for v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
         env[v] = str(threads)
+    if not omp:
+        env.pop('OMP_NUM_THREADS', None)
     return env
 
 

@@ -3,9 +3,13 @@
     python check_a_mixing.py [infinit_dir] [--lam-a 0.12] [--last N]
 
 Water states of a frame (the cavity-water CVs written by oa_orderp.py into every order.txt):
-    B0  dry cavity                n_deep <= 0.5 and n_bowl <= 1.5
+    B0  dry cavity                n_deep <= 0.5 (any n_bowl)
     B1  one water under the guest n_deep  > 0.5 and n_bowl <= 1.5
-    I   two-water intermediate    n_bowl  > 1.5
+    I   two-water intermediate    n_deep  > 0.5 and n_bowl  > 1.5
+I needs a deep water: n_bowl > 1.5 alone also flags a seated, dry guest with ~1.6 interface waters beside it in the
+upper bowl (n_gap ~1.6; OAH-G5 with lambda = d_ring: 275 frames inside A, ring at its site, n_deep < 0.07; also in the
+bound MD).  In the G5 runs every frame with n_bowl > 1.5 and n_deep > 0.5 has the guest lifted (ring_z >= 0.48 nm,
+99 %), none is inside A.
 Per infretis_data*.txt (one per infinit iteration, in run order) it prints, for [0-], [0+] and the higher
 ensembles: the number of paths, the start>end states, and for [0-] the fraction of frames inside A (lambda <
 lambda_A) in B0/B1/I.  A is well sampled only if B1 (and I, if it dips into A) appear in [0-] as well; if they
@@ -37,7 +41,7 @@ STATES = ('B0', 'B1', 'I')
 
 def states(a):
     nd, nb = a[:, COL_ND], a[:, COL_NB]
-    return np.where(nb > 1.5, 'I', np.where(nd > 0.5, 'B1', 'B0'))
+    return np.where(nd > 0.5, np.where(nb > 1.5, 'I', 'B1'), 'B0')
 
 
 def lam_a_from_toml(d):
@@ -80,7 +84,7 @@ def main():
     a = ap.parse_args()
     lam_a = a.lam_a if a.lam_a is not None else lam_a_from_toml(a.dir)
     cache, allrows = {}, []
-    print(f'lambda_A = {lam_a}   states: B0 dry | B1 n_deep>0.5 | I n_bowl>1.5   (start>end of each path)')
+    print(f'lambda_A = {lam_a}   states: B0 n_deep<=0.5 | B1 n_deep>0.5 | I n_deep>0.5 & n_bowl>1.5   (start>end of each path)')
     hdr = f'{"data file":24s} {"group":6s} {"paths":>5s}  {"in-A frames B0/B1/I":>20s}  start>end'
     print(hdr)
     print('-' * len(hdr))

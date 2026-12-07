@@ -1,11 +1,12 @@
 """Order parameter + CV pool for c-Src kinase / dasatinib unbinding (infretis external order parameter + analysis).
 
 System: examples/systems/src_dasatinib (PDB 3G5D chain B, chicken c-Src numbering, amber99sb-ildn + GAFF2 + TIP3P).
-Mechanism to test (Tiwary, Mondal & Berne, Sci. Adv. 3, e1700014, 2017): one exit, sequential intermediates
+Mechanism to test (Tiwary, Mondal & Berne, Sci. Adv. 3, e1700014, 2017): metastable intermediates, ordered inside
+the pocket but branched at the exit (their rate matrix, SI Table S2, also has direct 1 -> 3/4/5 transitions)
   1 x-ray pose -> 2 K295-E310 salt bridge broken + water-mediated, alphaC rotated out (~1 s)
   -> 3 water breaks the shielded T338 H-bond (4 ms) -> 4/5 E339 / M341 hinge contacts broken (~0.1 ms) -> 6 unbound.
-Their numbering is shifted by 264: Thr74/Glu75/Met77/Glu46/Asp140 = T338/E339/M341/E310/D404 here.
-(Their 'Lys36' does not map onto K295 with that offset; the kinase-conserved salt bridge is K295(beta3)-E310(alphaC).)
+Their numbering is 3G5D chain A counted 1, 2, ... over the resolved residues: offset 259 before the 298-302 gap
+(Lys36 = K295) and 264 after it (Glu46/Thr74/Glu75/Met77/Asp140 = E310/T338/E339/M341/D404 here).
 
 Columns (CV_NAMES; element 0 drives the interfaces; distances in nm):
   0  d          paper's d: |COM(M341 N, M341 O) - COM(lig N, lig N1)|  (the two hinge H-bond pairs; unbound d > 1.8)

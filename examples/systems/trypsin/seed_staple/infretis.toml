@@ -1,0 +1,70 @@
+# Seed-lambda StapleTIS for trypsin-benzamidine (pass 0 of the loop, the control run): lambda = pocket-CA -
+# ligand COM distance (OP_npneq.TrypsinCVs, column 1 of order.txt; the full CV pool is recorded). Same engine,
+# OP and lambda_A / lambda_B as ../infinit, so its paths can seed this run (make_seeds.py).
+# Run from new2026/seed_staple/ (paths are ../gromacs_input, ../OP_npneq.py).
+
+[runner]
+workers = 8
+wmdrun = [
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+]
+
+[simulation]
+# Checked on the 5111 unique infinit paths (README.md): every gap >= 1.85 RMS lambda steps per frame (0.135 A at
+# 0.1 ps), neighbour crossing probabilities 0.40-0.98 below 8.3 A. The levels above 6.2 A (P ~ 0.75-1) are there
+# to keep the staple windows short: reactive paths turn back by 2-6 A after reaching 8-12 A.
+interfaces = [
+    1.0, 1.25, 1.55, 1.85, 2.15, 2.45, 2.75, 3.05, 3.35, 3.7,
+    4.06, 4.5, 4.9, 5.3, 5.7, 6.2, 6.8, 7.5, 8.3, 9.3,
+    10.5, 12.0, 15.0,
+]
+steps = 5000
+seed = 0
+load_dir = "load"
+shooting_moves = [
+    "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh",
+    "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh",
+    "sh", "sh", "sh",
+]
+mode = "staple"
+staple_infinite_swap = true
+
+[simulation.tis_set]
+maxlength = 200000          # frames x 0.1 ps = 20 ns cap per staple path (~150 GB of trr: see README, disk)
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+timestep = 0.002
+gmx_format = "g96"
+input_path = "../gromacs_input"
+gmx = "gmx"
+subcycles = 50              # 0.1 ps per frame, as in infinit (the gap check above depends on it)
+temperature = 298.15
+maxwarn = 1
+
+[orderparameter]
+class = "TrypsinCVs"
+module = "OP_npneq.py"        # the extended pool (123 columns; ../OP_npneq.py of infinit has 84)
+index = [
+    "190 191 192 195 213 215 216 219 220 224 228",
+    "BEN",
+]
+
+[output]
+data_dir = "./"
+screen = 1
+pattern = true
+delete_old = true
+keep_maxop_trajs = false    # infinit kept every lambda_max path: 467 GB in load/, disk full on 2026-12-04

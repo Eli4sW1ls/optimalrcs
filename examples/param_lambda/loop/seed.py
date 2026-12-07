@@ -194,7 +194,17 @@ def path_source(workdir, pnr):
                 parts = line.split()
                 rows.append((parts[1], int(parts[2]), int(parts[3])))
         acc = os.path.join(os.path.realpath(d), 'accepted')
-        return dict(rows=rows, files={fn: os.path.join(acc, fn) for fn in {r[0] for r in rows}})
+        files = {}
+        for fn in {r[0] for r in rows}:
+            p = os.path.join(acc, fn)
+            if not os.path.isfile(p):
+                # a frame file removed from this path (delete_old, or a trr clean-up of a hand-made run such as
+                # the G5 infinit's cleanup_trr): another kept path may hold the same hard-linked file
+                p = _file_index(workdir).get(fn)
+                if p is None:
+                    return None
+            files[fn] = p
+        return dict(rows=rows, files=files)
     h5 = os.path.join(workdir, 'archive.h5')
     if not os.path.isfile(h5):
         return None

@@ -15,11 +15,16 @@ Column 0 is the order parameter lambda (choose with lam=...):
   lam = 'd_site_w': d_site + W_DEEP * n_deep (W_DEEP = 0.2 nm per deep-cavity water).  Water-aware variant: the dry
         bound state B0 is unchanged (n_deep < 0.05), while B1 / two-water states (n_deep ~ 1) move up by ~0.2 nm, so
         lambda_A can exclude them strictly.
+  lam = 'd_ring' (G5 only): distance of the phenyl ring centroid from its bound site (axis point at z_v1 =
+        RING_SITE_Z = 0.366 nm, the median ring height of dry bound frames; 0.368 in the 50 ns bound MD).  The ring is
+        the anchored part of the guest, and a water under it (B1) lifts it: no wet frame of the lambda_A = 0.07 / 0.035
+        d_site runs (46k frames) has d_ring < 0.068 nm, while d_ring < 0.05 holds 76 % of the bound MD (d_site < 0.035
+        only 3 %, and wet frames reach d_site 0.025).  Far from the host d_ring ~ d_site.
   lam = 'd_z'   : the published cyl.z.  Only valid with a funnel restraint: without one, a guest next to the outer
         wall has a small d_z and would count as bound.
 
 CV_NAMES (column: name, definition, unit)
-  0  lambda     d_site or d_z (see above)                                                            [nm]
+  0  lambda     d_site, d_site_w, d_ring or d_z (see above)                                                            [nm]
   1  d_z        guest carbon centre (atoms 1-11) height above v1 (published cyl.z)                  [nm]
   2  rho        distance of the guest centre from the host axis (published 'radius')                 [nm]
   3  d_site     |guest centre - (axis, z_v1 = SITE_Z)|                                               [nm]
@@ -118,6 +123,7 @@ GUESTS = {
                lig_l=np.array([3, 6, 7, 9]) - 1,            # published l1..l4
                ang=(8 - 1, 6 - 1),
                site_z=0.565,                                # published pose 0.525; B0 mean d_z in 2 ns free NPT 0.565
+               ring_site_z=0.366,                           # lam = 'd_ring': bound ring centroid height above v1
                ring=np.arange(0, 6), ipso=3, c7=6, c8=7, n=8),   # C1-C6, C4 (bonded to C7), C7, C8, N1
 }
 V_XY, V_Z = np.array([2.0136, 2.0136]), 2.0 + 0.25 * np.arange(8)
@@ -283,8 +289,8 @@ def read_g96_frames(path):
 class OACalc:
     def __init__(self, conf, template, lam='d_site', water_resname='WAT', water_oxygen='O', ion_resname='Na+',
                  use_mda=True, guest=None, deeplda=None):
-        if lam not in ('d_site', 'd_site_w', 'd_z'):
-            raise ValueError("lam must be 'd_site', 'd_site_w' or 'd_z'")
+        if lam not in ('d_site', 'd_site_w', 'd_z', 'd_ring'):
+            raise ValueError("lam must be 'd_site', 'd_site_w', 'd_z' or 'd_ring'")
         self.lam = lam
         self.use_mda = use_mda and _mda_minimize is not None
         L = open(conf).read().splitlines()
@@ -293,6 +299,8 @@ class OACalc:
         res = [a[5:10].strip() for a in atoms]
         names = [a[10:15].strip() for a in atoms]
         self.guest = guest or detect_guest(res, names)
+        if lam == 'd_ring' and self.guest != 'G5':
+            raise ValueError("lam = 'd_ring' needs a guest with a ring (G5)")
         self.g = GUESTS[self.guest]
         N_MOL = self.n_mol = self.g['n_mol']
         assert res[:N_MOL] == ['MOL'] * N_MOL and res[N_MOL:N_MOL + N_HOST] == ['CLP'] * N_HOST, \
@@ -394,6 +402,7 @@ class OACalc:
             i_head, i_na_ref, r_head = [g['n']], g['n'], R_HYD
             nrm = np.linalg.svd(ring - rc)[2][2]
             ring_tilt = float(abs(unit(nrm)[2]))
+            d_ring = float(np.linalg.norm(rc - [0.0, 0.0, g['ring_site_z']]))
         # water distances.  Each water O is minimum-imaged once relative to a reference point: the middle of the
         # v1-v8 axis (all v points and the cavity within 0.9 nm of it) and the guest centre (all guest atoms within
         # ~0.5 nm).  With the 1.0 nm cutoffs every counted water is < 2 nm from its reference, below half the
@@ -436,7 +445,10 @@ class OACalc:
         else:
             d_na, n_na_rim = 9.99, 0.0
         rim_d = [float(np.linalg.norm(host[i - N_MOL] - host[j - N_MOL])) for i, j in self.rim_pairs]
-        lam = {'d_site': d_site, 'd_site_w': d_site + W_DEEP * n_deep, 'd_z': d_z}[self.lam]
+        if self.lam == 'd_ring':
+            lam = d_ring
+        else:
+            lam = {'d_site': d_site, 'd_site_w': d_site + W_DEEP * n_deep, 'd_z': d_z}[self.lam]
         out = [lam, d_z, rho, d_site, o1, o2, cos_ang, *Lc.tolist(), *V.tolist(), n_deep, n_bowl,
                n_contact, d_com, float(lc[0]), float(lc[1]), *p1.tolist(), *p2.tolist(),
                z_wdeep, n_hyd, n_hyd_head, d_na, n_na_rim, *rim_d, host_rmsd]
@@ -503,7 +515,7 @@ def main():
     e.add_argument('conf')
     e.add_argument('traj', nargs='*')
     e.add_argument('--template', default=None, help='default: conf_template.pdb next to conf')
-    e.add_argument('--lam', default='d_site', choices=('d_site', 'd_site_w', 'd_z'))
+    e.add_argument('--lam', default='d_site', choices=('d_site', 'd_site_w', 'd_z', 'd_ring'))
     e.add_argument('--stride', type=int, default=1)
     e.add_argument('--guest', default=None, choices=('G4', 'G5'), help='default: recognised from conf')
     e.add_argument('--out', default=None)

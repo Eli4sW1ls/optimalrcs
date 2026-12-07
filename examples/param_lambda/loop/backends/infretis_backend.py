@@ -73,6 +73,19 @@ def base_config(system, run, interfaces, order_table, steps, mode, shooting='sh'
     elif mode == 'pp':
         sim['mode'] = 'pp'
     workers = max(1, min(int(run.get('workers', 1)), n - 1))   # infretis: at most n_ensembles - 1 = n - 1
+    if ase_systems.is_gromacs(system):
+        # GROMACS: one mdrun command per worker; zero momentum on the drawn velocities (as the hand-made G5 runs);
+        # only the active paths keep their trajectory files (a staple pass would otherwise write ~0.2 MB per frame
+        # for every trial; seed.py seeds from the paths whose frame files are still in load/)
+        sim['tis_set']['zero_momentum'] = True
+        return {
+            'runner': {'workers': workers, 'wmdrun': [system['mdrun']] * workers},
+            'simulation': sim,
+            'engine': ase_systems.engine_table(system),
+            'orderparameter': order_table,
+            'output': {'data_dir': './', 'screen': int(run.get('screen', 10)), 'pattern': True, 'delete_old': True,
+                       'keep_maxop_trajs': False},
+        }
     return {
         'runner': {'workers': workers, 'files': [], 'wmdrun': ['not used'] * max(8, workers)},
         'simulation': sim,
@@ -159,7 +172,7 @@ def run(workdir, steps=None, log='infretis.out', timeout=None):
         raise FileExistsError(f'{workdir}/restart.toml exists: this run was started before (use `resume`)')
     t0 = time.time()
     with open(os.path.join(workdir, log), 'a') as out:
-        proc = subprocess.run([env.INFRETISRUN, '-i', 'infretis.toml'], cwd=workdir, env=env.subprocess_env(),
+        proc = subprocess.run([env.INFRETISRUN, '-i', 'infretis.toml'], cwd=workdir, env=_run_env(workdir),
                               stdout=out, stderr=subprocess.STDOUT, timeout=timeout)
     wall = time.time() - t0
     if proc.returncode != 0:
@@ -179,13 +192,23 @@ def resume(workdir, steps, log='infretis.out', timeout=None):
     write_toml(cfg, rt)
     t0 = time.time()
     with open(os.path.join(workdir, log), 'a') as out:
-        proc = subprocess.run([env.INFRETISRUN, '-i', 'restart.toml'], cwd=workdir, env=env.subprocess_env(),
+        proc = subprocess.run([env.INFRETISRUN, '-i', 'restart.toml'], cwd=workdir, env=_run_env(workdir),
                               stdout=out, stderr=subprocess.STDOUT, timeout=timeout)
     if proc.returncode != 0:
         raise RuntimeError(f'infretisrun (restart) failed in {workdir}')
     rec = cost(workdir)
     rec['wall_seconds'] = time.time() - t0
     return rec
+
+
+def _run_env(workdir):
+    """Environment of an infretisrun subprocess: env.subprocess_env, without OMP_NUM_THREADS for GROMACS runs
+    (gmx mdrun -ntomp refuses a conflicting OMP_NUM_THREADS; OPENBLAS_NUM_THREADS stays 1)."""
+    try:
+        gmx = read_toml(os.path.join(workdir, 'infretis.toml')).get('engine', {}).get('class') == 'gromacs'
+    except OSError:
+        gmx = False
+    return env.subprocess_env(omp=not gmx)
 
 
 def cost(workdir):
@@ -247,7 +270,7 @@ def run_pass0(workdir, n_b=20, log='pass0.out', timeout=None):
     iterations are exhausted. Returns the record it writes (pass0.json)."""
     t0 = time.time()
     with open(os.path.join(workdir, log), 'a') as out:
-        proc = subprocess.run([env.PYTHON, PASS0, '--n-b', str(int(n_b))], cwd=workdir, env=env.subprocess_env(),
+        proc = subprocess.run([env.PYTHON, PASS0, '--n-b', str(int(n_b))], cwd=workdir, env=_run_env(workdir),
                               stdout=out, stderr=subprocess.STDOUT, timeout=timeout)
     if proc.returncode != 0:
         raise RuntimeError(f'pass 0 failed in {workdir} (see {log})')

@@ -88,9 +88,12 @@ proc addrep {style color sel material sm {upd 0}} {
     set r [expr {[molinfo $mid get numreps] - 1}]
     mol smoothrep $mid $r $sm
     if {$upd} { mol selupdate $r $mid 1 }
+    if {$sm > 1} { lappend ::SMOOTHED $r }
     return $r
 }
 set host "index $HOST_FIRST to $HOST_LAST"
+set SMOOTHED {}
+if {![info exists TAIL0]} { set TAIL0 $NSEL }
 set wl [expr {min(1, $smooth)}]
 # host: the half behind the plane through the axis as sticks, the front half only as a ghost surface (cut-away);
 # host heavy atoms within 0.45 nm of a guest heavy atom (the n_contact pairs) in gold
@@ -122,7 +125,9 @@ proc setsel {key f} {
     mol modselect $R($key) $mid [expr {[llength $s] ? "index $s" : "none"}]
 }
 proc draw_frame {f} {
-    global S mid dyn_ids
+    global S mid dyn_ids TAIL0 SMOOTHED smooth
+    # slow-motion ending (every frame loaded): smooth over +-1 frame only, so the fast rebinding is not averaged out
+    foreach r $SMOOTHED { mol smoothrep $mid $r [expr {$f >= $TAIL0 ? 1 : $smooth}] }
     foreach id $dyn_ids { graphics $mid delete $id }
     set dyn_ids {}
     foreach key {deep gap bowl contact na} { setsel $key $f }

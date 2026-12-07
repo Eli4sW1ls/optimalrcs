@@ -177,7 +177,9 @@ def fit(view, cfg, seed_q=None, provisional_b=None, seed=0, log=None):
     t0 = time.time()
     q = orc.CommittorNE(boundary0=A, boundary1=B, i_traj=piece, t_traj=t, path_weights=w, group_traj=group,
                         seed_r=r0)
-    q.set_fixed_traj_length_trap(A | B, 2 ** 16)
+    # the trap must outlast the longest piece (MD paths: up to ~60000 frames); 2**16 for the toy systems
+    longest = int(np.bincount(np.unique(piece, return_inverse=True)[1]).max()) if len(piece) else 0
+    q.set_fixed_traj_length_trap(A | B, max(2 ** 16, longest + 2 ** 15 + 1))
     X_gpu = cp.asarray(X, dtype=q.prec)
     rng = np.random.default_rng(seed)
 

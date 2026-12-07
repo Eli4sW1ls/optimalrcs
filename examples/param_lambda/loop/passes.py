@@ -420,8 +420,11 @@ def one_pass(cfg, pool, k, prev_model, prev_params, mode, log, cvs=None, prev_in
                                               refilled=placed.get('refilled', []), check=_slim(placed['check'])),
                        screen=scr, specs=specs, fit_seconds=fit_seconds, gpu_wait_seconds=gpu_wait)
     # 5-6. seeds, the run, ingest, re-check on the pass's own paths
+    # [run] cycles_per_ensemble: the pass runs that many cycles per ensemble of its set (overrides cycles_per_pass)
+    n_cycles = (int(run['cycles_per_ensemble']) * len(intfs) if run.get('cycles_per_ensemble')
+                else int(run.get('cycles_per_pass', 1000)))
     cost, raw, recheck = run_and_check(cfg, pool, pdir, model, model_path, intfs, mode,
-                                       int(run.get('cycles_per_pass', 1000)), int(cfg.get('seed', 0)) + k,
+                                       n_cycles, int(cfg.get('seed', 0)) + k,
                                        f'pass {k}', 'pass', log)
     lengths = _path_lengths(raw, len(intfs))
     region = _region_report(raw, intfs, system['state_cv'], f'pass {k}', log)

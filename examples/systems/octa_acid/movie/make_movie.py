@@ -32,7 +32,7 @@ sys.path.insert(0, OA)
 import oa_orderp as op  # noqa: E402
 
 DT_ROW = 0.1                     # ps between order.txt rows / xtc frames (subcycles 50 x 2 fs)
-RUN = os.path.join(OA, 'runs', 'g5_tis', 'infinit')
+RUN = os.path.join(OA, 'runs', 'g5_tis', 'old_infinit_lamA007')   # the lambda_A = 0.07 run (paths 866 941 1015)
 
 # colours shared with scene.tcl
 INK, INK2, MUTED, FUTURE, GRID, SURFACE = '#0b0b0b', '#52514e', '#8a8984', '#dcdad4', '#ebe9e4', '#ffffff'
@@ -43,6 +43,13 @@ INKGRAY = '#555555'
 
 
 # ------------------------------------------------------------------------------------------------ preparation
+def loaded_rows(n_rows, stride, tail):
+    """xtc frames (= order.txt rows) that are loaded: every stride-th, the last one, and all of the last `tail`
+    (the slow-motion ending)"""
+    r = set(range(0, n_rows, stride)) | {n_rows - 1} | set(range(max(0, n_rows - tail), n_rows))
+    return np.array(sorted(r))
+
+
 def majority(mask, w):
     """mask (n_frames, n_items) bool -> True where the item is selected in more than half of the frames f-w..f+w."""
     c = np.cumsum(np.vstack([np.zeros((1, mask.shape[1])), mask]), axis=0)
@@ -61,6 +68,15 @@ def moving_avg(x, w):
     return (c[hi] - c[lo]) / (hi - lo).reshape((-1,) + (1,) * (x.ndim - 1))
 
 
+def sym_avg(x, w):
+    """centred moving average, window +-min(w, distance to the nearer end): the end values stay exact"""
+    c = np.cumsum(np.insert(np.asarray(x, float), 0, 0.0))
+    n = len(x)
+    i = np.arange(n)
+    h = np.minimum(w, np.minimum(i, n - 1 - i))
+    return (c[i + h + 1] - c[i - h]) / (2 * h + 1)
+
+
 def prepare(a, base):
     """Host-frame strided trajectory + per-frame selections; returns nothing, writes data/<base>.*"""
     import MDAnalysis as mda
@@ -74,11 +90,12 @@ def prepare(a, base):
     i_ow = calc.i_ow
     i_na = calc.i_na
     v1 = np.array([op.V_XY[0], op.V_XY[1], op.V_Z[0]])
-    frames = range(0, len(u.trajectory), a.stride)
+    frames = loaded_rows(len(u.trajectory), a.stride, a.tail_rows)
     X = np.empty((len(frames), u.atoms.n_atoms, 3), np.float32)
-    print(f'preparing {a.path}: {len(frames)} of {len(u.trajectory)} frames (every {a.stride})', flush=True)
+    print(f'preparing {a.path}: {len(frames)} of {len(u.trajectory)} frames (every {a.stride}, all of the last '
+          f'{a.tail_rows})', flush=True)
     for k, f in enumerate(frames):
-        ts = u.trajectory[f]
+        ts = u.trajectory[int(f)]
         pos = u.atoms.positions.astype(np.float64) / 10.0
         H = op.box_matrix(np.r_[ts.dimensions[:3] / 10.0, ts.dimensions[3:]])
         dims = op.mda_dims(H) if calc.use_mda else None
@@ -99,9 +116,15 @@ def prepare(a, base):
         if k % 500 == 0:
             print(f'  {k} / {len(frames)}', flush=True)
     # turn about the host axis: the guest leaves to the right (+x) where it last crosses d_site = 1.0 nm
+    # (A -> A paths: where it first crosses it on the way out)
     gc = X[:, g['lig_c']].mean(1)
     dsite = np.linalg.norm(gc - np.array([0, 0, g['site_z']]), axis=1)
-    k_exit = int(np.flatnonzero(dsite < 1.0).max()) + 1 if (dsite < 1.0).any() else len(X) - 1
+    if dsite[-1] >= 1.0:          # leaves: last crossing
+        k_exit = int(np.flatnonzero(dsite < 1.0).max()) + 1 if (dsite < 1.0).any() else len(X) - 1
+    elif (dsite >= 1.0).any():    # returns (A -> A): first crossing on the way out
+        k_exit = int(np.flatnonzero(dsite >= 1.0).min())
+    else:                         # never gets to 1 nm: farthest frame
+        k_exit = int(dsite.argmax())
     k_exit = min(k_exit, len(X) - 1)
     phi = np.arctan2(gc[k_exit, 1], gc[k_exit, 0])
     c, s = np.cos(-phi), np.sin(-phi)
@@ -160,6 +183,8 @@ def prepare(a, base):
     with open(tag + '_sel.tcl', 'w') as fh:
         fh.write(f'# per-frame selections for {a.path} (0-based strided frames), written by make_movie.py\n')
         fh.write(f'set NSEL {len(X)}\n')
+        tail0 = int(np.searchsorted(frames, len(u.trajectory) - a.tail_rows)) if a.tail_rows else len(X)
+        fh.write(f'set TAIL0 {tail0}\n')                            # first loaded frame of the slow-motion ending
         # view: guest centre range (0.5-99.5 %) and the host, in the screen plane (x, z), 3 A margin
         gxz = moving_avg(gc.astype(np.float64), a.smooth)[:, [0, 2]] * 10
         hxz = X[0, calc.host][:, [0, 2]] * 10
@@ -188,11 +213,16 @@ def prepare(a, base):
 
 
 # --------------------------------------------------------------------------------------------------- render
-def schedule(n_loaded, ps_per_s, fps, stride):
-    """strided frame (0-based) for every video frame"""
-    step = ps_per_s / fps / (stride * DT_ROW)
-    k = np.arange(int(np.floor((n_loaded - 1) / step)) + 1)
-    return np.clip(np.round(k * step).astype(int), 0, n_loaded - 1)
+def schedule(rows, ps_per_s, fps, tail_start, slow):
+    """loaded frame (0-based) for every video frame: ps_per_s simulated ps per video second, slow times slower from
+    row tail_start on; the last frame is always shown"""
+    t_rows = rows * DT_ROW
+    t, out = 0.0, []
+    while t < t_rows[-1]:
+        out.append(int(np.argmin(np.abs(t_rows - t))))
+        t += ps_per_s / fps / (slow if t >= tail_start * DT_ROW else 1.0)
+    out.append(len(rows) - 1)
+    return np.array(out)
 
 
 def run_vmd(a, base, frames, outdir):
@@ -220,16 +250,7 @@ def run_vmd(a, base, frames, outdir):
     return ext
 
 
-def running_mean(x, n):
-    if n <= 1:
-        return x
-    c = np.cumsum(np.insert(x, 0, 0.0))
-    out = (c[n:] - c[:-n]) / n
-    pad = n // 2
-    return np.concatenate([np.full(pad, out[0]), out, np.full(n - 1 - pad, out[-1])])
-
-
-def panel_frames(a, frames, lam_a, lam_b):
+def panel_frames(a, frames, rows, lam_a, lam_b):
     """One RGB array per video frame: header, clock, speed and five CV traces (past solid, future pale)."""
     import matplotlib
     matplotlib.use('Agg')
@@ -248,7 +269,8 @@ def panel_frames(a, frames, lam_a, lam_b):
         ('ori', r'cos $\theta_{\rm head}$', [('head up', col('cos_head'), NAVY)]),
     ]
     sub = max(1, len(t) // 3000)
-    ts = t[::sub]
+    isub = np.unique(np.r_[np.arange(0, len(t), sub), np.arange(min(a.tail_start, len(t) - 1), len(t))])
+    ts = t[isub]
     W, H, dpi = a.panel_width, a.size, 100
     plt.rcParams.update({'font.size': 13, 'axes.edgecolor': MUTED, 'axes.labelcolor': INK2,
                          'xtick.color': MUTED, 'ytick.color': MUTED, 'font.family': 'DejaVu Sans'})
@@ -256,7 +278,7 @@ def panel_frames(a, frames, lam_a, lam_b):
     fig.text(0.07, 0.968, f'OAH–G5  ·  path {a.path}', fontsize=23, weight='bold', color=INK, va='top')
     fig.text(0.07, 0.930, f'{a.label}  ·  {t[-1]:.2f} ns', fontsize=15, color=INK2, va='top')
     clock = fig.text(0.07, 0.885, '', fontsize=30, color=INK, va='top', family='DejaVu Sans Mono')
-    fig.text(0.93, 0.884, f'1 s of video = {a.ps_per_s:g} ps', fontsize=13, color=INK2, va='top', ha='right')
+    speed = fig.text(0.93, 0.884, '', fontsize=13, color=INK2, va='top', ha='right')
     status = fig.text(0.93, 0.856, '', fontsize=13, color=INK2, va='top', ha='right')
     # speed bar: fills with the elapsed share of the path
     bar_ax = fig.add_axes([0.07, 0.833, 0.86, 0.008])
@@ -275,7 +297,7 @@ def panel_frames(a, frames, lam_a, lam_b):
         ax.set_ylabel(ylabel, fontsize=11.5)
         yy = []
         for j, (name, y, c) in enumerate(curves):
-            ys = running_mean(y, n)[::sub]
+            ys = sym_avg(y, n // 2)[isub]             # window shrinks at the path ends (no smeared ending)
             yy.append(ys)
             ax.plot(ts, ys, color=FUTURE, lw=1.4, zorder=1)
             ln, = ax.plot([], [], color=c, lw=2.0, zorder=3)
@@ -316,13 +338,19 @@ def panel_frames(a, frames, lam_a, lam_b):
     axes[-1].set_xlabel('path time (ns)', fontsize=12)
 
     for f in frames:
-        row = min(len(t) - 1, f * a.stride)
+        row = min(len(t) - 1, int(rows[f]))
         tn = t[row]
         m = int(np.searchsorted(ts, tn, side='right'))
         for (ln, ys), dot in zip(past, dots):
             ln.set_data(ts[:m], ys[:m])
             dot.set_data([tn], [ys[max(m - 1, 0)]])
-        clock.set_text(f't = {tn * 1000:4.0f} ps')
+        clock.set_text(f't = {tn * 1000:6.1f} ps')
+        if row >= a.tail_start:
+            speed.set_text(f'slow motion ×{a.slow:g}:  1 s of video = {a.ps_per_s / a.slow:g} ps')
+            speed.set_color('#c0392b'); speed.set_weight('bold')
+        else:
+            speed.set_text(f'1 s of video = {a.ps_per_s:g} ps')
+            speed.set_color(INK2); speed.set_weight('normal')
         bar.set_width(tn)
         lam = cv[row, 1]
         status.set_text('in B (unbound)' if lam >= lam_b else 'in A (bound)' if lam <= lam_a else '')
@@ -359,27 +387,36 @@ def main():
                     help='view centre in the host frame (A): x towards the exit, z up the axis from v1; default: fitted')
     ap.add_argument('--cut', type=float, default=0.5, help='host atoms more than CUT A in front of the axis plane '
                     'are shown only as the ghost surface')
+    ap.add_argument('--tail-ps', type=float, default=None, help='slow-motion ending: load every frame of the last '
+                    'TAIL ps and play it --slow times slower (default: 10 ps if the path ends in A, else 0)')
+    ap.add_argument('--slow', type=float, default=10.0, help='slow-motion factor of the ending')
     ap.add_argument('--hold', type=float, nargs=2, default=(1.0, 2.0), help='freeze at start / end (s)')
     ap.add_argument('--test', type=int, default=0, help='render only this many stills (PNG) to check the scene')
     ap.add_argument('--prep-only', action='store_true', help='only write data/ (host-frame trajectory, selections)')
     a = ap.parse_args()
 
     os.makedirs(DATA, exist_ok=True)
-    base = f'{a.path}_s{a.stride}'
+    import tomllib
+    inter = tomllib.load(open(os.path.join(a.run, 'infretis.toml'), 'rb'))['simulation']['interfaces']
+    cv = np.loadtxt(os.path.join(a.run, 'load', a.path, 'order.txt'))
+    n_rows = len(cv)
+    if a.tail_ps is None:
+        a.tail_ps = 10.0 if cv[-1, 1] <= inter[0] else 0.0
+    a.tail_rows = int(round(a.tail_ps / DT_ROW))
+    a.tail_start = n_rows - a.tail_rows if a.tail_rows else n_rows
+    rows = loaded_rows(n_rows, a.stride, a.tail_rows)
+    base = f'{a.path}_s{a.stride}' + (f'_t{a.tail_rows}' if a.tail_rows else '')
     if a.prep or not os.path.exists(os.path.join(DATA, base + '_sel.tcl')):
         prepare(a, base)
     if a.prep_only:
         return
-    n_rows = sum(1 for line in open(os.path.join(a.run, 'load', a.path, 'order.txt')) if not line.startswith('#'))
-    n_loaded = (n_rows - 1) // a.stride + 1
-    frames = schedule(n_loaded, a.ps_per_s, a.fps, a.stride)
+    frames = schedule(rows, a.ps_per_s, a.fps, a.tail_start, a.slow)
     dur = len(frames) / a.fps + sum(a.hold)
-    print(f'path {a.path}: {n_rows} rows, {n_loaded} strided frames -> {len(frames)} video frames '
+    print(f'path {a.path}: {n_rows} rows, {len(rows)} loaded frames (last {a.tail_ps:g} ps all, x{a.slow:g} slower) '
+          f'-> {len(frames)} video frames '
           f'({len(frames) / a.fps:.1f} s + holds {a.hold[0]:g}/{a.hold[1]:g} s = {dur:.1f} s)')
     if dur > a.max_s and not a.test:
         sys.exit(f'{dur:.1f} s > --max-s {a.max_s:g}: raise --ps-per-s')
-    import tomllib
-    inter = tomllib.load(open(os.path.join(a.run, 'infretis.toml'), 'rb'))['simulation']['interfaces']
     if a.test:
         frames = frames[np.linspace(0, len(frames) - 1, a.test).astype(int)]
 
@@ -396,7 +433,7 @@ def main():
     W = a.size + a.panel_width
     if a.test:
         from PIL import Image
-        for k, img in enumerate(panel_frames(a, frames, inter[0], inter[-1])):
+        for k, img in enumerate(panel_frames(a, frames, rows, inter[0], inter[-1])):
             left = Image.open(os.path.join(outdir, f'f_{k:05d}.{ext}')).convert('RGB')
             dx, dy = (left.width - a.size) // 2, (left.height - a.size) // 2
             left = left.crop((dx, dy, dx + a.size, dy + a.size))
@@ -417,7 +454,7 @@ def main():
            f'tpad=start_mode=clone:start_duration={hold0}:stop_mode=clone:stop_duration={hold1},format=yuv420p[v]',
            '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', movie]
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    for img in panel_frames(a, frames, inter[0], inter[-1]):
+    for img in panel_frames(a, frames, rows, inter[0], inter[-1]):
         ff.stdin.write(np.ascontiguousarray(img).tobytes())
     ff.stdin.close()
     ff.wait()

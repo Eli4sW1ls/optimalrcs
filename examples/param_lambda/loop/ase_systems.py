@@ -135,6 +135,35 @@ SYSTEMS = {
                     flux_ref=dict(file='examples/figures_by_potential/2d_wolfe_quapp/exact/flux_md.json')),
 }
 
+# ---------------------------------------------------------------------------------------------------
+# GROMACS systems (engine = 'gromacs'): not ASE. The engine table is infretis' gromacs engine, the CV source is the
+# system's own infretis order parameter class (all its values are the CV pool, its first value the state CV),
+# runs need GMXRC sourced in the loop's environment. No exact committor, no reference rate. Pass 0 is imported
+# from an existing infinit run ([pass0] import_dir, controller.import_pass0), not run by the loop.
+# ---------------------------------------------------------------------------------------------------
+_OA = os.path.join(env.EXAMPLES, 'systems', 'octa_acid')
+OA_CV_NAMES = ['d_ring', 'd_z', 'rho', 'd_site', 'cos_head', 'cos_tors', 'cos_ang',
+               'L1', 'L2', 'L3', 'L4', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8',
+               'n_deep', 'n_bowl', 'n_contact', 'd_com', 'g_x', 'g_y', 'n_x', 'n_y', 'n_z', 'ring_x', 'ring_y',
+               'ring_z', 'z_wdeep', 'n_hyd', 'n_hyd_head', 'd_na', 'n_na_rim', 'rim_d1', 'rim_d2', 'host_rmsd',
+               'd_n_rim', 'n_n_rim', 'd_n_coo', 'ring_tilt', 'n_gap', 'sw_a', 'sw_b', 'sw_c']
+SYSTEMS['oah_g5'] = dict(
+    # octa-acid host + G5 guest in water (GROMACS 2024, 0.1 ps per saved frame); A: d_ring <= 0.05 (dry pocket),
+    # B: d_ring >= 2.0 (unbound). CVs: oa_orderp.OctaAcidCV(lam='d_ring', guest='G5'), 47 values, d_ring first.
+    engine='gromacs', lambda_a=0.05, lambda_b=2.0, cv_names=list(OA_CV_NAMES), state_cv=0, maxlength=100000,
+    kT=300 * KB, temperature=300, timestep=0.002, gmx_subcycles=50,
+    input_path=os.path.join(_OA, 'runs', 'g5_tis', 'gromacs_input'),
+    cv_source={'class': 'OctaAcidCV', 'module': os.path.join(_OA, 'runs', 'g5_tis', 'oa_orderp.py'),
+               'conf': os.path.join(_OA, 'runs', 'g5_tis', 'gromacs_input', 'conf.gro'),
+               'template': os.path.join(_OA, 'runs', 'g5_tis', 'gromacs_input', 'conf_template.pdb'),
+               'lam': 'd_ring', 'guest': 'G5'},
+    mdrun='gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu',
+)
+
+
+def is_gromacs(s):
+    return s.get('engine') == 'gromacs'
+
 
 def get(name, overrides=None):
     s = dict(SYSTEMS[name], name=name)
@@ -173,6 +202,11 @@ def engine_table(s, subcycles=1, dt_factor=1, frame_factor=1):
     """The [engine] table of infretis.toml (overdamped Langevin through ASE, or `integrator` = 'langevin' for the
     underdamped systems; the engine converts the friction from 1/fs, so ASE gets gamma per ASE time unit).
     `dt_factor`, `frame_factor`: `frame_steps`."""
+    if is_gromacs(s):
+        # infretis' gromacs engine; [run] subcycles is ignored (the system's gmx_subcycles: frames 0.1 ps apart)
+        return {'class': 'gromacs', 'engine': 'gmx', 'gmx': 'gmx', 'input_path': s['input_path'],
+                'timestep': s['timestep'], 'subcycles': int(s['gmx_subcycles']), 'temperature': s['temperature'],
+                'gmx_format': 'g96', 'maxwarn': 1}
     calc = dict(s['calculator'], module=CALCS)
     div, sub = frame_steps(subcycles, dt_factor, frame_factor)
     return {
@@ -188,6 +222,8 @@ def engine_table(s, subcycles=1, dt_factor=1, frame_factor=1):
 def cv_tables(s):
     """CV sources: the particle's positions, in the toytis order (y, x, ...), then its velocities along
     `velocity_cvs` (underdamped systems)."""
+    if is_gromacs(s):
+        return [dict(s['cv_source'])]
     if s.get('state_source') == 'wq':          # the Wolfe-Quapp state CV first (loop/wq.py), then the flat positions
         return ([{'class': 'WQState', 'module': os.path.join(env.HERE, 'wq.py')}]
                 + [{'class': 'Position', 'index': [j // 3, j % 3], 'periodic': False} for j in range(s['dim'])])
