@@ -1,0 +1,14 @@
+; infretis GROMACS engine: md-vv, NPT 250 bar as the published runs.  infretis sets ref-t (temperature in
+; infretis.toml), dt, gen_vel, gen_seed, continuation, nsteps and the output frequencies (nstxout, nstvout,
+; nstenergy, nstcalcenergy, nstlog = subcycles); ref-t / gen-temp / gen-vel / continuation must not appear here.
+integrator      = md-vv
+dt              = 0.010
+nsteps          = 1000000
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+pcoupl          = C-rescale
+pcoupltype      = isotropic
+tau-p           = 1.0
+ref-p           = 250
+compressibility = 1e-4

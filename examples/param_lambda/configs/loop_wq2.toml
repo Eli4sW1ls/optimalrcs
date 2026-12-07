@@ -14,6 +14,8 @@ mode = "staple"
 cycles_per_pass = 2000
 confirm_passes = false
 screen = 100
+# frame_factor = 2                  # off: frames 2x denser (subcycles / 2, or dt / 2 when subcycles = 1; maxlength x 2): smaller
+                                    # lambda steps, fewer skips, narrower gaps allowed; set before pass 0 (the pool keeps one spacing)
 
 [pass0]
 mode = "retis"

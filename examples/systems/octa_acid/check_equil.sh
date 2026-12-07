@@ -24,7 +24,10 @@ for s in npt_free prod; do
 import sys, numpy as np
 f = sys.argv[1]; names = open(f).readline().split()[1:]; a = np.atleast_2d(np.loadtxt(f))
 print('   %-10s %8s %8s %8s %8s' % ('cv', 'mean', 'min', 'max', 'last'))
-for n in ['lambda', 'd_z', 'rho', 'n_deep', 'n_bowl', 'cos_coo', 'cos_br', 'n_contact', 'd_na', 'rim_d1', 'rim_d2']:
+for n in ['lambda', 'd_z', 'rho', 'n_deep', 'n_bowl', 'cos_coo', 'cos_br', 'cos_head', 'cos_tors', 'n_contact',
+          'n_gap', 'd_n_rim', 'd_n_coo', 'sw_a', 'd_na', 'rim_d1', 'rim_d2']:
+    if n not in names:                              # guest-specific columns (G4 / G5)
+        continue
     c = a[:, names.index(n)]
     print('   %-10s %8.3f %8.3f %8.3f %8.3f' % (n, c.mean(), c.min(), c.max(), c[-1]))
 PYEOF

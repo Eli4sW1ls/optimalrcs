@@ -1,0 +1,18 @@
+; stage 2: 200 ps NPT at 67 K, 250 bar, new 67 K velocities (quench of the melt / start of the crystal references)
+integrator      = md-vv
+dt              = 0.010
+nsteps          = 20000
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+ref-t           = 67
+pcoupl          = C-rescale
+pcoupltype      = isotropic
+tau-p           = 1.0
+ref-p           = 250
+compressibility = 1e-4
+gen-vel         = yes
+gen-temp        = 67
+gen-seed        = -1
+nstenergy       = 100
+nstlog          = 1000

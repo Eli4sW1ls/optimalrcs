@@ -1,0 +1,67 @@
+# infinit (initial-path generation, plain infRETIS: sh + wf moves, no staple) for LJ argon crystal nucleation,
+# 2916 atoms, 67 K (0.725 T_m), 250 bar (Deng, Kang, Xu, Li & Parrinello, PNAS 2026).
+# Run from this folder:   source /home/software/venvs/rctis/bin/activate; source /usr/local/gromacs/bin/GMXRC
+#                         export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1   # 1 BLAS thread per order parameter
+#                         (NOT OMP_NUM_THREADS: gmx mdrun aborts when it differs from -ntomp)
+#                         inft infinit -toml infretis.toml
+# Order parameter lambda = n_c: size of the largest ten Wolde cluster (lj_orderp.py), the paper's nucleus size
+# (committor q(n_c*) = 0.5 at n_c* = 220 +- 20).  Integer-valued, hence lamres = 1.
+
+[infinit]
+pL = 0.3                                   # minimum local crossing probability between interfaces
+initial_conf = "../gromacs_input/conf.g96" # equilibrated supercooled liquid with velocities (make_tis_conf.sh)
+lamres = 1                                 # n_c is an integer
+skip = 0.1                                 # fraction of the first paths skipped when estimating P_cross
+steps_per_iter = [40, 100, 200, 400]       # infretis steps per infinit iteration
+cstep = -1                                 # -1: start by generating the [0-] and [0+] paths
+
+[runner]
+workers = 2
+# CPU only: 2916 LJ atoms run at ~1 us/day on 2-3 cores, so no GPU is needed (on the workstation the RTX 4080 stays with
+# the trypsin run).  Per worker: mdrun with 2 OpenMP threads + one core for the order parameter (~50-100 ms/frame)
+# -> ~6 threads for 2 workers.  More workers when cores are free; GPU variant: "-nb gpu" (md-vv: no -update gpu).
+wmdrun = [
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb cpu -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb cpu -pin off",
+]
+
+[simulation]
+# lambda_A = 30: liquid basin (10 ns NPT liquid at 67 K; see README "Interfaces").  lambda_B = 1000: well past the
+# committed region (paper Fig. S10a: q(n_c) = 1 from ~380), so paths show the growth up to a 1000-atom crystallite
+# (radius ~2.1 nm in the 4.99 nm box; the shape CVs stay valid up to n_c ~ 1500).  Seeded growth 500 -> 1000: ~30 ps.
+interfaces = [30, 1000]
+steps = 40
+seed = 0
+load_dir = "load"
+shooting_moves = ["sh", "sh", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf",
+                  "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf",
+                  "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf", "wf"]
+
+[simulation.tis_set]
+maxlength = 20000                          # frames of 0.5 ps -> 10 ns cap per path
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 1
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+gmx = "gmx"
+input_path = "../gromacs_input"
+timestep = 0.010                           # 10 fs, as published
+subcycles = 50                             # 0.5 ps per order-parameter frame (see README "Frame spacing")
+temperature = 67                           # infretis writes ref-t; grompp.mdp must not contain it
+gmx_format = "g96"
+maxwarn = 1
+
+[orderparameter]
+class = "LJNucleationCV"
+module = "../lj_orderp.py"
+lam = "n_c"
+
+[output]
+data_dir = "./"
+screen = 1
+pattern = true
+delete_old = true
+keep_maxop_trajs = true                    # required by infinit with delete_old (keeps the highest-lambda paths)

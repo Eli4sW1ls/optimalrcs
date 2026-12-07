@@ -1,0 +1,20 @@
+; stage 3: 1 ns NPT at 67 K, 250 bar (equilibration); positions + velocities every 10 ps
+integrator      = md-vv
+dt              = 0.010
+nsteps          = 100000
+continuation    = yes
+gen-vel         = no
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+ref-t           = 67
+pcoupl          = C-rescale
+pcoupltype      = isotropic
+tau-p           = 1.0
+ref-p           = 250
+compressibility = 1e-4
+nstcalcenergy   = 10
+nstenergy       = 100
+nstlog          = 10000
+nstxout         = 1000
+nstvout         = 1000

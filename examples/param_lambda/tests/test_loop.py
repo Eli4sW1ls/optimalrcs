@@ -426,3 +426,38 @@ def test_teacher_lagged_cv():
     assert out.tolist() == [0, 0, 0, 1, 4, 4, 4, 5, 6, 7]
     perm = np.random.default_rng(0).permutation(10)                    # frame order in the arrays does not matter
     assert (teacher.lagged_cv(cv[perm], piece[perm], t[perm], 2)[:, 0] == out[perm]).all()
+
+
+def test_refine_frames_bridge():
+    from loop import interfaces as itf
+    rng = np.random.default_rng(1)
+    paths = []
+    for _ in range(40):
+        lam = np.cumsum(rng.normal(0, 0.1, 200))
+        paths.append((lam, lam, 1.0))
+    fine = itf.refine_frames(paths, 4, seed=0)
+    lam, s, _ = fine[0]
+    assert len(lam) == 4 * 199 + 1 and s is lam
+    assert np.allclose(lam[::4], paths[0][0])                          # the stored frames stay
+    d = np.concatenate([np.diff(p[0]) for p in fine])
+    assert 0.035 < d.std() < 0.065                                     # Brownian: step / sqrt(4) = 0.05
+    lin = itf.refine_frames(paths, 4, kind='linear')[0][0]
+    assert np.allclose(np.diff(lin)[:4], np.diff(paths[0][0])[0] / 4)
+
+
+def test_curve_levels():
+    from loop import interfaces as itf
+    lam = np.array([0.0, 0.5, 1.0, 1.2])
+    P = np.array([1.0, 1e-2, 1e-4, 1e-5])                              # the curve continues past lambda_B = 1
+    m = itf.CurveLevels(lam, P, 0.0, 1.0)
+    assert np.isclose(m.h_state_a, 1e-4)
+    assert np.isclose(m.h_of_lambda(0.5), 1e-2) and m.h_of_lambda(1.0) == 1.0
+    assert np.isclose(m.scale(1e-2), 0.5)
+    assert np.isclose(m.h_of_lambda(0.75) / m.h_of_lambda(0.5), 10.0)  # log-linear in P_A between the points
+
+
+def test_frame_steps():
+    from loop import ase_systems
+    assert ase_systems.frame_steps(4, 1, 2) == (1, 2)                  # subcycles / 2
+    assert ase_systems.frame_steps(1, 1, 2) == (2, 1)                  # dt / 2
+    assert ase_systems.frame_steps(1, 3, 2) == (6, 3)                  # with dt_factor 3

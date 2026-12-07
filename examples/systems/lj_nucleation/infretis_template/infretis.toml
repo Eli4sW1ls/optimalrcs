@@ -1,0 +1,50 @@
+# StapleTIS (mode = "staple") for LJ argon nucleation, for AFTER infinit (infinit itself runs plain infRETIS:
+# ../infinit/infretis.toml).  Run from a folder next to gromacs_input/ (paths are "../gromacs_input").
+[runner]
+workers = 2
+# CPU only: 2916 LJ atoms run at ~1 us/day on 2-3 cores, so no GPU is needed (on the workstation the RTX 4080 stays with
+# the trypsin run).  Per worker: mdrun with 2 OpenMP threads + one core for the order parameter (~50-100 ms/frame)
+# -> ~6 threads for 2 workers.  More workers when cores are free; GPU variant: "-nb gpu" (md-vv: no -update gpu).
+wmdrun = [
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb cpu -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb cpu -pin off",
+]
+
+[simulation]
+# lambda = n_c PLACEHOLDERS: take the interfaces from the infinit run (../infinit) once it has converged.
+interfaces = [30, 45, 60, 80, 100, 125, 150, 180, 220, 270, 330, 400, 1000]
+steps = 1000
+seed = 0
+load_dir = "load"
+shooting_moves = ["sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh"]
+mode = "staple"
+staple_infinite_swap = true
+
+[simulation.tis_set]
+maxlength = 40000           # x subcycles x dt = 20 ns cap per staple
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+gmx = "gmx"
+input_path = "../gromacs_input"
+timestep = 0.010
+subcycles = 50              # 0.5 ps per order-parameter frame (same as infinit)
+temperature = 67
+gmx_format = "g96"
+maxwarn = 1
+
+[orderparameter]
+class = "LJNucleationCV"
+module = "../lj_orderp.py"
+lam = "n_c"
+
+[output]
+data_dir = "./"
+screen = 10
+pattern = false
+delete_old = true

@@ -62,7 +62,7 @@ def base_config(system, run, interfaces, order_table, steps, mode, shooting='sh'
     sim = {
         'interfaces': [float(v) for v in interfaces], 'steps': int(steps), 'seed': int(seed), 'load_dir': 'load',
         'shooting_moves': [shooting] * max(n, 2) if shooting != 'wf' else ['sh', 'sh'] + ['wf'] * (n - 2),
-        'tis_set': {'maxlength': int(system['maxlength']), 'allowmaxlength': False, 'zero_momentum': False,
+        'tis_set': {'maxlength': int(system['maxlength']) * int(run.get('frame_factor', 1)), 'allowmaxlength': False, 'zero_momentum': False,
                     'n_jumps': int(run.get('n_jumps', 4)), 'staple': staple},
     }
     if staple:
@@ -76,7 +76,8 @@ def base_config(system, run, interfaces, order_table, steps, mode, shooting='sh'
     return {
         'runner': {'workers': workers, 'files': [], 'wmdrun': ['not used'] * max(8, workers)},
         'simulation': sim,
-        'engine': ase_systems.engine_table(system, run.get('subcycles', 1), run.get('dt_factor', 1)),
+        'engine': ase_systems.engine_table(system, run.get('subcycles', 1), run.get('dt_factor', 1),
+                                           run.get('frame_factor', 1)),
         'orderparameter': order_table,
         'output': {'data_dir': './', 'screen': int(run.get('screen', 10)), 'pattern': False, 'delete_old': False,
                    'delete_old_all': False, 'visual_validation': False},

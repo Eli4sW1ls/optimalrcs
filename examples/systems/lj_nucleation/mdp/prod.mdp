@@ -1,0 +1,23 @@
+; stage 4: NPT production in the supercooled liquid (state A statistics: lambda_A, CV distributions).
+; PROD_NS sets nsteps (run_equil.sh).  Positions every 0.5 ps (xtc), positions + velocities every 10 ps (trr: TIS
+; starting frames).  Mean waiting time for nucleation in this box is ~5 us (J ~ 1.25e30 m^-3 s^-1 in the paper).
+integrator      = md-vv
+dt              = 0.010
+nsteps          = 1000000
+continuation    = yes
+gen-vel         = no
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+ref-t           = 67
+pcoupl          = C-rescale
+pcoupltype      = isotropic
+tau-p           = 1.0
+ref-p           = 250
+compressibility = 1e-4
+nstcalcenergy   = 10
+nstenergy       = 50
+nstlog          = 10000
+nstxout         = 1000
+nstvout         = 1000
+nstxout-compressed = 50

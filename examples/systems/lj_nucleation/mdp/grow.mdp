@@ -1,0 +1,22 @@
+; seed growth test: 300 ps unbiased NPT at 67 K, 250 bar from a seeded liquid (seed_nucleus.py), new velocities;
+; positions + velocities every 1 ps (trr) for the state-B renders and the n_c(t) growth curve
+integrator      = md-vv
+dt              = 0.010
+nsteps          = 30000
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+ref-t           = 67
+pcoupl          = C-rescale
+pcoupltype      = isotropic
+tau-p           = 1.0
+ref-p           = 250
+compressibility = 1e-4
+gen-vel         = yes
+gen-temp        = 67
+gen-seed        = -1
+nstcalcenergy   = 10
+nstenergy       = 100
+nstlog          = 10000
+nstxout         = 100
+nstvout         = 100

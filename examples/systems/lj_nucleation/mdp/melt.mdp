@@ -1,0 +1,14 @@
+; stage 1 (liquid only): 100 ps NVT at 130 K: melts the fcc lattice built at the liquid density
+integrator      = md-vv
+dt              = 0.010
+nsteps          = 10000
+tcoupl          = V-rescale
+tc-grps         = System
+tau-t           = 0.1
+ref-t           = 130
+pcoupl          = no
+gen-vel         = yes
+gen-temp        = 130
+gen-seed        = -1
+nstenergy       = 100
+nstlog          = 1000
