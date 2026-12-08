@@ -448,7 +448,7 @@ def fig_pass_diag(cfg, k):
     emp = ((rec.get('recheck') or {}).get('empty_shooting_regions')) or {}
     ee = sorted(int(x) for x in emp)
     if ee:
-        a.bar(np.array(ee) + 0.2, [100 * emp[str(x)]['fraction'] for x in ee], 0.4, color=RED, label='paths with empty shooting region (%)')
+        a.bar(np.array(ee) + 0.2, [100 * (emp[str(x)].get('fraction') or 0.0) for x in ee], 0.4, color=RED, label='paths with empty shooting region (%)')
     if es or ee:
         a.legend(fontsize=8)
     a.set_title('(d) out-of-range frames and empty shooting regions'); a.set_xlabel('ensemble'); a.set_ylabel('%')

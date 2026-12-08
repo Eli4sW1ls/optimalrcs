@@ -293,7 +293,10 @@ def check(paths, interfaces, cfg, mode, verified=None):
     for e, L, M, R in ensembles_of(lv, mode):
         ws = dict(window_stats(paths, L, M, R), e=e, L=L, M=M, R=R)
         if ws['n_excursions'] >= 20:
-            if ws['p_empty'] > lim['empty']:
+            # [interfaces] empty_region_first = false: no empty-region check for [0+] (the window next to A; G5: the
+            # dry pocket's exit is steep, so a first window with p >= 0.1 is narrow and many excursions have no
+            # frame inside it; infretis only rejects those moves, NSG)
+            if ws['p_empty'] > lim['empty'] and (e != 1 or cfg.get('empty_region_first', True)):
                 found.append(('empty_region', e, ws['p_empty']))
             if e >= 2 and ws['q05_frames'] < lim['n_sh']:           # [0+]: one-frame A -> A excursions are fine
                 found.append(('region_frames', e, ws['q05_frames']))
@@ -550,7 +553,7 @@ def _sg(z):
     return 1.0 / (1.0 + np.exp(-np.asarray(z, float)))
 
 
-def measured_levels(run_dir, model, burn_in=0.1, max_paths=4000, min_cross=20, include_a=False):
+def measured_levels(run_dir, model, burn_in=0.1, max_paths=4000, min_cross=20, include_a=False, q_max=None):
     """Committor levels of a finished run's interfaces, measured, and the model's levels of the same surfaces.
 
     Measured: inftools iSTAR (`rates.staple_rate`) gives P_A(lambda_k), the probability that a path that left A
@@ -567,12 +570,21 @@ def measured_levels(run_dir, model, burn_in=0.1, max_paths=4000, min_cross=20, i
     `min_cross` up-crossings and a positive P_A. With `include_a` also lambda_A itself (P_A = 1, so q_meas =
     P_A(lambda_B), the mean committor of the first frames past lambda_A): anchors the levels between lambda_A and the
     first interface, which are otherwise extrapolated (loop_z_dp: first pair p 0.17 from the model's levels against
-    0.022 measured, 2026-11-25)."""
+    0.022 measured, 2026-11-25).
+
+    `q_max` ([interfaces] levels_q_max): a measured level at or above it is replaced by the model's level of that
+    surface (listed in `model_levels`). A flat P_A above an interface (iSTAR local p = 1 on a few paths) gives q_meas
+    = 1 - 1e-16, which is no measurement of the committor; G5 pass 1: q_meas 1 at lambda 1.645 and 1.746 from 29 and 53
+    paths (model 0.22, 0.35), so every pair above 1.3 had p ~ 0 and no set was feasible."""
     from loop.backends import infretis_backend as be
     lv, P, data_file, toml_file = _run_pcross(run_dir, burn_in)
     raw = be.raw_paths(run_dir, data_file=data_file, toml_file=toml_file, max_paths=max_paths)
     a_l, b_cv = [], []
+    n_cv = len(getattr(model, 'cv_names', ()))
     for o in raw['ops']:
+        o = np.asarray(o)
+        if n_cv and o.shape[1] == n_cv:        # an infinit run whose order parameter is the CV source itself (G5): [cv_0 = state, ...],
+            o = np.column_stack([o[:, 0], o])  # the loop's layout is [lambda, cv_0, ...] (controller._with_state_column)
         a_l.append(o[:-1, 0]); b_cv.append(o[1:])
     lam0 = np.concatenate(a_l)
     nxt = np.concatenate(b_cv)
@@ -600,8 +612,12 @@ def measured_levels(run_dir, model, burn_in=0.1, max_paths=4000, min_cross=20, i
         q_of = lambda Pk: C / Pk
         out['scale'] = f'ratio (no B reached; scale: model q {ref[2]:.3g} at {ref[0]:.4f})'
         rows = low
+    out['model_levels'] = []
     for lam_k, Pk, hm, n in rows:
         qm = q_of(Pk)
+        if q_max is not None and qm >= q_max and 0 < hm < 1:
+            out['model_levels'].append(round(float(lam_k), 4))
+            qm = hm
         if not 0 < qm < 1:
             continue                                                 # q_meas 0 or 1: no finite logit to map to
         out['interfaces'].append(lam_k); out['pcross'].append(Pk)
@@ -768,7 +784,8 @@ def level_model(model, run_dir, cfg, log=None):
         return model
     try:
         meas = measured_levels(run_dir, model, burn_in=float(cfg.get('levels_burn_in', 0.1)),
-                               include_a=bool(cfg.get('levels_include_a', True)))   # anchors lambda_A: first pair
+                               include_a=bool(cfg.get('levels_include_a', True)),   # anchors lambda_A: first pair
+                               q_max=cfg.get('levels_q_max'))
         if not meas.get('pcross_global', 0) > 0:
             raise ValueError('the run did not reach B (P_cross 0) and has no interface below q = 1/2 to scale on')
         if len(meas['interfaces']) < 2:
@@ -778,7 +795,9 @@ def level_model(model, run_dir, cfg, log=None):
             common.say(f'levels (measured, {os.path.relpath(run_dir, os.path.dirname(os.path.dirname(run_dir)))}'
                        + ('' if meas.get('scale', 'P_B') == 'P_B' else f'; {meas["scale"]}') + '): '
                        + ', '.join(f'{r["lam"]:.4f}: model q {r["h_model"]:.3g} -> measured {r["q_meas"]:.3g}'
-                                   for r in lm.table()), log=log)
+                                   for r in lm.table())
+                       + (f'; model levels at {meas["model_levels"]} (measured q >= {cfg.get("levels_q_max")})'
+                          if meas.get('model_levels') else ''), log=log)
         return lm
     except Exception as e:                                       # noqa: BLE001
         if log:
@@ -904,7 +923,8 @@ def _ban_measured(banned, pair_ban, lam, local, cfg):
         banned |= wide & inside
         done.append((round(float(M), 3), '/'.join(bad)))
     n0 = local.get('n0', 0)
-    if n0 >= min_n and not local['p0'] >= floor:                        # [0+]: first interfaces no nearer A
+    floor0 = float(cfg.get('p_floor_first', floor))
+    if n0 >= min_n and not local['p0'] >= floor0:                       # [0+]: first interfaces no nearer A
         pair_ban[0, lam >= 0.95 * lv[1]] = True
         done.append(('[0+]', round(float(local['p0']), 3)))
     return done
@@ -969,6 +989,7 @@ def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None, local
     # pair feasibility (gap rule, skips) and p
     use_skip = 'skip_up' in hard or 'skip_dn' in hard
     p_floor = float(cfg.get('p_floor', 0.05))
+    p_floor_first = float(cfg.get('p_floor_first', p_floor))
     # gap rule per pair, adaptive: >= c delta is free, c_min..c costs gap_weight x ln(c / gap)^2, < c_min is out.
     # gap_weight 1 (default; 3 before 2026-11-30): a gap at half of c costs 0.5 against ln(p / target)^2 = 1.4 at p 0.1,
     # so a narrower gap is taken where it lifts a pair's p. Replays: Z pass 7 unchanged (p already ~0.3); Z pass 4 and
@@ -990,7 +1011,9 @@ def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None, local
                              or (j < N - 1 and n_dn[j] >= 100 and skip_dn[i, j] > lim['skip_eps'])):
                 continue
             p[i, j] = _pair_p(h[i], h[j], i == 0, j == N - 1, known_a, known_b)
-            feasible[i, j] = p[i, j] >= p_floor                         # the re-check would fail it anyway
+            # the re-check would fail it anyway; [interfaces] p_floor_first: the floor of the first pair (lambda_A,
+            # first interface) alone (default p_floor)
+            feasible[i, j] = p[i, j] >= (p_floor_first if i == 0 else p_floor)
 
     def cost(p_star):
         return np.where(feasible & ~pair_ban, np.log(p / p_star) ** 2 + gap_pen, np.inf)

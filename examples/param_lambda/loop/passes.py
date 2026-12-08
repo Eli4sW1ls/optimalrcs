@@ -603,7 +603,10 @@ def freeze(cfg, state, pool, log, name='production', start=None, start_paths=Non
         # loop directory, e.g. a finished production with the same lambda), else the newest pool pass's run
         lrun = last_vrun if own is not None and last_vrun else (
             os.path.join(cfg['loop_dir'], ic['levels_run']) if ic.get('levels_run') else last_run_dir(pool))
-        placed = _freeze_place(model, paths, intfs, ic, mode, log, rpaths=rpaths, run_dir=lrun)
+        # [interfaces] length_budget_verify: the length budget of verification rounds 2.. (round 1 re-places the
+        # set the finished verify_1 ran, so it keeps length_budget)
+        icr = dict(ic, length_budget=ic['length_budget_verify']) if r > 0 and 'length_budget_verify' in ic else ic
+        placed = _freeze_place(model, paths, intfs, icr, mode, log, rpaths=rpaths, run_dir=lrun)
         intfs = placed['interfaces']
         vdir = os.path.join(cfg['loop_dir'], f'{pre}verify_{r + 1}')
         os.makedirs(vdir, exist_ok=True)
