@@ -4,6 +4,9 @@ Notes on adapting the NPNEq committor optimization (`CommittorNE`) and its valid
 metrics to (RE)TIS, REPPTIS and staple (iSTAR) path data. Covers the reasoning, every
 modification, the evidence for it, and where it lives in the code.
 
+Free energies (Z_eq, F) from the fitted committor, the frame weights they need and the staple RPE: see
+[npneq_tis_free_energy.md](npneq_tis_free_energy.md).
+
 ---
 
 ## 1. Summary
