@@ -1,0 +1,1096 @@
+[runner]
+workers = 6
+wmdrun = [
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 0 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 0 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 1 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 1 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 2 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 2 -pin off",
+]
+
+[simulation]
+interfaces = [
+    1.0,
+    1.25,
+    1.55,
+    1.85,
+    2.15,
+    2.45,
+    2.75,
+    3.05,
+    3.35,
+    3.7,
+    4.06,
+    4.5,
+    4.9,
+    5.3,
+    5.7,
+    6.2,
+    6.8,
+    7.5,
+    8.3,
+    9.3,
+    10.5,
+    12.0,
+    15.0,
+]
+steps = 100000
+seed = 0
+load_dir = "load"
+shooting_moves = [
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+]
+mode = "staple"
+staple_infinite_swap = true
+ensemble_engines = [
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+]
+zeroswap = 0.5
+pick_scheme = 0
+
+[simulation.tis_set]
+maxlength = 800000
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+quantis = false
+lambda_minus_one = false
+accept_all = false
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+timestep = 0.002
+gmx_format = "g96"
+input_path = "../gromacs_input"
+gmx = "gmx"
+subcycles = 50
+temperature = 298.15
+maxwarn = 1
+
+[orderparameter]
+class = "TrypsinCVs"
+module = "OP_npneq.py"
+index = [
+    "190 191 192 195 213 215 216 219 220 224 228",
+    "BEN",
+]
+
+[output]
+data_dir = "./"
+screen = 1
+pattern = true
+delete_old = true
+keep_maxop_trajs = false
+data_file = "./infretis_data.txt"
+delete_old_all = false
+keep_traj_fnames = []
+keep_status = []
+
+[current]
+traj_num = 19347
+cstep = 36298
+active = [
+    19337,
+    19345,
+    19313,
+    19346,
+    19328,
+    19329,
+    19341,
+    19309,
+    19342,
+    19285,
+    19315,
+    19335,
+    19322,
+    19336,
+    19333,
+    19319,
+    19340,
+    19343,
+    19308,
+    19344,
+    19332,
+    19320,
+    19334,
+]
+locked = [
+    [
+        [
+            22,
+        ],
+        [
+            "19334",
+        ],
+    ],
+    [
+        [
+            18,
+        ],
+        [
+            "19308",
+        ],
+    ],
+    [
+        [
+            7,
+        ],
+        [
+            "19309",
+        ],
+    ],
+    [
+        [
+            4,
+        ],
+        [
+            "19328",
+        ],
+    ],
+    [
+        [
+            3,
+        ],
+        [
+            "19346",
+        ],
+    ],
+]
+size = 23
+wsubcycles = [
+    437978,
+    467862,
+    471228,
+    445711,
+    430946,
+    464838,
+]
+tsubcycles = 2718563
+restarted_from = 20000
+
+[current.frac]
+19285 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "9.09411764705882353",
+    "100.319327731092437",
+    "7.586554621848739496",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19308 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "1.0460829493087557604",
+    "26.044537080034990333",
+    "32.901679937177847474",
+    "0.80616002678272514223",
+    "0.20154000669568128556",
+    "0.0",
+    "0.0",
+]
+19309 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "81.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19313 = [
+    "0.0",
+    "0.0",
+    "62.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19315 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "45.905882352941176448",
+    "14.094117647058823527",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19319 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "14.416666666666666664",
+    "32.58333333333333333",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19320 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "22.470817989063720577",
+    "31.247628612878026995",
+    "0.28155339805825242719",
+    "0.0",
+]
+19322 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "23.680672268907563018",
+    "27.319327731092436977",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19328 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "36.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19329 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "36.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19332 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "17.333333333333333334",
+    "8.666666666666666667",
+    "0.0",
+    "0.0",
+]
+19333 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "4.6666666666666666665",
+    "14.666666666666666668",
+    "5.6666666666666666665",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19334 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "17.0",
+    "0.0",
+]
+19335 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "1.9579831932773109243",
+    "11.361344537815126051",
+    "5.6806722689075630256",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19336 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "14.333333333333333332",
+    "4.6666666666666666665",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19337 = [
+    "15.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19340 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "13.5529953917050691265",
+    "3.3179723502304147463",
+    "0.12903225806451612903",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19341 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "13.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19342 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "9.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19343 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "3.4470046082949308754",
+    "6.6359447004608294925",
+    "0.5161290322580645161",
+    "0.40092165898617511518",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19344 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "1.8064516129032258064",
+    "8.193548387096774193",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19345 = [
+    "0.0",
+    "4.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+19346 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "2.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+
+[current.rng_state]
+bit_generator = "PCG64"
+has_uint32 = 0
+uinteger = 0
+
+[current.rng_state.state]
+state = 41751058967462676844307173889668660280
+inc = 87136372517582989555478159403783844777
+
+[current.pn_olds.19306]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19306/accepted/000_973031_6672_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19306/accepted/second.g96",
+]
+max_op = [
+    1.0029093907446192,
+]
+
+[current.pn_olds.19307]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19307/accepted/001_973031_6673_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19307/accepted/second_last.g96",
+]
+max_op = [
+    1.1210771232155194,
+]
+
+[current.pn_olds.19317]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19317/accepted/022_973040_6706_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19317/accepted/022_973040_6709_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19317/accepted/022_973040_6708_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19317/accepted/022_973040_6707_trajF.trr",
+]
+max_op = [
+    15.131151854941411,
+]
+
+[current.pn_olds.19268]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19268/accepted/006_973035_6689_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19268/accepted/006_973035_6691_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19268/accepted/006_973035_6690_trajF.trr",
+]
+max_op = [
+    2.4572309138424733,
+]
+
+[current.pn_olds.19303]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19303/accepted/004_973037_6567_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19303/accepted/004_973037_6568_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19303/accepted/004_973037_6569_trajF.trr",
+]
+max_op = [
+    1.8789948198703053,
+]
+
+[current.pn_olds.19304]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19304/accepted/005_973034_6479_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19304/accepted/005_973034_6480_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19304/accepted/005_973034_6481_trajF.trr",
+]
+max_op = [
+    2.370319294373866,
+]
+
+[current.pn_olds.19325]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19325/accepted/001_973031_6694_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19325/accepted/001_973031_6693_trajF.trr",
+]
+max_op = [
+    1.0029093907446192,
+]
+
+[current.pn_olds.19327]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19327/accepted/006_973040_6718_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19327/accepted/006_973040_6717_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19327/accepted/006_973040_6719_trajB.trr",
+]
+max_op = [
+    2.5897585903658404,
+]
+
+[current.pn_olds.19326]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19326/accepted/022_973036_6651_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19326/accepted/022_973036_6652_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19326/accepted/022_973036_6653_trajF.trr",
+]
+max_op = [
+    12.006125565563446,
+]
+
+[current.pn_olds.19321]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19321/accepted/015_973037_6587_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19321/accepted/015_973037_6585_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19321/accepted/015_973037_6586_trajF.trr",
+]
+max_op = [
+    5.739887282295242,
+]
+
+[current.pn_olds.19312]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19312/accepted/020_973040_6703_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19312/accepted/020_973040_6704_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19312/accepted/020_973040_6702_trajB.trr",
+]
+max_op = [
+    15.100012206011879,
+]
+
+[current.pn_olds.19305]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19305/accepted/012_973040_6700_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19305/accepted/012_973040_6701_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19305/accepted/012_973040_6699_trajB.trr",
+]
+max_op = [
+    4.578243012882272,
+]
+
+[current.pn_olds.19318]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19318/accepted/013_973031_6687_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19318/accepted/013_973031_6686_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19318/accepted/013_973031_6685_trajB.trr",
+]
+max_op = [
+    5.610433693298086,
+]
+
+[current.pn_olds.19324]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19324/accepted/second.g96",
+    "/mnt/flash/tmp/job.9935129/staple/load/19324/accepted/000_973031_6692_trajB.trr",
+]
+max_op = [
+    1.1210771232155194,
+]
+
+[current.pn_olds.19330]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19330/accepted/001_973031_6699_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19330/accepted/001_973031_6698_trajB.trr",
+]
+max_op = [
+    1.0029093907446192,
+]
+
+[current.pn_olds.19295]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19295/accepted/003_973035_6715_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19295/accepted/003_973035_6713_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19295/accepted/003_973035_6714_trajF.trr",
+]
+max_op = [
+    1.591869773452679,
+]
+
+[current.pn_olds.19278]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19278/accepted/016_973035_6698_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19278/accepted/016_973035_6696_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19278/accepted/016_973035_6697_trajF.trr",
+]
+max_op = [
+    6.353742779140747,
+]
+
+[current.pn_olds.19331]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19331/accepted/006_973037_6597_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19331/accepted/006_973037_6596_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19331/accepted/006_973037_6595_trajB.trr",
+]
+max_op = [
+    2.567762496657706,
+]
+
+[current.pn_olds.19323]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19323/accepted/008_973037_6589_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19323/accepted/008_973037_6590_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19323/accepted/008_973037_6588_trajB.trr",
+]
+max_op = [
+    3.1467196187902053,
+]
+
+[current.pn_olds.19316]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19316/accepted/017_973034_6492_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19316/accepted/017_973034_6493_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19316/accepted/017_973034_6491_trajB.trr",
+]
+max_op = [
+    6.927590623403282,
+]
+
+[current.pn_olds.19311]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19311/accepted/018_973034_6485_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19311/accepted/018_973034_6486_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19311/accepted/018_973034_6484_trajB.trr",
+]
+max_op = [
+    8.9098209694008,
+]
+
+[current.pn_olds.19338]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19338/accepted/second_last.g96",
+    "/mnt/flash/tmp/job.9935129/staple/load/19338/accepted/001_973031_6704_trajF.trr",
+]
+max_op = [
+    1.1210771232155194,
+]
+
+[current.pn_olds.19339]
+adress = [
+    "/mnt/flash/tmp/job.9935129/staple/load/19339/accepted/003_973036_6659_trajF.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19339/accepted/003_973036_6657_trajB.trr",
+    "/mnt/flash/tmp/job.9935129/staple/load/19339/accepted/003_973036_6658_trajF.trr",
+]
+max_op = [
+    1.591869773452679,
+]

@@ -1,0 +1,100 @@
+[runner]
+workers = 6
+wmdrun = [
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 0 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 0 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 1 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 1 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 2 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 2 -pin off",
+]
+
+[simulation]
+interfaces = [
+    1.0,
+    1.25,
+    1.55,
+    1.85,
+    2.15,
+    2.45,
+    2.75,
+    3.05,
+    3.35,
+    3.7,
+    4.06,
+    4.5,
+    4.9,
+    5.3,
+    5.7,
+    6.2,
+    6.8,
+    7.5,
+    8.3,
+    9.3,
+    10.5,
+    12.0,
+    15.0,
+]
+steps = 20000
+seed = 0
+load_dir = "load"
+shooting_moves = [
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+]
+mode = "staple"
+staple_infinite_swap = true
+
+[simulation.tis_set]
+maxlength = 800000
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+timestep = 0.002
+gmx_format = "g96"
+input_path = "../gromacs_input"
+gmx = "gmx"
+subcycles = 50
+temperature = 298.15
+maxwarn = 1
+
+[orderparameter]
+class = "TrypsinCVs"
+module = "OP_npneq.py"
+index = [
+    "190 191 192 195 213 215 216 219 220 224 228",
+    "BEN",
+]
+
+[output]
+data_dir = "./"
+screen = 1
+pattern = true
+delete_old = true
+keep_maxop_trajs = false
