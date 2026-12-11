@@ -116,7 +116,8 @@ def _train(view, cfg_loop, seed=0, init_params=None, log=None, specs=None):
     tr = np.flatnonzero(view.mask('train') & view.valid)
     cal_idx = tr[np.unique(np.linspace(0, len(tr) - 1, min(len(tr), 500_000)).astype(int))]
     sel_mask = view.take_pieces('val', cfg['eval']['max_pieces_select'], seed=seed)
-    if not sel_mask.any():
+    _min = int(st.get('min_select_frames', 0))          # [student] min_select_frames (default 0 = off): fewer valid frames
+    if not sel_mask.any() or (_min and int((sel_mask & view.valid).sum()) < _min):   # than this: select on training pieces
         sel_mask = view.take_pieces('train', cfg['eval']['max_pieces_select'], seed=seed)
     score_sets = [((ts.feat(view.cv[i]) - ts.mu) / ts.sd).astype(np.float32) for i in (cal_idx, np.flatnonzero(sel_mask))]
     ckpts = []

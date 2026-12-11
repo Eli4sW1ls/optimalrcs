@@ -39,7 +39,7 @@ def fetch(pdb_id, dest):
     return dest
 
 
-def prep_protein(pdb, chain, out):
+def prep_protein(pdb, chain, out, revert_c345=True):
     from pdbfixer import PDBFixer
     from openmm.app import PDBFile
 
@@ -61,7 +61,8 @@ def prep_protein(pdb, chain, out):
     fx.findMissingAtoms()
     fx.addMissingAtoms(seed=1)                 # builds the internal loops (+ missing side chains)
     # revert the engineered C345S afterwards (mutating first breaks the SEQRES alignment of the loop search)
-    fx.applyMutations(['CYS-345-SER'], chain)
+    if revert_c345:
+        fx.applyMutations(['CYS-345-SER'], chain)
     fx.missingResidues = {}
     fx.findMissingAtoms()
     fx.addMissingAtoms(seed=1)
@@ -159,12 +160,13 @@ def main():
     ap.add_argument('--chain', default='B')
     ap.add_argument('--lig-charge', type=int, default=0, choices=(0, 1))
     ap.add_argument('--out', default=os.path.join(HERE, 'build'))
-    ap.add_argument('--skip-acpype', action='store_true')
+    ap.add_argument('--skip-acpype', action='store_true', help='no GAFF2 ligand (e.g. the OPLS build, opls/)')
+    ap.add_argument('--keep-c345', action='store_true', help='keep the engineered Cys345 (as Tiwary et al.)')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     fetch('3G5D', a.pdb)
 
-    gaps, top, pos, res_keep, wat = prep_protein(a.pdb, a.chain, a.out)
+    gaps, top, pos, res_keep, wat = prep_protein(a.pdb, a.chain, a.out, revert_c345=not a.keep_c345)
     built = {at.index for r in res_keep for at in r.atoms()} - set()
     write_pdb(os.path.join(a.out, 'protein.pdb'), top, pos, res_keep, chain=a.chain)
 
@@ -191,10 +193,11 @@ def main():
     if not a.skip_acpype:
         run_acpype(mol2, a.lig_charge, a.out)
     rep = dict(pdb='3G5D', chain=a.chain, kept=[FIRST, LAST], gaps_built={k: v for k, v in gaps.items()},
-               built_residues=[f'{r.name}{r.id}' for r in new_res], mutation_reverted='C345S',
+               built_residues=[f'{r.name}{r.id}' for r in new_res], mutation_reverted=None if a.keep_c345 else 'C345S',
                min_dist_built_to_ligand_A=round(float(d_new_lig), 2), n_xtal_water=len(keep_w),
                n_xtal_water_dropped=len(wat) - len(keep_w), ligand_charge=a.lig_charge, ligand_smiles=smi,
-               ligand_atom_names=names, forcefield='amber99sb-ildn + GAFF2/AM1-BCC + TIP3P')
+               ligand_atom_names=names,
+               forcefield='ligand: see opls/' if a.skip_acpype else 'amber99sb-ildn + GAFF2/AM1-BCC + TIP3P')
     json.dump(rep, open(os.path.join(a.out, 'prep_report.json'), 'w'), indent=1)
     print(json.dumps({k: v for k, v in rep.items() if k != 'ligand_atom_names'}, indent=1))
 

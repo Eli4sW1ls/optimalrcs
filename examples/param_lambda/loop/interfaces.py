@@ -990,6 +990,10 @@ def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None, local
     use_skip = 'skip_up' in hard or 'skip_dn' in hard
     p_floor = float(cfg.get('p_floor', 0.05))
     p_floor_first = float(cfg.get('p_floor_first', p_floor))
+    # [interfaces] p_floor_last: the floor of the last pair (last interface, lambda_B) alone (default p_floor).
+    # REPORT.md (staple_interface_optimum): with a learned lambda keep r <= ~4 (p >= ~0.25) on every pair; the dp's
+    # end pairs were left at p 0.11-0.13 (OAH-G5 pass 2, 2026-12-10) because only the target cost pulled them up
+    p_floor_last = float(cfg.get('p_floor_last', p_floor))
     # gap rule per pair, adaptive: >= c delta is free, c_min..c costs gap_weight x ln(c / gap)^2, < c_min is out.
     # gap_weight 1 (default; 3 before 2026-11-30): a gap at half of c costs 0.5 against ln(p / target)^2 = 1.4 at p 0.1,
     # so a narrower gap is taken where it lifts a pair's p. Replays: Z pass 7 unchanged (p already ~0.3); Z pass 4 and
@@ -1013,7 +1017,10 @@ def place_dp(model, paths, cfg, mode, n_grid=120, max_rounds=25, log=None, local
             p[i, j] = _pair_p(h[i], h[j], i == 0, j == N - 1, known_a, known_b)
             # the re-check would fail it anyway; [interfaces] p_floor_first: the floor of the first pair (lambda_A,
             # first interface) alone (default p_floor)
-            feasible[i, j] = p[i, j] >= (p_floor_first if i == 0 else p_floor)
+            floor_ij = p_floor_first if i == 0 else p_floor
+            if j == N - 1:
+                floor_ij = max(floor_ij, p_floor_last) if i == 0 else p_floor_last
+            feasible[i, j] = p[i, j] >= floor_ij
 
     def cost(p_star):
         return np.where(feasible & ~pair_ban, np.log(p / p_star) ** 2 + gap_pen, np.inf)
@@ -1725,6 +1732,9 @@ def even_regions(model, paths, placed, cfg, mode, log=None, max_moves=12, n_cand
                 for lc in lcs:
                     if not lv[j] < lc < lv[j + 1]:
                         continue
+                    _mg = float(cfg.get('split_min_gap', 0.0))      # [interfaces] split_min_gap (default 0 = off): lambda
+                    if _mg and (lc - lv[j] < _mg or lv[j + 1] - lc < _mg):   # gap a region split keeps to both neighbours
+                        continue
                     trial = lv[:j + 1] + [lc] + lv[j + 1:]
                     ht = np.r_[0.0, np.clip(model.h_of_lambda(np.asarray(trial[1:-1])), 1e-9, 1 - 1e-9), 1.0]
                     if any(0 < i_ and i_ + 1 < len(trial) - 1 and 1.0 / q_ratio(ht[i_], ht[i_ + 1]) > p_max
@@ -1808,6 +1818,461 @@ def even_regions(model, paths, placed, cfg, mode, log=None, max_moves=12, n_cand
     out['removed'] = list(placed.get('removed', [])) + [(m_['lam'], 'short shooting region') for m_ in moves
                                                         if m_['kind'] == 'merge']
     return out
+
+
+def long_moves(run_dir, model, state_cv=0, min_len=2000):
+    """[(lam, s, 1.0)] of the long MD segments a run's workers wrote (worker*/msg-*.txt: step, then the order
+    [lambda, cv_0, ...] per frame), including moves still running or killed: the paths a run never accepts because
+    they never end, which the stored paths therefore miss. lambda is re-evaluated with `model` on the CVs."""
+    import glob
+    out = []
+    if not run_dir:
+        return out
+    for f in sorted(glob.glob(os.path.join(run_dir, 'worker*', 'msg-*.txt'))):
+        rows = []
+        with open(f) as fh:
+            for line in fh:
+                p = line.split()
+                if p and p[0].isdigit():
+                    rows.append(p[1:])
+        if len(rows) < min_len:
+            continue
+        try:
+            op = np.array(rows, float)
+        except ValueError:                                  # a line cut by a kill
+            op = np.array(rows[:-1], float)
+        lam = np.asarray(model(op[:, 1:]), float)
+        out.append((lam, op[:, 1 + state_cv], 1.0))
+    return out
+
+
+def _exit_series(series):
+    """One array of the lambda series with NaN separators (a separator ends a window as a censored exit)."""
+    parts = []
+    for lam, s, w in series:
+        parts += [np.asarray(lam, float), [np.nan]]
+    return np.concatenate(parts) if parts else np.array([np.nan])
+
+
+def window_exit(lam_all, L, R, q=0.9, max_starts=20000):
+    """Frames from a frame strictly inside (L, R) until lambda leaves it (first exit forward in time; the backward
+    half of a two-way shot has the same statistics): the q quantile, the median, the number of starts and the
+    censored fraction (exits at the end of a series: lower bounds). (nan, nan, 0, 0) without frames inside.
+    `lam_all` may be an `ExitData` (weighted starts, pooled over runs): then its own statistics."""
+    if isinstance(lam_all, ExitData):
+        return lam_all.window_exit(L, R, q, max_starts)
+    inside = (lam_all > L) & (lam_all < R)                  # NaN -> False: a separator ends the window
+    starts = np.flatnonzero(inside)
+    if not len(starts):
+        return np.nan, np.nan, 0, 0.0
+    if len(starts) > max_starts:
+        starts = starts[np.linspace(0, len(starts) - 1, max_starts).astype(int)]
+    out_idx = np.flatnonzero(~inside)
+    k = np.searchsorted(out_idx, starts)
+    t = out_idx[np.minimum(k, len(out_idx) - 1)] - starts
+    cens = np.isnan(lam_all[out_idx[np.minimum(k, len(out_idx) - 1)]])
+    return float(np.quantile(t, q)), float(np.median(t)), len(starts), float(cens.mean())
+
+
+def _frames_inside(lam_all, L, R):
+    if isinstance(lam_all, ExitData):
+        return lam_all.inside(L, R)
+    return lam_all[(lam_all > L) & (lam_all < R)]
+
+
+class ExitData:
+    """Exit-time data of the duration rule, pooled over runs and weighted by the sampler's ensemble weights.
+
+    `lams`: the lambda series (under the new model) of the stored paths of every data run, then the long unfinished
+    moves (`n_stored` = number of stored ones). `groups`: per data run dict(a, b, W, mids): its series a..b-1, the
+    path_f / path_w table W (paths x ensembles) and `mids[f]`, the middle interface of staple ensemble f
+    mapped to the new lambda (None for ensembles without one). The weight of a series in window (L, R): per run, the
+    paths' weights in the ensembles whose middle lies inside (L, R) (else the one nearest the window's centre), each
+    ensemble normalised to 1, runs pooled with equal weight; a long move counts as one average path.
+    `start`: 'path' (a start frame uniform over its path's frames inside: a shooting point is drawn per path) or
+    'frame' (uniform over all frames inside, weighted by the series weight). `stat`: 'q' (the q quantile,
+    default) or 'mean' (weighted mean exit time) is the first value window_exit returns."""
+
+    def __init__(self, lams, n_stored=None, groups=(), start='path', stat='q', weighted=True, gate_extra=()):
+        self.lams = [np.asarray(x, float) for x in lams]
+        self.n = len(self.lams)
+        self.n_stored = self.n if n_stored is None else int(n_stored)
+        parts, sid = [], []
+        for i, x in enumerate(self.lams):
+            parts += [x, [np.nan]]
+            sid += [np.full(len(x), i, np.int32), [-1]]
+        self.lam = np.concatenate(parts) if parts else np.array([np.nan])
+        self.sid = np.concatenate(sid).astype(np.int32) if sid else np.array([-1], np.int32)
+        self.groups, self.start, self.stat, self.weighted = list(groups), start, stat, weighted
+        self.gate_extra = list(gate_extra)
+        self._wcache = {}
+
+    def __len__(self):
+        return self.n
+
+    def series_w(self, L, R):
+        key = (round(L, 9), round(R, 9))
+        if key in self._wcache:
+            return self._wcache[key]
+        w = np.zeros(self.n)
+        if self.weighted and self.groups:
+            for g in self.groups:
+                mids = np.array([np.nan if m is None else m for m in g['mids']], float)
+                ok = np.isfinite(mids)
+                sel = [f for f in np.flatnonzero(ok) if L < mids[f] < R]
+                if not sel and ok.any():
+                    cen = 0.5 * (L + R)
+                    sel = [int(np.flatnonzero(ok)[np.argmin(np.abs(mids[ok] - cen))])]
+                for f in sel:
+                    col = g['W'][:, f]
+                    if col.sum() > 0:
+                        w[g['a']:g['b']] += col / col.sum() / len(self.groups)
+            nz = w[w > 0]
+            w[self.n_stored:] = nz.mean() if len(nz) else 0.0
+        if not w.any():
+            w[:] = 1.0
+        self._wcache[key] = w
+        return w
+
+    def inside(self, L, R):
+        """lambda of the frames inside (L, R)."""
+        return self.lam[(self.lam > L) & (self.lam < R)]
+
+    def window_stats(self, L, R, q=0.9, max_starts=20000):
+        ins = (self.lam > L) & (self.lam < R)
+        starts = np.flatnonzero(ins)
+        if not len(starts):
+            return None
+        out_idx = np.flatnonzero(~ins)
+        k = np.minimum(np.searchsorted(out_idx, starts), len(out_idx) - 1)
+        t = (out_idx[k] - starts).astype(float)
+        cens = np.isnan(self.lam[out_idx[k]])
+        sidx = self.sid[starts]
+        w = self.series_w(L, R)[sidx]
+        if self.start == 'path':
+            w = w / np.bincount(sidx, minlength=self.n)[sidx]
+        if len(starts) > max_starts:
+            sel = np.linspace(0, len(starts) - 1, max_starts).astype(int)
+            t, cens, w = t[sel], cens[sel], w[sel]
+        o = np.argsort(t, kind='stable')
+        t, cens, w = t[o], cens[o], w[o]
+        cw = np.cumsum(w)
+        tot = cw[-1]
+
+        def quant(p):
+            return float(t[min(int(np.searchsorted(cw, p * tot)), len(t) - 1)])
+        return dict(q=quant(q), med=quant(0.5), mean=float((w * t).sum() / tot), n=len(starts),
+                    cens=float((w * cens).sum() / tot), q95=quant(0.95), q99=quant(0.99), max=float(t[-1]))
+
+    def window_exit(self, L, R, q=0.9, max_starts=20000):
+        s = self.window_stats(L, R, q, max_starts)
+        if s is None:
+            return np.nan, np.nan, 0, 0.0
+        return (s['mean'] if self.stat == 'mean' else s['q']), s['med'], s['n'], s['cens']
+
+
+def history_sources(pool, cfg):
+    """[(Pool, pass index, run directory or None)] of every earlier staple pass: the loop's own pool and the pools of
+    the archived loop directories in [interfaces] duration_history_dirs (their run directories are looked up under the
+    archive when the recorded path no longer exists)."""
+    out = []
+    pools = [pool] + [type(pool)(d) for d in cfg.get('duration_history_dirs', []) or []]
+    for P in pools:
+        for k in P.passes():
+            m = P.meta(k)
+            if m.get('kind') == 'infinit' or m.get('mode') != 'staple':
+                continue
+            wd = m.get('workdir')
+            if wd and not os.path.isdir(wd):
+                alt = os.path.join(os.path.dirname(P.dir), *wd.rstrip(os.sep).split(os.sep)[-2:])
+                wd = alt if os.path.isdir(alt) else None
+            out.append((P, k, wd))
+    return out
+
+
+def build_exit_data(sources, model, cfg, extra=(), extra_long_dirs=(), state_cv=0, **kw):
+    """ExitData from `sources` ([(Pool, pass, run dir)], `history_sources`): the stored paths of those passes replayed
+    under `model` (their CVs are stored, so any earlier lambda works), the long moves of their run directories and of
+    `extra_long_dirs`, and `extra` [(lam, s, w)] more stored paths (a run the pool does not hold)."""
+    lams, groups, long_dirs = [], [], list(extra_long_dirs)
+    for P, k, wd in sources:
+        m = P.meta(k)
+        with np.load(P.path(k), allow_pickle=False) as z:
+            n, cv, W = z['raw_n'], z['raw_cv'].astype(float), np.asarray(z['raw_W'], float)
+        if wd:
+            long_dirs.append(wd)
+        if not len(n) or W.ndim != 2:
+            continue
+        lam_new = np.asarray(model(cv[:, 1:]), float)
+        lam_old = cv[:, 0]
+        lv = [float(v) for v in m['interfaces']]
+        mids = [None] * W.shape[1]
+        for f in range(2, min(len(lv), W.shape[1])):         # staple ensemble f: middle interface lv[f - 1]
+            d = np.abs(lam_old - lv[f - 1])
+            near = np.argpartition(d, min(60, len(d) - 1))[:60]
+            mids[f] = float(np.median(lam_new[near]))
+        a = len(lams)
+        off = np.r_[0, np.cumsum(n)]
+        for i in range(len(n)):
+            if not (W[i].max() > 0 and n[i] >= 2):
+                W[i] = 0.0
+            lams.append(lam_new[off[i]:off[i + 1]])
+        groups.append(dict(a=a, b=len(lams), W=W, mids=mids))
+    for lam, s_, w_ in extra:
+        lams.append(np.asarray(lam, float))
+    n_stored = len(lams)
+    gate_extra = []
+    seen = set()
+    for d in long_dirs:
+        if d in seen:
+            continue
+        seen.add(d)
+        for lam, s_, w_ in long_moves(d, model, state_cv=state_cv, min_len=int(cfg.get('duration_min_len', 2000))):
+            lams.append(lam)
+            gate_extra.append((lam, s_, 1.0))
+    return ExitData(lams, n_stored=n_stored, groups=groups, gate_extra=gate_extra, **kw)
+
+
+def duration_splits(model, paths, placed, cfg, mode, log=None, dpaths=None, max_moves=None, n_cand=30):
+    """Split windows whose moves take too long ([interfaces] duration_budget, frames; 0 = off). A window
+    (lambda_{i-1}, lambda_{i+1}) is too long when the duration_q (default 0.9) quantile of `window_exit` on `dpaths`
+    (the last run's own paths plus its long unfinished moves, `long_moves`) exceeds the budget. The committor is flat in
+    a metastable basin, so the dp (p from q ratios) places nothing there and a move started inside waits for the
+    basin's escape (OAH-G5 2026-12-10: lambda confined to 1.941-1.945 for 20000-70000 frames); interfaces inside the
+    band are crossed within a few frames, so the escape becomes a chain of short staple paths (offline replay on the
+    stuck moves: 0.0005-0.001 spacing gives 90% exits <= 40-325 frames).
+
+    The worst window first: candidates at quantiles of the frames' lambda inside each of its two pairs (lambda is very
+    non-uniform there), the one with the shortest summed exit time of the windows it replaces is taken if that sum drops
+    by duration_gain (default 0.1) and the candidate passes the dp gate (gap >= c_low x delta, the local per-frame step, which is small
+    inside a basin) with the empty-region limit relaxed to duration_max_empty (default max_empty): a narrow window costs
+    NSG rejections only where lambda jumps it in one frame, which the gap rule keeps rare. The q-ratio checks (p_max)
+    do not apply: q is flat there by definition."""
+    budget = float(cfg.get('duration_budget', 0) or 0)
+    if budget <= 0 or not dpaths:
+        return placed
+    qd = float(cfg.get('duration_q', 0.9))
+    gain = float(cfg.get('duration_gain', 0.1))            # summed exit time of the replaced windows must drop by this
+    max_moves = int(cfg.get('duration_max_moves', 40)) if max_moves is None else max_moves
+    margin = float(cfg.get('place_margin', 1.25))
+    max_empty = float(cfg.get('duration_max_empty', cfg.get('max_empty', cfg.get('eps', 0.01))))
+    gate = dict(cfg, eps=float(cfg.get('eps', 0.01)) / margin, c=float(cfg.get('c', 1.0)) * margin,
+                n_a=float(cfg.get('n_a', 3)) * margin, max_empty=max_empty,
+                # no minimum-frames test (n_sh 0): only the empty fraction is capped (duration_max_empty). A short
+                # region only costs some rejected moves. With n_sh 1 the q05 test refused every window with >= 5%
+                # empty excursions whatever max_empty was (OAH-G5 pass 2, 2026-12-10: the split at 1.180 was refused
+                # at p_empty 0.10; at n_sh 3.75 every split of the lambda ~1.76 basin was refused)
+                n_sh=0.0, gap_if_unmeasured=_place_gap_waived(cfg))
+    gate.update(_place_limits(cfg, margin))
+    if cfg.get('method', 'plan') == 'dp':
+        gate['c'] = gate['c_low']
+    if isinstance(dpaths, ExitData):
+        lam_all = dpaths
+        allp = list(paths) + dpaths.gate_extra
+    else:
+        allp = list(paths) + list(dpaths)                 # the gate measures steps and regions on both
+        lam_all = _exit_series(dpaths)
+    steps = _steps(allp)
+    lv = [float(v) for v in placed['interfaces']]
+
+    def windows(lv_):
+        return {e: window_exit(lam_all, L, R, qd) for e, L, M, R in ensembles_of(lv_, mode) if e >= 2}
+
+    before = windows(lv)
+    sweep = bool(cfg.get('duration_sweep', True))
+    n_grid = int(cfg.get('duration_sweep_grid', 80))
+    moves, tried = [], set()
+    for _ in range(2 * max_moves):
+        w = windows(lv)
+        long_ = sorted([e for e, v in w.items() if np.isfinite(v[0]) and v[0] > budget and lv[e - 1] not in tried],
+                       key=lambda e: -w[e][0])
+        if not long_:
+            break
+        e = long_[0]
+        k = e - 1                                           # middle interface of ensemble e
+        cands = []
+        for j in (k - 1, k):
+            if j < 0 or j + 1 > len(lv) - 1:
+                continue
+            inside = _frames_inside(lam_all, lv[j], lv[j + 1])
+            if len(inside) < 50:
+                continue
+            for lc in np.unique(np.quantile(inside, np.linspace(0.02, 0.98, n_cand))):
+                lc = float(lc)
+                if not lv[j] < lc < lv[j + 1]:
+                    continue
+                trial = lv[:j + 1] + [lc] + lv[j + 1:]
+                # the split replaces the windows centred on lv[j] and lv[j + 1] (ensembles j + 1, j + 2) by three
+                # (j + 1 .. j + 3). Judged on their summed exit time, not on the longest one: inside a basin one split
+                # leaves the window centred on the new interface spanning the band (as long as before), and only the
+                # next splits shorten it; the max never drops, the sum does (verify_1 replay 2026-12-10)
+                old = [w[e2][0] for e2 in (j + 1, j + 2) if 2 <= e2 <= len(lv) - 1 and np.isfinite(w[e2][0])]
+                new = [window_exit(lam_all, trial[e2 - 2], trial[e2], qd)[0]
+                       for e2 in (j + 1, j + 2, j + 3) if 2 <= e2 <= len(trial) - 1]
+                new = [v for v in new if np.isfinite(v)]
+                if not old or not new:
+                    continue
+                cands.append((sum(new) / sum(old), lc, j, trial, sum(old), max(new), sum(new)))
+        cands.sort(key=lambda c_: c_[0])                    # relative drop: the two pairs replace different windows
+        done, refused = False, []
+        for ratio, lc, j, trial, cost0, worst, cost in cands:
+            if ratio > 1 - gain:
+                break                                       # ranked: no later candidate gains enough
+            good, why = _local_check(allp, steps, trial, j + 1, gate, mode)
+            if good:
+                moves.append(dict(kind='split', lam=lc, ensemble=e, frames=w[e][0], after=worst,
+                                  cost=(cost0, cost)))
+                lv, done = trial, True
+                break
+            refused.append(f'{lc:.5f}: {why}')
+        if not done and sweep and 1 <= k <= len(lv) - 2:
+            new_lv, added = _duration_sweep(lam_all, lv, k, budget, qd, allp, steps, gate, mode, n_grid=n_grid,
+                                            w_int=float(cfg.get('duration_interface_cost', 0.1)))
+            if added:
+                old = sum(w[e2][0] for e2 in (e - 1, e, e + 1) if e2 in w and np.isfinite(w[e2][0]))
+                w2 = windows(new_lv)
+                ks = [i_ for i_, v in enumerate(new_lv) if lv[k - 1] <= v <= lv[k + 1]]   # window edges and the sweep
+                cen = [i_ for i_ in range(ks[0], ks[-1] + 1) if i_ + 1 in w2 and np.isfinite(w2[i_ + 1][0])]
+                new = [w2[i_ + 1][0] for i_ in cen]
+                # accepted when the longest window drops by duration_gain, or, when part of the range cannot be
+                # brought under the budget (a trap narrower than the gap rule allows), when no window gets longer than
+                # before and the frames over budget drop: the interfaces that do shorten windows are kept and the rest
+                # is reported as unsplittable (the re-check then flags it: only a better lambda fixes it)
+                exc_old = sum(max(0.0, w[e2][0] - budget) for e2 in (e - 1, e, e + 1)
+                              if e2 in w and np.isfinite(w[e2][0]))
+                exc_new = sum(max(0.0, v - budget) for v in new)
+                accept = bool(new) and (max(new) < w[e][0] * (1 - gain)
+                                        or (max(new) <= w[e][0] and exc_new < exc_old))
+                if accept:
+                    unsplit = []
+                    for i_ in cen:
+                        if w2[i_ + 1][0] > budget:
+                            st_ = crossing_stats(steps, new_lv[i_])
+                            unsplit.append((new_lv[i_], w2[i_ + 1][0], float(gate.get('c', 1.0)) * st_['delta']))
+                    moves.append(dict(kind='sweep', lam=added[0], ensemble=e, frames=w[e][0], after=max(new),
+                                      added=added, cost=(old, sum(new)), unsplit=unsplit))
+                    lv, done = new_lv, True
+                    for v in added:                         # one move per interface (duration_max_moves)
+                        moves.append(dict(kind='swept', lam=v))
+        if not done:
+            tried.add(lv[k])
+            moves.append(dict(kind='skip', lam=cands[0][1] if cands else np.nan, ensemble=e, frames=w[e][0],
+                              after=cands[0][5] if cands else np.nan, refused=refused[:3], n_refused=len(refused)))
+        if sum(m_['kind'] in ('split', 'swept') for m_ in moves) >= max_moves:
+            break
+    after = windows(lv)
+    if log:
+        desc = []
+        for m_ in moves:
+            if m_['kind'] == 'swept':
+                continue
+            if m_['kind'] == 'sweep':
+                desc.append(f'sweep {[round(v, 5) for v in m_["added"]]} (ens {m_["ensemble"]}: q{int(100 * qd)} '
+                            f'{m_["frames"]:.0f} -> max {m_["after"]:.0f})'
+                            + (' [unsplittable: ' + '; '.join(f'window at {c_:.4f} q{int(100 * qd)} {t_:.0f}, '
+                                                              f'min gap {g_:.4f}' for c_, t_, g_ in m_['unsplit']) + ']'
+                               if m_.get('unsplit') else ''))
+                continue
+            d_ = f'{m_["kind"]} {m_["lam"]:.5f} (ens {m_["ensemble"]}: q{int(100 * qd)} {m_["frames"]:.0f} -> {m_["after"]:.0f})'
+            if m_['kind'] == 'skip':
+                d_ += (f' [gate refused {m_["n_refused"]}: ' + '; '.join(m_['refused']) + ']') if m_.get('n_refused') \
+                    else ' [no candidate gains]'
+            desc.append(d_)
+        common.say(f'placement (move durations, budget {budget:.0f} frames at q{int(100 * qd)}, {len(dpaths)} series): '
+                   f'{desc}; q{int(100 * qd)} exit frames per window before '
+                   f'{[None if not np.isfinite(v[0]) else int(v[0]) for v in before.values()]}, after '
+                   f'{[None if not np.isfinite(v[0]) else int(v[0]) for v in after.values()]}', log=log)
+    out = dict(placed, interfaces=lv, check=check(paths, lv, dict(cfg, max_empty=max_empty), mode),
+               exit_frames={int(e): v[0] for e, v in after.items()})
+    out['refilled'] = list(placed.get('refilled', [])) + [m_ for m_ in moves if m_['kind'] in ('split', 'swept')]
+    return out
+
+
+def _duration_sweep(lam_all, lv, k, budget, qd, allp, steps, gate, mode, n_grid=80, max_redo=10, w_int=0.1):
+    """Fallback of duration_splits when no single split of window k (lv[k-1], lv[k+1]) gains. A metastable band (or
+    a trap: lambda stuck at one value) that lies inside one pair stays inside the window a single new interface
+    creates (that window is the pair), so the greedy test never passes; it takes >= 2 interfaces placed together
+    (OAH-G5 pass 1, 2026-12-10: lambda held at 1.882 +- 0.001 for up to 23000 frames inside the pair (1.816, 2.0);
+    every single split >= 18000 frames, and every window containing 1.882 wider than ~0.002 stays long).
+    Fills (lv[k-1], lv[k+1]) anew: a dp over grid points (quantiles of the frames' lambda inside, dense where lambda
+    lingers; lv[k] is kept) for the fewest interfaces such that every window (lambda_{i-1}, lambda_{i+1}) centred on
+    lv[k-1] .. lv[k+1] exits within the budget: the dp minimises the frames over budget summed over those windows
+    plus w_int x budget per added interface (an interface must save that many frames), so where the budget cannot
+    be met (a trap narrower than the gap rule allows) it still keeps the interfaces that shorten windows; counting
+    the windows over budget instead kept none there (adding interfaces only adds windows). Added interfaces the gate (_local_check) refuses leave the grid and the dp is redone.
+    Returns (new lv, the interfaces added)."""
+    L, R = lv[k - 1], lv[k + 1]
+    inside = _frames_inside(lam_all, L, R)
+    if len(inside) < 50:
+        return lv, []
+    fixed = {L, lv[k], R}
+    grid = sorted({float(g) for g in np.quantile(inside, np.linspace(0.01, 0.99, n_grid)) if L < g < R} | {lv[k]})
+    head = [lv[k - 2]] if k >= 2 else []                    # left neighbour of L (the window centred on L)
+    tail = [lv[k + 2]] if k + 2 <= len(lv) - 1 and k + 1 < len(lv) - 1 else []   # right neighbour of R
+    banned = set()
+    for _ in range(max_redo):
+        nodes = head + [L] + [g for g in grid if g not in banned] + [R] + tail
+        n = len(nodes)
+        i_l, i_r = len(head), n - 1 - len(tail)
+        cache = {}
+
+        def over(a, c):                                     # frames over budget of the window (nodes[a], nodes[c])
+            if (a, c) not in cache:
+                q9 = window_exit(lam_all, nodes[a], nodes[c], qd)[0]
+                cache[(a, c)] = max(0.0, q9 - budget) if np.isfinite(q9) else 0.0
+            return cache[(a, c)]
+
+        mand = [i_ for i_ in range(i_l, i_r + 1) if nodes[i_] in fixed]
+        # the gate's gap rule inside the dp: neighbours >= c x delta (q95 |d lambda| of the crossings) of each node
+        # (the per-point redo alone did not converge: the dp kept taking the 2e-4-spaced quantiles inside a trap)
+        cg = float(gate.get('c', 1.0))
+        dmin = []
+        for v in nodes:
+            st_ = crossing_stats(steps, v)
+            dmin.append(cg * st_['delta'] if np.isfinite(st_['delta']) else 0.0)
+        best = {}                                           # (a, b) -> (cost, predecessor state)
+        start = (i_l - 1, i_l) if head else (None, i_l)
+        best[start] = (0.0, None)
+        frontier = [start]
+        done_states = []
+        while frontier:                                     # states advance strictly in b: process by b
+            frontier.sort(key=lambda t: t[1])
+            st_ = frontier.pop(0)
+            cost0, _ = best[st_]
+            a, b = st_
+            if b == i_r:
+                done_states.append(st_)
+                continue
+            nxt_m = min(m for m in mand if m > b)
+            for c in range(b + 1, nxt_m + 1):
+                if nodes[c] - nodes[b] < max(dmin[b], dmin[c]) and not (nodes[b] in fixed and nodes[c] in fixed):
+                    continue
+                cost = cost0 + (0.0 if a is None else over(a, c)) + (0.0 if nodes[c] in fixed else w_int * budget)
+                key = (b, c)
+                if key not in best or cost < best[key][0]:
+                    if key not in best:
+                        frontier.append(key)
+                    best[key] = (cost, st_)
+        if not done_states:
+            return lv, []
+
+        def final(st_):
+            a, b = st_
+            return best[st_][0] + (over(a, n - 1) if tail and a is not None else 0.0)
+        end = min(done_states, key=final)
+        seq, st_ = [], end
+        while st_ is not None:
+            seq.append(st_[1])
+            st_ = best[st_][1]
+        seq = sorted(set(seq))
+        filled = [nodes[i_] for i_ in seq if i_l <= i_ <= i_r]
+        new_lv = list(lv[:k - 1]) + filled + list(lv[k + 2:])
+        added = [v for v in filled if v not in fixed]
+        refused = [v for v in added if not _local_check(allp, steps, new_lv, new_lv.index(v), gate, mode)[0]]
+        if not refused:
+            return new_lv, added
+        banned |= set(refused)
+    return lv, []
 
 
 def worst_ratio(model, paths, interfaces, steps=None):

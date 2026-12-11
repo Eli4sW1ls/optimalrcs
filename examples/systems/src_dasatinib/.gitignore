@@ -1,3 +1,5 @@
 runs/
 build/_fixed_all.pdb
 __pycache__/
+build_opls/_fixed_all.pdb
+figures/raw/

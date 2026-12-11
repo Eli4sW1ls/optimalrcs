@@ -1,0 +1,68 @@
+[runner]
+workers = 8
+wmdrun = [
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+    "gmx mdrun -ntomp 2 -ntmpi 1 -pin off",
+]
+
+[simulation]
+# v2 (2026-12-09): 0.1 A steps from 1.0 to 3.3 A. The first run (spacing 0.25-0.3 A) had local p+ = 0.04, 0.08, 0.01, 0.02,
+# 0.00, 0.01, 0.04 in [1.25 .. 3.05] (the pocket is steep, ~15 kT/A), so P(lambda) fell by 10^3 per window and the
+# errors blew up. Windows are now narrower than 2 RMS steps there (0.2 A per 0.1 ps frame in the pocket): NSG
+# rejections are accepted. Above 3.5 A the old levels, whose local p was 0.2-0.4.
+interfaces = [
+    1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9,
+    2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9,
+    3, 3.1, 3.2, 3.3, 3.5, 3.75, 4.06, 4.5, 4.9, 5.3,
+    5.7, 6.2, 6.8, 7.5, 8.3, 9.3, 10.5, 12, 15,
+]
+steps = 20000
+seed = 0
+load_dir = "load"
+shooting_moves = [
+    "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh",
+    "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh",
+    "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh",
+    "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh",
+]
+mode = "staple"
+staple_infinite_swap = true
+
+[simulation.tis_set]
+maxlength = 200000          # 20 ns cap (~150 GB of trr worst case)
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+timestep = 0.002
+gmx_format = "g96"
+input_path = "../gromacs_input"
+gmx = "gmx"
+subcycles = 50
+temperature = 298.15
+maxwarn = 1
+
+[orderparameter]
+class = "TrypsinCVs"
+module = "OP_npneq.py"
+index = [
+    "190 191 192 195 213 215 216 219 220 224 228",
+    "BEN",
+]
+
+[output]
+data_dir = "./"
+screen = 1
+pattern = true
+delete_old = true
+keep_maxop_trajs = false

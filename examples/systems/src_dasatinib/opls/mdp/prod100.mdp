@@ -1,0 +1,24 @@
+; 100 ns unbiased bound-basin equilibration (NPT, as ../../mdp/prod.mdp but 5x longer and coarser output).
+; Purpose: the OPLS/TIP4P bound basin (state 1): salt-bridge occupancy and openings, T338/hinge H-bonds, loop drift,
+; lambda_A of the global lambda, and starting frames for the infinit runs. All atoms every 100 ps (1000 frames,
+; ~0.3 GB); energies every 10 ps. Restart-safe: run_equil_opls.sh continues it from prod.cpt.
+integrator      = md
+dt              = 0.002
+nsteps          = 50000000
+nstxout-compressed = 50000
+nstenergy       = 5000
+nstcalcenergy   = 100
+nstlog          = 50000
+tcoupl          = V-rescale
+tc-grps         = Protein_LIG Water_and_ions
+tau-t           = 1.0 1.0
+ref-t           = 300 300
+pcoupl          = C-rescale
+pcoupltype      = isotropic
+tau-p           = 5.0
+ref-p           = 1.0
+compressibility = 4.5e-5
+gen-vel         = no
+continuation    = yes
+comm-mode       = linear
+nstcomm         = 100

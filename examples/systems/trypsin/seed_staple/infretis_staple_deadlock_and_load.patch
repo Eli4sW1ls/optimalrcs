@@ -1,0 +1,147 @@
+diff --git a/infretis/classes/repex_staple.py b/infretis/classes/repex_staple.py
+index d2ffe7d..7e0a62b 100644
+--- a/infretis/classes/repex_staple.py
++++ b/infretis/classes/repex_staple.py
+@@ -1351,8 +1351,18 @@ class REPEX_state_staple(REPEX_state):
+                                 if oriented is not None:
+                                     sh_region = oriented[0]
+                                 else:
+-                                    sh_region = out_traj.get_sh_region(self.interfaces, self.ensembles[ens_num + 1]['interfaces'])
+-                                out_traj.sh_region[ens_num] = sh_region
++                                    try:
++                                        sh_region = out_traj.get_sh_region(self.interfaces, self.ensembles[ens_num + 1]['interfaces'])
++                                    except ValueError as err:
++                                        logger.warning(
++                                            "treat_output: path %s has no shooting region in ensemble %s (%s).",
++                                            out_traj.path_number, ens_num, err,
++                                        )
++                                        sh_region = None
++                                if sh_region is not None:
++                                    out_traj.sh_region[ens_num] = sh_region
++                                else:
++                                    out_traj.sh_region.pop(ens_num, None)
+                             else:
+                                 sh_region = out_traj.sh_region[ens_num]
+                         if st[1] == end[1]:
+@@ -1507,7 +1517,16 @@ class REPEX_state_staple(REPEX_state):
+             else:
+                 pptype = paths[i+1].get_pptype(interfaces, self.ensembles[i + 1]['interfaces'])
+                 paths[i + 1].pptype = (i, pptype)
+-                sh_region = paths[i+1].get_sh_region(interfaces, self.ensembles[i + 1]['interfaces'])
++                try:
++                    sh_region = paths[i+1].get_sh_region(interfaces, self.ensembles[i + 1]['interfaces'])
++                except ValueError as err:
++                    # Valid in the ensemble (pptype, turns: swaps work) but no frame to shoot from:
++                    # no region is stored, staple_sh then rejects shooting moves from it (NSG).
++                    logger.warning(
++                        "load_paths: path %s has no shooting region in ensemble %s (%s); loaded without one.",
++                        paths[i+1].path_number, i, err,
++                    )
++                    sh_region = None
+                 # A path crossing the window twice (both ends in A or in B):
+                 # the region and pptype follow the path's orientation.
+                 oriented = paths[i+1].get_oriented_sh_region(
+@@ -1536,7 +1555,10 @@ class REPEX_state_staple(REPEX_state):
+                 raise ValueError("Path does not have valid turns.")
+             
+             paths[i + 1].pptype = (i, pptype)
+-            paths[i + 1].sh_region[i] = sh_region
++            if sh_region is not None:
++                paths[i + 1].sh_region[i] = sh_region
++            else:
++                paths[i + 1].sh_region.pop(i, None)
+             paths[i + 1].weights = calc_cv_vector(
+                 paths[i + 1],
+                 interfaces,
+@@ -1750,46 +1772,32 @@ class REPEX_state_staple(REPEX_state):
+         logger.info(f"Simple swaps failed. Problems remain: {problems_after}")
+         logger.info("Stage 2: Searching for valid permutation...")
+         
+-        # Find first valid permutation using backtracking
+-        # We build target_ens[traj] = ensemble where trajectory 'traj' should go
+-        def find_valid_permutation(traj_pos, target_ens, used_ens):
+-            """Find first valid permutation where state[traj, target_ens[traj]] != 0 for all unlocked traj."""
+-            if traj_pos == n:
+-                # All trajectories assigned, verify solution
+-                for traj in range(n):
+-                    if self._locks[traj] == 0 and self.state[traj, target_ens[traj]] == 0:
+-                        return None
+-                return target_ens[:]
+-            
+-            # Skip locked trajectories
+-            if self._locks[traj_pos] > 0:
+-                target_ens[traj_pos] = traj_pos  # Locked stays in place
+-                return find_valid_permutation(traj_pos + 1, target_ens, used_ens)
+-            
+-            # Try all unlocked ensembles for this trajectory
+-            for ens_idx in unlocked_trajs:  # These are the unlocked positions
+-                if not used_ens[ens_idx] and self.state[traj_pos, ens_idx] != 0:
+-                    target_ens[traj_pos] = ens_idx
+-                    used_ens[ens_idx] = True
+-                    result = find_valid_permutation(traj_pos + 1, target_ens, used_ens)
+-                    if result is not None:
+-                        return result
+-                    used_ens[ens_idx] = False
+-            
+-            return None
+-        
+-        # Initialize and search
+-        target_ens = [-1] * n  # target_ens[traj] = which ensemble trajectory 'traj' goes to
+-        used_ensembles = [False] * n
+-        
+-        # Mark locked positions
++        # Find a valid permutation: a perfect matching of the unlocked trajectories to the unlocked
++        # ensembles (augmenting paths, O(n * edges)). The former recursive backtracking is exponential on
++        # sparse, banded matrices like the staple ones (39 ensembles: it did not finish).
++        # target_ens[traj] = ensemble where trajectory 'traj' should go
++        target_ens = [-1] * n
+         for locked_idx in range(len(self._locks)):
+             if locked_idx < n and self._locks[locked_idx] > 0:
+-                used_ensembles[locked_idx] = True
+                 target_ens[locked_idx] = locked_idx  # Locked trajectory stays in its ensemble
+-        
+-        target_ens = find_valid_permutation(0, target_ens, used_ensembles)
+-        
++        free_trajs = [t for t in range(n) if self._locks[t] == 0]
++        owner = {}                                  # ensemble -> trajectory
++
++        def augment(traj, seen):
++            for ens_idx in unlocked_trajs:
++                if self.state[traj, ens_idx] != 0 and ens_idx not in seen:
++                    seen.add(ens_idx)
++                    if ens_idx not in owner or augment(owner[ens_idx], seen):
++                        owner[ens_idx] = traj
++                        return True
++            return False
++
++        if all(augment(t, set()) for t in free_trajs):
++            for ens_idx, traj in owner.items():
++                target_ens[traj] = ens_idx
++        else:
++            target_ens = None
++
+         if target_ens is None:
+             logger.error("FATAL: No valid permutation exists!")
+             logger.error(f"self.state:\n{self.state}")
+diff --git a/infretis/core/tis.py b/infretis/core/tis.py
+index fca837b..5ec8d45 100644
+--- a/infretis/core/tis.py
++++ b/infretis/core/tis.py
+@@ -1858,10 +1858,13 @@ def staple_sh(
+             path.get_oriented_sh_region(list(ens_set["all_intfs"]), list(intfs_pp))
+             if isinstance(path, StaplePath) else None
+         )
+-        check_region = (
+-            oriented[0] if oriented is not None
+-            else path.get_sh_region(ens_set["all_intfs"], intfs_pp)
+-        )
++        if oriented is not None:
++            check_region = oriented[0]
++        else:
++            try:
++                check_region = path.get_sh_region(ens_set["all_intfs"], intfs_pp)
++            except ValueError:
++                check_region = sh_region  # no region found now: keep the stored one
+         if not (sh_region[0] == check_region[0] and sh_region[1] == check_region[1]):
+             # print("check log!")
+             logger.warning(f"Stored shooting region does not match calculated one! {sh_region} != {check_region}, {check_region[0]}, {check_region[1]}\

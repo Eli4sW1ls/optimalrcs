@@ -1,6 +1,7 @@
-"""Labelled 3D images of the prepared c-Src / dasatinib system (PyMOL, headless ray tracing).
+"""3D images of the prepared c-Src / dasatinib system (PyMOL, headless ray tracing); labels by annotate_3d.py.
 
     pymol -cq render_3d.py -- [runs/equil1] [figures]
+    ~/anaconda3/envs/test/bin/python annotate_3d.py [figures]          # text, leader lines, crop -> the final PNGs
 
 Uses the whole-molecule snapshot of the last production frame, written with
     gmx trjconv -s prod.tpr -f prod.gro -pbc mol -center -ur compact -o prod_whole.gro   (centre: Protein, out: System)
@@ -8,9 +9,13 @@ Writes:
     src_3d_overview.png  kinase domain: lobes, alphaC, P-loop, hinge, A-loop, loops built by pdbfixer, dasatinib
     src_3d_pocket.png    binding site: K295-E310 salt bridge, gatekeeper T338 + bridging water, hinge H-bonds, CV d
     src_3d_box.png       the simulation box: solvated protein, ions (front half of the box cut away)
-Views are set by rotating the coordinates, so model x/y = screen right/up and +z = towards the viewer; labels are
-pseudoatoms placed in screen coordinates (orthoscopic camera) in front of the structure, with leader lines.
+Views are set by rotating the coordinates, so model x/y = screen right/up and +z = towards the viewer. Labels are
+laid out in model (screen) coordinates as before, but not drawn by PyMOL (its text is sized in A and ends up tiny at
+print resolution): finish() ray-traces the bare structure to <OUT>/raw/<name>.png and writes the labels, projected to
+pixels with the orthoscopic camera (checked against rendered markers to 2 px), to <OUT>/raw/<name>.json.
+annotate_3d.py then draws them with matplotlib at a fixed point size, de-overlaps them in pixel space, and crops.
 """
+import json
 import os
 import sys
 
@@ -19,10 +24,10 @@ from pymol import cmd
 
 _f = globals().get('__script__') or __file__          # under 'pymol -cq', __file__ is PyMOL's own module
 HERE = os.path.dirname(os.path.abspath(_f)) if 'dist-packages' not in _f else os.getcwd()
-args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [a for a in sys.argv[1:] if 'render_3d' not in a]
 RUN = args[0] if args else os.path.join(HERE, 'runs', 'equil1')
 OUT = args[1] if len(args) > 1 else os.path.join(HERE, 'figures')
-os.makedirs(OUT, exist_ok=True)
+os.makedirs(os.path.join(OUT, 'raw'), exist_ok=True)
 WATER_RESID = 13824
 GRO = os.path.join(RUN, 'prod_whole.gro')
 
@@ -57,7 +62,7 @@ def setup():
     cmd.set('dash_color', 'ink')
     cmd.set('label_bg_color', 'white')
     cmd.set('label_bg_transparency', 0.15)
-    _NLAB[0] = 0
+    _LAB.clear()
 
 
 def load(mode, extra=None, keep_h_water=True, origin='sys and resn LIG'):
@@ -86,30 +91,18 @@ def load(mode, extra=None, keep_h_water=True, origin='sys and resn LIG'):
     cmd.transform_selection('sys', M.flatten().tolist(), homogenous=1)
 
 
-_NLAB = [0]
-
-
-def label(xyz, text, size, color='ink', anchor=None, frac=0.82, end=None):
-    """Label at screen position xyz (z in front); optional leader line from anchor to end (default: frac of the
-    way to the label)."""
-    _NLAB[0] += 1
-    name = f'lab{_NLAB[0]}'
-    cmd.pseudoatom(name, pos=[float(v) for v in xyz], label=text)
-    cmd.hide('everything', name)
-    cmd.show('labels', name)
-    cmd.set('label_size', size, name)
-    cmd.set('label_color', color, name)
-    if anchor is not None:
-        a = np.asarray(anchor, float)
+def label(xyz, text, size, color='ink', anchor=None, frac=0.82, end=None, group=None, role='label'):
+    """Label at screen position xyz with an optional leader line from anchor to end (default: frac of the way to the
+    label). Only recorded here; finish() projects it and annotate_3d.py draws it. group: 'L'/'R' (columns, text
+    right/left aligned at xyz), 'T'/'B' (rows), None (free). size is kept only to rank title vs label."""
+    a = None if anchor is None else np.asarray(anchor, float)
+    e = None
+    if a is not None:
         e = np.asarray(end, float) if end is not None else a + frac * (np.asarray(xyz, float) - a)
-        cmd.pseudoatom(name + 'a', pos=a.tolist())
-        cmd.pseudoatom(name + 'e', pos=e.tolist())
-        cmd.hide('everything', name + 'a or ' + name + 'e')
-        cmd.distance(name + 'd', name + 'a', name + 'e')
-        cmd.hide('labels', name + 'd')
-        cmd.set('dash_gap', 0.0, name + 'd')
-        cmd.set('dash_radius', 0.06, name + 'd')
-        cmd.set('dash_color', 'ink2', name + 'd')
+    _LAB.append(dict(xyz=np.asarray(xyz, float), text=text, color=color, anchor=a, end=e, group=group, role=role))
+
+
+_LAB = []
 
 
 def callouts(items, x_left, x_right, z, size, min_dy, x_split):
@@ -129,10 +122,8 @@ def callouts(items, x_left, x_right, z, size, min_dy, x_split):
             ys.append(y)
         for it, y in zip(its, ys):
             a, text, color = np.asarray(it[0], float), it[1], it[2]
-            half = 0.30 * len(text) * abs(size)
             x = x_left if side == 'L' else x_right
-            tx = x - half - 0.5 if side == 'L' else x + half + 0.5
-            label([tx, y, z], text, size, color=color, anchor=a, end=[x, y, z])
+            label([x, y, z], text, size, color=color, anchor=a, end=[x, y, z], group=side)
 
 
 def callout_rows(items, y_split, gap, z, size, pad=1.0):
@@ -151,19 +142,40 @@ def callout_rows(items, y_split, gap, z, size, pad=1.0):
         shift = (np.mean([it[0][0] for it in its]) - np.mean(xs))   # re-centre the row on its anchors
         for it, x in zip(its, xs):
             label([x + shift, y, z], it[1], size, color=it[2], anchor=np.asarray(it[0], float),
-                  end=[x + shift, y - 0.35 * abs(size) if side == 'T' else y + 0.45 * abs(size), z])
+                  end=[x + shift, y, z], group=side)
 
 
 def finish(fname, sel, w, h, buffer, slab=None):
+    """Ray-trace the bare structure and write the projected labels (annotate_3d.py draws them)."""
+    for lab in _LAB:                                 # the zoom must include the label positions
+        cmd.pseudoatom('zl', pos=[float(v) for v in lab['xyz']])
+    cmd.hide('everything', 'zl')
     cmd.reset()
-    cmd.zoom(sel, buffer)
+    cmd.zoom(sel.replace('lab*', 'zl'), buffer)
     if slab is None:
         cmd.clip('slab', 400)
     else:
         cmd.clip('slab', slab[0], slab[1])
+    v = cmd.get_view()
+    R, cam, o = np.array(v[:9]).reshape(3, 3), np.array(v[9:12]), np.array(v[12:15])
+    hh = 2 * abs(cam[2]) * np.tan(np.radians(cmd.get_setting_float('field_of_view') / 2))
+    ww = hh * w / h
+
+    def px(x):
+        if x is None:
+            return None
+        pc = (np.asarray(x, float) - o) @ R + cam
+        return [float(w / 2 + pc[0] / ww * w), float(h / 2 - pc[1] / hh * h)]
     cmd.ray(w, h)
-    cmd.png(os.path.join(OUT, fname), dpi=300)
-    print('wrote', fname)
+    base = os.path.join(OUT, 'raw', os.path.splitext(fname)[0])
+    cmd.png(base + '.png', dpi=300)
+    json.dump(dict(png=base + '.png', out=os.path.join(OUT, fname), W=w, H=h, px_per_A=float(w / ww),
+                   palette={k: '#' + v[2:] for k, v in PAL.items()},
+                   labels=[dict(text=lab['text'], color=lab['color'], pos=px(lab['xyz']), anchor=px(lab['anchor']),
+                                end=px(lab['end']), group=lab['group'], role=lab['role']) for lab in _LAB]),
+              open(base + '.json', 'w'), indent=1)
+    _LAB.clear()
+    print('wrote', base + '.png/.json')
 
 
 def overview():
@@ -208,7 +220,7 @@ def overview():
     for a, b in BUILT:
         items.append((anc(f'prot and name CA and resi {a}-{b}'), f'built {a}–{b}', 'red'))
     callouts(items, ca[:, 0].min() - 4, ca[:, 0].max() + 4, front, -3.0, 5.0, cen[0])
-    label([cen[0], ca[:, 1].max() + 9, front], 'c-Src kinase domain + dasatinib (last production frame)', -3.0,
+    label([cen[0], ca[:, 1].max() + 9, front], 'c-Src kinase domain + dasatinib (last production frame)', -3.0, role='title',
           color='ink2')
     finish('src_3d_overview.png', 'prot or lab*', 2400, 1800, 1)
 
@@ -269,13 +281,18 @@ def pocket():
     mn, mx = np.array(cmd.get_extent(view))
     lc = com('lig')
     front = lc[2] + 10            # inside the clipping slab (+-13 A around the ligand)
-    items = [('prot and resi 295 and name NZ', 'K295', 'ink'), ('prot and resi 310 and name CD', 'E310 (αC)', 'ink'),
-             ('prot and resi 338 and name OG1', 'T338 (gatekeeper)', 'ink'),
-             ('prot and resi 339 and name O', 'E339 O', 'ink'), ('prot and resi 341 and name SD', 'M341 (hinge)', 'ink'),
-             ('prot and resi 404 and name CG', 'D404', 'ink'), ('prot and resi 405 and name CZ', 'F405 (DFG)', 'ink'),
-             ('wat and name OW', 'bridging water', 'blue'), ('lig and name CL', 'dasatinib', 'ink'),
-             ('cA or cB', 'CV d', 'magenta')]
-    callout_rows([(com(sel), text, col) for sel, text, col in items], lc[1], 3.0, front, -0.95)
+    items = [('prot and resi 295 and name NZ', 'K295', 'ink', 'L'),
+             ('prot and resi 310 and name CD', 'E310 (αC)', 'ink', 'L'),
+             ('prot and resi 338 and name OG1', 'T338 (gatekeeper)', 'ink', 'L'),
+             ('wat and name OW', 'bridging water', 'blue', 'L'),
+             ('prot and resi 404 and name CG', 'D404', 'ink', 'L'),
+             ('prot and resi 405 and name CZ', 'F405 (DFG)', 'ink', 'L'),
+             ('prot and resi 339 and name O', 'E339 O', 'ink', 'R'),
+             ('lig and name O1', 'dasatinib', 'ink', 'R'),
+             ('cA or cB', 'CV d', 'magenta', 'R'),
+             ('prot and resi 341 and name SD', 'M341 (hinge)', 'ink', 'R')]
+    callouts([(com(sel), text, col, side) for sel, text, col, side in items], mn[0] - 1.5, mx[0] + 1.5, front, -0.95,
+             2.0, lc[0])
     finish('src_3d_pocket.png', view + ' or lab*', 2000, 1300, 1.5, slab=(26, 'lig'))
 
 
@@ -323,7 +340,7 @@ def box():
     front = full_mx[2] + 10
     pc, lc = com('prot'), com('lig')
     label([pc[0], mx[1] + 7, front], f'{n_atoms:,} atoms, truncated dodecahedron; front half of the water cut away',
-          -3.4, color='ink2')
+          -3.4, color='ink2', role='title')
     label([mn[0] + 6, pc[1] + 14, front], 'c-Src kinase domain', -3.4, anchor=com('prot and name CA and resi 258-300'))
     label([mx[0] - 4, lc[1] + 12, front], 'dasatinib', -3.4, anchor=lc)
     w = np.array(cmd.get_coords('wat'))

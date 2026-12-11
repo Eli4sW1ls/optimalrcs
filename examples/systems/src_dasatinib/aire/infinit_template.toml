@@ -1,0 +1,66 @@
+# infinit for c-Src/dasatinib, one basin (@BASIN@) on the GLOBAL lambda (README "One λ for the whole unbinding").
+# Made by aire/prep_infinit.sh; run from <campaign>/@BASIN@/ (paths ../gromacs_input, ../src_orderp.py):
+#     inft infinit -toml infretis.toml          (aire/infinit.sbatch does this, chained, restart-safe)
+# A = lambda < lambda_A: this basin and every lower one (a return to an earlier basin ends the path as A).
+# B = lambda > lambda_B: the next level or anything beyond (skips 1 -> 3/4/5 end as B too; label the reactive path
+# ends by their CVs afterwards). Paths must stay short: no metastable basin may lie between lambda_A and lambda_B,
+# or paths that enter it last its lifetime (Tiwary: 4 ms for state 3, ~0.1 ms for 4/5) and hit maxlength.
+
+[infinit]
+pL = 0.3                          # minimum local crossing probability between interfaces
+initial_conf = "start.g96"        # a frame in this basin, with velocities (prep_infinit.sh)
+lamres = 0.005                    # lambda is dimensionless, ~1 per stage
+skip = 0.1                        # fraction of the first paths skipped when estimating P_cross
+steps_per_iter = [60, 150, 300, 600]
+cstep = -1                        # -1: start by generating the [0-] and [0+] paths
+
+[runner]
+workers = 6                       # 3 x L40S, 2 per GPU, 3 cores each, 6 cores left for Python (as trypsin)
+wmdrun = [                        # no -update gpu: md-vv, and the TIP4P virtual sites
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 0 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 0 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 1 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 1 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 2 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 2 -pin off",
+]
+
+[simulation]
+interfaces = [@LAMBDA_A@, @LAMBDA_B@]
+steps = 60
+seed = 0
+load_dir = "load"
+shooting_moves = ["sh", "sh"]     # infinit rewrites these (sh for [0-]/[0+], wf above)
+
+[simulation.tis_set]
+maxlength = 50000                 # frames of 0.2 ps = 10 ns per path. Barrier crossings out of a basin take
+                                  # 0.01-1 ns; a path that needs more is dwelling somewhere it should not.
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+gmx = "gmx"
+input_path = "../gromacs_input"   # conf.g96 (template), topol.top, LIG/, posre.itp, index.ndx, grompp.mdp
+timestep = 0.002
+subcycles = 100                   # 0.2 ps per frame. x+v trr of 69k particles: ~1.7 MB per frame, ~8 GB per ns
+                                  # of path; the active paths of ~10-20 ensembles need a few TB-free scratch
+temperature = 300                 # infretis writes ref-t; grompp.mdp must not contain it
+gmx_format = "g96"
+maxwarn = 1
+
+[orderparameter]
+class = "SrcDasatinibCV"
+module = "../src_orderp.py"
+conf = "../gromacs_input/conf.gro"
+ref = "../gromacs_input/ref.gro"
+lam = "global"                    # order.txt: lambda, then the 25 CVs (the full pool for the committor fit)
+
+[output]
+data_dir = "./"
+screen = 1
+pattern = true
+delete_old = true
+keep_maxop_trajs = true           # required by infinit with delete_old (keeps the highest-lambda paths)
