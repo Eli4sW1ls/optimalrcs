@@ -240,7 +240,7 @@ def _reference(cfg, pool, model, k, prev_model, prev_interfaces, paths, mode, lo
                 gate_ok=bool(gate['ok']), gate_fails=gate['fails'][:20])
 
 
-def dp_set(model, paths, ic, mode, run_dir, rpaths, log):
+def dp_set(model, paths, ic, mode, run_dir, rpaths, log, pool=None):
     """The dp placement ([interfaces] method = "dp"): levels (measured from the run in `run_dir` if levels =
     "measured"; the model's if no set is feasible on them), place_dp, then on the shooting-region lengths (`rpaths`)
     [interfaces] regions = "split" (default: split windows > max_len_ratio x the median), true (evening and balance)
@@ -260,7 +260,9 @@ def dp_set(model, paths, ic, mode, run_dir, rpaths, log):
     tries = [('measured levels', lm, ic)]
     if lm is not model:
         tries.append(('model levels', model, ic))
-    tries += [(f'{name} without the p-floor', m, dict(ic, p_floor=0.0)) for name, m, _ in list(tries)]
+    # (the end-pair floors p_floor_first / p_floor_last go too: they default to p_floor, but a config may set them)
+    tries += [(f'{name} without the p-floor', m, dict(ic, p_floor=0.0, p_floor_first=0.0, p_floor_last=0.0))
+              for name, m, _ in list(tries)]
     placed = None
     for i, (name, m, c_) in enumerate(tries):
         if i:
@@ -281,10 +283,71 @@ def dp_set(model, paths, ic, mode, run_dir, rpaths, log):
     elif reg is True:                   # the full evening step and balance (off by default: uniform path lengths
         placed = itf.even_regions(lm, paths, placed, ic, mode, log=log, rpaths=rpaths)    # are no optimum)
         placed = itf.balance_regions(lm, paths, placed, ic, mode, log=log, rpaths=rpaths)
+    if float(ic.get('duration_budget', 0) or 0) > 0:     # split windows whose moves take too long (metastable basins)
+        if ic.get('duration_history', 'last') == 'all' and pool is not None:
+            dpaths = _exit_history(pool, model, ic, run_dir, rpaths, log)
+        else:
+            dpaths = list(rpaths if rpaths is not None else paths) + itf.long_moves(
+                run_dir, model, state_cv=int(ic.get('state_cv', 0)), min_len=int(ic.get('duration_min_len', 2000)))
+        placed = itf.duration_splits(lm, paths, placed, ic, mode, log=log, dpaths=dpaths)
+        if not placed['check']['ok']:
+            placed = _repair_set(placed, paths, ic, mode, log)
     if not placed['check']['ok']:
         common.say(f'placement (dp): fails {placed["check"]["fails"]} on the stored paths', log=log)
         return None
     return placed
+
+
+def _exit_history(pool, model, ic, run_dir, rpaths, log):
+    """The duration rule's data: every earlier staple pass (the loop's pool and [interfaces] duration_history_dirs):
+    stored paths under `model` plus the long unfinished moves of their run directories; frames counted equally (the
+    ensemble weights hid rare traps: OAH-G5 replay 2026-12-11). A run the pool does not hold (a verification) adds its own
+    paths."""
+    src = itf.history_sources(pool, ic)
+    have = {wd for _, _, wd in src if wd}
+    extra = list(rpaths) if (rpaths is not None and run_dir and run_dir not in have) else []
+    ed = itf.build_exit_data(src, model, ic, extra=extra, extra_long_dirs=[run_dir] if run_dir else [],
+                             state_cv=int(ic.get('state_cv', 0)), start=ic.get('duration_start', 'frame'),
+                             stat=ic.get('duration_stat', 'q'), weighted=bool(ic.get('duration_weighted', False)))
+    common.say(f'placement: duration data of {len(src)} earlier passes ({len(ed)} series, '
+               f'{len(ed.gate_extra)} long moves)', log=log)
+    return ed
+
+
+def _repair_set(placed, paths, ic, mode, log, max_removals=8):
+    """A set that fails the final spacing check keeps its interfaces except the offenders: one failing interface at a
+    time loses the duration-added interface nearest to it (else the failing interior interface itself), then the check
+    is redone. (OAH-G5 pass 5, 2026-12-11: one gap of 0.03 at one of 20 interfaces discarded the whole set; the natural
+    plan that replaced it had no duration split and three windows of 16000-31000 frames.)"""
+    lv = [float(v) for v in placed['interfaces']]
+    added = [float(m_['lam']) for m_ in placed.get('refilled', []) if m_.get('kind') in ('split', 'swept')]
+    cfg = dict(ic, max_empty=float(ic.get('duration_max_empty', ic.get('max_empty', ic.get('eps', 0.01)))))
+    chk = placed['check']
+    removed = []
+    for _ in range(max_removals):
+        if chk['ok'] or len(lv) <= 4:
+            break
+        kind, where, val = chk['fails'][0]
+        if kind in ('empty_region', 'region_frames'):
+            near = [where - 2, where - 1, where]                  # window of ensemble e: interfaces e-2 .. e
+        elif kind in ('gap', 'gap_b'):
+            near = [where, where + 1]
+        elif kind in ('single_step_turns', 'bandwidth'):
+            near = list(range(1, len(lv) - 1))
+        else:
+            near = [where]
+        near = [i_ for i_ in near if 1 <= i_ <= len(lv) - 2]
+        cand = [i_ for i_ in near if any(abs(lv[i_] - a_) < 1e-9 for a_ in added)] or near
+        if not cand:
+            break
+        i_ = min(cand, key=lambda j: abs(j - where))
+        removed.append((kind, round(lv[i_], 5)))
+        lv = lv[:i_] + lv[i_ + 1:]
+        chk = itf.check(paths, lv, cfg, mode)
+    if removed:
+        common.say(f'placement (dp): final check repaired by removing {removed}; '
+                   + ('now passes' if chk['ok'] else f'still fails {chk["fails"]}'), log=log)
+    return dict(placed, interfaces=lv, check=chk, repaired=removed)
 
 
 def _place_dp(cfg, pool, model, view, paths, k, mode, log):
@@ -301,7 +364,7 @@ def _place_dp(cfg, pool, model, view, paths, k, mode, log):
         except Exception as e:                               # noqa: BLE001
             common.say(f'infinit set: not reported ({type(e).__name__}: {e})', log=log)
     rp = itf.region_paths(pool, model, state_cv=system['state_cv'], n_passes=int(ic.get('region_passes', 1)))
-    placed = dp_set(model, paths, ic, mode, last_run_dir(pool), rp, log)
+    placed = dp_set(model, paths, ic, mode, last_run_dir(pool), rp, log, pool=pool)
     if placed is None:
         common.say('placement (dp): natural plan instead', log=log)
     return placed
@@ -344,24 +407,45 @@ def one_pass(cfg, pool, k, prev_model, prev_params, mode, log, cvs=None, prev_in
         intfs = placed['interfaces']
         common.say(f'pass {k}: fits, lambda and interfaces from {fit_file} (resuming)', log=log)
     else:
-        # 1. teacher (all CVs by default), 1b. CV screening (the student's inputs), 2. student and export: all on the GPU
-        with gpu.exclusive(log=log, what=f'fits of pass {k}') as gpu_wait:
-            t0 = time.time()
-            tinfo = teach(cfg, pool, k, prev_model, log, cvs=cvs)
-            common.say(f'teacher: {tinfo}', log=log)
+        # A pass interrupted after its fits but before fit.json (diagnostics, placement) resumes from the fitted
+        # lambda (models.json, written right after the export), so a placement setting can be changed without
+        # refitting. Only if the model file is unchanged (md5) and the pool has no newer data than at the fit; the
+        # pool's labels are this pass's teacher labels (the next teacher overwrites them only in pass k + 1).
+        models_file = os.path.join(pdir, 'models.json')
+        fm = manifest.read(models_file) if os.path.isfile(models_file) else None
+        if fm is not None and not (os.path.isfile(fm['model']) and manifest.md5(fm['model']) == fm['model_md5']
+                                   and fm['pool_last'] == pool.passes()[-1]):
+            common.say(f'pass {k}: {models_file} does not match the model file or the pool: refitting', log=log)
+            fm = None
+        if fm is not None:
+            model_path, tinfo, sinfo, scr, specs = fm['model'], fm['teacher'], fm['student'], fm['screen'], fm['specs']
+            fit_seconds, gpu_wait = fm['fit_seconds'], fm['gpu_wait_seconds']
             view = _view(pool, cfg, need_labels=True)
-            specs = list(cvs) if cvs is not None else list(view.cv_names)
-            scr = None
-            if screen.enabled(cfg, view):
-                # candidates: [screen] cvs if set (WQ: the positions, not the state CV s), otherwise every CV of the
-                # system; either way the full list each pass, so a CV dropped earlier can come back
-                base = list(cfg.get('screen', {}).get('cvs') or view.cv_names)
-                scr = screen.run(view, cfg, base, seed=int(cfg.get('seed', 0)) + k, log=log)
-                specs = scr['kept']
-            model_path, params, sinfo, view = learn(cfg, pool, k, prev_params, log, specs=specs, view=view,
-                                                    front_s=tinfo.get('provisional_b'))
+            common.say(f'pass {k}: teacher and student from {models_file} (resuming after the fits)', log=log)
+        else:
+            # 1. teacher (all CVs by default), 1b. CV screening (the student's inputs), 2. student and export: all on
+            # the GPU
+            with gpu.exclusive(log=log, what=f'fits of pass {k}') as gpu_wait:
+                t0 = time.time()
+                tinfo = teach(cfg, pool, k, prev_model, log, cvs=cvs)
+                common.say(f'teacher: {tinfo}', log=log)
+                view = _view(pool, cfg, need_labels=True)
+                specs = list(cvs) if cvs is not None else list(view.cv_names)
+                scr = None
+                if screen.enabled(cfg, view):
+                    # candidates: [screen] cvs if set (WQ: the positions, not the state CV s), otherwise every CV of
+                    # the system; either way the full list each pass, so a CV dropped earlier can come back
+                    base = list(cfg.get('screen', {}).get('cvs') or view.cv_names)
+                    scr = screen.run(view, cfg, base, seed=int(cfg.get('seed', 0)) + k, log=log)
+                    specs = scr['kept']
+                model_path, params, sinfo, view = learn(cfg, pool, k, prev_params, log, specs=specs, view=view,
+                                                        front_s=tinfo.get('provisional_b'))
+            fit_seconds = time.time() - t0
+            manifest.write(models_file, model=model_path, model_md5=manifest.md5(model_path),
+                           pool_last=pool.passes()[-1], teacher=tinfo,
+                           student={key: v for key, v in sinfo.items() if key != 'checkpoints'}, screen=scr,
+                           specs=specs, fit_seconds=fit_seconds, gpu_wait_seconds=gpu_wait)
         model = LambdaModel(model_path)
-        fit_seconds = time.time() - t0
         # 3. diagnostics: prospective (old model on the newest data, before this refit used them) and stability
         newest = pool.passes()[-1]
         diag = dict(new=dict(zq=diagnostics.zq_profile(model, view, view.pass_of_frame == newest),
@@ -542,11 +626,11 @@ def last_run_dir(pool):
         return None
 
 
-def _freeze_place(model, paths, intfs, ic, mode, log, rpaths=None, run_dir=None):
+def _freeze_place(model, paths, intfs, ic, mode, log, rpaths=None, run_dir=None, pool=None):
     """Placement of a freeze / verification round: dp_set afresh on the given paths with method = "dp" (the thinning
     of `intfs` if it finds no set), otherwise thinning and refill of `intfs` (interfaces.place)."""
     if ic.get('method', 'plan') == 'dp':
-        placed = dp_set(model, paths, ic, mode, run_dir, rpaths, log)
+        placed = dp_set(model, paths, ic, mode, run_dir, rpaths, log, pool=pool)
         if placed is not None:
             return placed
         common.say('placement (dp): thinning the given set instead', log=log)
@@ -606,7 +690,7 @@ def freeze(cfg, state, pool, log, name='production', start=None, start_paths=Non
         # [interfaces] length_budget_verify: the length budget of verification rounds 2.. (round 1 re-places the
         # set the finished verify_1 ran, so it keeps length_budget)
         icr = dict(ic, length_budget=ic['length_budget_verify']) if r > 0 and 'length_budget_verify' in ic else ic
-        placed = _freeze_place(model, paths, intfs, icr, mode, log, rpaths=rpaths, run_dir=lrun)
+        placed = _freeze_place(model, paths, intfs, icr, mode, log, rpaths=rpaths, run_dir=lrun, pool=pool)
         intfs = placed['interfaces']
         vdir = os.path.join(cfg['loop_dir'], f'{pre}verify_{r + 1}')
         os.makedirs(vdir, exist_ok=True)
@@ -641,6 +725,32 @@ def freeze(cfg, state, pool, log, name='production', start=None, start_paths=Non
 def own_paths(raw, state_cv):
     """[(lam, s, w)] of a run's own accepted paths (the arrays `interfaces.check` takes)."""
     return [(o[:, 0], o[:, 1 + state_cv], float(W.max())) for o, W in zip(raw['ops'], raw['W']) if W.max() > 0]
+
+
+def _duration_check(run_dir, model, own, intfs, ic, mode, state_cv, recheck, label, log):
+    """Move durations on the run itself: per window the duration_q (0.9) quantile of the frames lambda takes to leave
+    it (`interfaces.window_exit`) on the run's own paths plus its long unfinished moves (`interfaces.long_moves`; the
+    moves the run never accepted, which the spacing checks cannot see: OAH-G5 verify_1 / v2_verify_1, 2026-12-10,
+    passed them with moves of 20000-70000 frames). Fails ('duration', e, frames) above duration_check_factor (default
+    2) x [interfaces] duration_budget, the margin over the placement's target so that a window placed just under the
+    budget does not fail on its own run's noise. Off (nothing measured) without a duration_budget."""
+    budget = float(ic.get('duration_budget', 0) or 0)
+    if budget <= 0:
+        return []
+    lim = budget * float(ic.get('duration_check_factor', 2.0))
+    qd = float(ic.get('duration_q', 0.9))
+    try:
+        lm = itf.long_moves(run_dir, model, state_cv=state_cv, min_len=int(ic.get('duration_min_len', 2000)))
+    except Exception as e:                                   # noqa: BLE001
+        common.say(f'{label} move durations: long moves not read ({type(e).__name__}: {e})', log=log)
+        lm = []
+    lam_all = itf._exit_series(list(own) + lm)
+    ex = {e: itf.window_exit(lam_all, L, R, qd) for e, L, M, R in itf.ensembles_of(intfs, mode) if e >= 2}
+    recheck['exit_frames'] = {int(e): v[0] for e, v in ex.items()}
+    common.say(f'{label} move durations: q{int(100 * qd)} exit frames per window (ensembles 2..) '
+               f'{[None if not np.isfinite(v[0]) else int(v[0]) for v in ex.values()]} ({len(lm)} long unfinished '
+               f'moves); limit {lim:.0f}', log=log)
+    return [('duration', int(e), float(v[0])) for e, v in ex.items() if np.isfinite(v[0]) and v[0] > lim]
 
 
 def _p_floor(run_dir, ic, recheck, label, log):
@@ -736,6 +846,7 @@ def run_and_check(cfg, pool, pdir, model, model_path, intfs, mode, cycles, seed,
         recheck['fails'].append(('accepted_paths_with_empty_shooting_region', -1, n_empty))
     if mode == 'staple':
         recheck['fails'] += _p_floor(run_dir, ic, recheck, label, log)
+    recheck['fails'] += _duration_check(run_dir, model, own, intfs, ic, mode, system['state_cv'], recheck, label, log)
     recheck['ok'] = not recheck['fails']
     common.say(f'{label} re-check on its own paths: {"OK" if recheck["ok"] else recheck["fails"]}'
                + (f'; reported only: {recheck["notes"][:6]}' if recheck.get('notes') else '') + '\n'

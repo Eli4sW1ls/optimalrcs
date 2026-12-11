@@ -1,0 +1,61 @@
+# StapleTIS for c-Src/dasatinib on Aire (one stage of README "CVs per stage" per run directory), the layout of the
+# trypsin seed_staple run: $BASE/gromacs_input/ (shared) and $BASE/staple/ (this file as infretis.toml,
+# src_orderp.py, load/). Run from $BASE/staple, so all paths are ../gromacs_input.
+#
+# The FULL unbinding (stage 2 of aire/AIRE.md): state 1 -> committed unbound, on the single global lambda
+# (lam = "global", README "One lambda for the whole unbinding"; committed unbound = lambda >= 5 <=> d_clear >= 0.80).
+# Interfaces: PLACEHOLDER until the per-basin infinit runs are done; then the union of their interfaces from
+# lambda_A(b1) to 5, with interfaces inside every basin (check on the infinit paths). load/: one staple per
+# ensemble cut from the infinit paths (trypsin seed_staple/make_seeds.py), already on this lambda.
+
+[runner]
+workers = 6                 # 3 x L40S, 2 workers per GPU, 3 cores each, 6 cores for Python (trypsin AIRE.md)
+wmdrun = [                  # no -update gpu: grompp.mdp uses integrator = md-vv
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 0 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 0 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 1 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 1 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 2 -pin off",
+    "gmx mdrun -ntmpi 1 -ntomp 3 -nb gpu -pme gpu -bonded gpu -gpu_id 2 -pin off",
+]
+
+[simulation]
+interfaces = [-0.15, 0.10, 0.40, 0.80, 1.20, 2.00, 3.00, 4.00, 5.00]   # PLACEHOLDER (see top)
+steps = 5000
+seed = 0
+load_dir = "load"
+shooting_moves = ["sh", "sh", "sh", "sh", "sh", "sh", "sh"]
+mode = "staple"
+staple_infinite_swap = true
+
+[simulation.tis_set]
+maxlength = 200000          # frames x 0.1 ps = 20 ns cap per staple path (as trypsin)
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+timestep = 0.002
+gmx_format = "g96"
+input_path = "../gromacs_input"     # = src_infinit/gromacs_input (aire/prep_infinit.sh)
+gmx = "gmx"
+subcycles = 50              # 0.1 ps per order-parameter frame
+temperature = 300
+maxwarn = 1
+
+[orderparameter]
+class = "SrcDasatinibCV"
+module = "src_orderp.py"
+conf = "../gromacs_input/conf.gro"
+ref = "../gromacs_input/ref.gro"
+lam = "global"              # order.txt: lambda, then the 25 CVs of CV_NAMES (d first)
+
+[output]
+data_dir = "./"
+screen = 1
+pattern = true
+delete_old = true
+keep_maxop_trajs = false

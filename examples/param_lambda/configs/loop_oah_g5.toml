@@ -39,6 +39,7 @@ cvs = ['d_ring', 'd_z', 'rho', 'd_site', 'cos_head', 'cos_tors', 'cos_ang',
        'host_rmsd', 'd_n_rim', 'n_n_rim', 'd_n_coo', 'ring_tilt', 'n_gap', 'sw_a', 'sw_b', 'sw_c']
 
 [teacher]
+warm_start = false                  # cold start every pass (linear ramp in the state CV), 2026-12-08
 iters_per_cv = 500                  # 39 inputs: 500 x 39 + 5000 = 24500 iterations
 iters_base = 5000
 max_iter_cap = 40000
@@ -49,13 +50,37 @@ n_b = 10                            # paths reaching B for the real B (pass 0 ha
                                     # transition (staple fits: q ~0.03 at 0.5, ~0.6 at 0.8), lambda linear beyond it
 
 [interfaces]
-length_budget = 60000               # frames. 20000 split verify_1 long regions near B into 9 interfaces within lambda 1.95-2.0; infretis crashed at start (zero swap weights)
 # 2026-12-07, after pass 2's placement fell to the no-floor fallback (10 interfaces at q ~ 1 in lambda 1.42-1.51, then an
 # infretis deadlock): (1) measured levels at q >= 0.999 (flat iSTAR P_A on 29 / 53 paths) take the model's level;
 # (2) the first pair (the dry pocket's steep exit, measured p 0.05 to the first interface) needs p >= 0.1, and the
 # window next to A is not failed for empty shooting regions (narrow; infretis rejects those moves as NSG)
+# 2026-12-10: move durations instead of shooting-region lengths. The committor is flat in two metastable basins (lambda ~1.76,
+# q ~0.18; lambda ~1.943, q ~0.67, guest on the rim): the dp placed nothing there and verify_1 / v2_verify_1 moves stayed in
+# lambda 1.941-1.945 for 20000-70000 frames. duration_budget splits every window whose 90% exit time (own paths + long
+# unfinished moves) exceeds it; inside the bands lambda changes by ~3e-4 per frame, so interfaces 1e-4 apart pass the gap rule
+# and have no more NSG. Replay on verify_1 (budget 300): 64000 -> <= 480 frames per window, 19 interfaces. The shooting-region
+# split rule (regions = "split", with split_min_gap 0.005) then only added 4 interfaces for one window 479 -> 381: off.
+# The re-check fails a window above duration_check_factor (2) x the budget.
+duration_budget = 500
+# 2026-12-11: the duration rule reads every earlier staple pass (the loop's pool plus the archived first loop run, whose
+# stored paths and long moves are replayed under the new lambda: the CVs are stored), frames counted equally. Replay of
+# passes 3-6 on the next run's own data: pass 4 max q90 82770 -> 1973 frames (the lambda 1.94 trap, absent from the previous
+# pass alone), pass 5 31046 -> 1160; ensemble weights (path-uniform starts) hid the traps and are off.
+duration_history = "all"
+duration_history_dirs = ["/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/old_run1_2026-12-11"]
+# 2026-12-10: duration splits cap only the empty shooting-region fraction (NSG rejections, no MD). Pass-2 replay: the
+# split at 1.17994 gives p_empty 0.10 in its window and brings every window under the budget (max q90 451 frames);
+# the default cap (eps 0.01) refused it and left ensemble 4 at 542 frames (path 4: only NCR rejections)
+duration_max_empty = 0.15
+regions = false
 levels_q_max = 0.999
-p_floor_first = 0.1
+p_floor_first = 0.25
+# 2026-12-10: end pairs held to r <= 4 (REPORT.md, learned lambda: r ~18 cost 6x in Z and cc); pass 2 had p 0.13 (A) and
+# 0.11 (B) with p_floor_first 0.1 and no floor on the last pair
+p_floor_last = 0.25
+# every pair (r <= 4, REPORT.md): the pass-1 replay had two interior pairs at p 0.05 with the default 0.05. If no set
+# passes, the dp falls back to the same levels without any p-floor (logged). The run re-check (_p_floor) uses it too.
+p_floor = 0.25
 empty_region_first = false
 # measured-window bans off: they compare the last run's interface positions (lambda_k-1) with lambda_k values, which
 # is meaningless when the lambda scale changes (scale_eps below); with them on, every first interface was banned
@@ -71,9 +96,13 @@ scale_eps = 1e-6
 # teacher): beta 30 lowers the error in every region, overall 0.60 -> 0.51 (seed range 0.50-0.51), near A 1.9 -> 1.4;
 # Huber alone 0.57 (noisy), beta 30 + Huber 0.76 (worse). weight decay, lr, a 32x32 net and noise_q did not help.
 beta = 30.0
+warm_start = false                  # the default is true: a warm-started student was ~2x rougher than its teacher at the gate levels (delta 0.54 vs 0.26 for a retrain; offline 2026-12-08)
+# the pass-1 validation block holds 447 valid frames, all in the A basin: no slab of the spread has 20 frames, spread is nan and the
+# checkpoint is picked on sdzqs alone; below this many valid frames the checkpoint is selected on training pieces
+min_select_frames = 50000
 
 [stop]
-max_passes = 4
+max_passes = 7
 max_md_steps = 1e12
 
 [plots]

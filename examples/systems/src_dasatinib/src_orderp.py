@@ -1,14 +1,15 @@
 """Order parameter + CV pool for c-Src kinase / dasatinib unbinding (infretis external order parameter + analysis).
 
-System: examples/systems/src_dasatinib (PDB 3G5D chain B, chicken c-Src numbering, amber99sb-ildn + GAFF2 + TIP3P).
-Mechanism to test (Tiwary, Mondal & Berne, Sci. Adv. 3, e1700014, 2017): metastable intermediates, ordered inside
-the pocket but branched at the exit (their rate matrix, SI Table S2, also has direct 1 -> 3/4/5 transitions)
+System: examples/systems/src_dasatinib (PDB 3G5D, chicken c-Src numbering). Works for both builds: chain B
+amber99sb-ildn + GAFF2 + TIP3P, and chain A OPLS-AA/L + TIP4P (opls/): same residue numbers and ligand atom names.
+Mechanism to test (Tiwary, Mondal & Berne, Sci. Adv. 3, e1700014, 2017): metastable intermediates
   1 x-ray pose -> 2 K295-E310 salt bridge broken + water-mediated, alphaC rotated out (~1 s)
   -> 3 water breaks the shielded T338 H-bond (4 ms) -> 4/5 E339 / M341 hinge contacts broken (~0.1 ms) -> 6 unbound.
+Their rate matrix (SI Table S2) is not a chain: 1 -> 2/3/4/5 and 2 -> 3/4/5 all occur directly, and ONLY 5 -> 6.
 Their numbering is 3G5D chain A counted 1, 2, ... over the resolved residues: offset 259 before the 298-302 gap
 (Lys36 = K295) and 264 after it (Glu46/Thr74/Glu75/Met77/Asp140 = E310/T338/E339/M341/D404 here).
 
-Columns (CV_NAMES; element 0 drives the interfaces; distances in nm):
+CV pool (CV_NAMES, distances in nm; the order parameter returns [lambda] + these):
   0  d          paper's d: |COM(M341 N, M341 O) - COM(lig N, lig N1)|  (the two hinge H-bond pairs; unbound d > 1.8)
   1  w_TB       paper's w: sum_{a in A} sum_{O} (1-(r/0.6)^6)/(1-(r/0.6)^10), A = {T338 OG1, E339 O, D404 CA},
                 truncated at r = 1.2 nm (the paper gives no D_MAX; the untruncated sum is ~90 and dominated by bulk)
@@ -32,7 +33,29 @@ Columns (CV_NAMES; element 0 drives the interfaces; distances in nm):
   20 d_Ploop    F278 CA - D404 CA (glycine-rich loop closure over the ligand)
   21 d_DFG      F405 CZ - E310 CA (DFG-in / out)
   22 cos_tilt   cos of the angle between the ligand axis (CL -> piperazine N6) and e_x of the pocket frame
+  23 d_clear    clearance: min ligand-protein heavy-atom distance (capped at 1.5 nm)          [committed unbound]
+  24 w_T338_ins waters INSIDE the T338 OG1 - lig N2 H-bond: sum_O s(r_O-OG1 + r_O-N2 - d_T338 - 0.10); ~1 only for a
+                water on the OG1-N2 segment (state 3), ~0 for the side-on bridging water of the bound pose
 s(x) = 1/(1 + exp(kappa x)), kappa = 30 nm^-1 (as the trypsin OP_npneq.py).
+
+Global lambda (lam = "global", the default; the ONE order parameter of every per-basin infinit run and of the full
+StapleTIS run; see README "One lambda for the whole unbinding"):
+    u_k   = (c_k - a_k) / (b_k - a_k)                ramp of stage coordinate c_k between bound (a) and passed (b)
+    s_k   = clip(u_k, 0, 1) + EPS * (u_k - clip(u_k, 0, 1))      slope EPS outside the ramp: lambda still moves
+                                                                inside every basin, so interfaces can sit there
+    P     = s_KE' + s_T338 + s_E339 + s_M341,  s_KE' = max(s_KE, min(1, s_clear))
+    lambda = min(P, 4) + s_clear,  s_clear = max(0, (d_clear - 0.45) / (DCLEAR_B - 0.45))     (no clip above)
+  stage coordinates (LAMBDA_RAMPS, nm; a = bound-basin max/p99 of the 20 ns AMBER run, b = past the step):
+    KE   d_KE                         0.40 -> 0.70   salt bridge broken        (state 1 -> 2)
+    T338 d_T338                       0.50 -> 0.70   T338 H-bond broken        (2 -> 3)
+    E339 d_E339                       0.55 -> 0.80   E339 contact broken       (3 -> 4/5)
+    M341 max(d_M341_N, d_M341_O)      0.45 -> 0.70   M341 hinge H-bonds broken (3 -> 4/5)
+  Levels: state 1 ~ 0, 2 ~ 1, 3 ~ 2, one hinge contact gone ~ 3 (E339 or M341: 4 and 5 in either order land at the
+  same lambda), both gone / on the surface ~ 4, committed unbound lambda >= 5 <=> d_clear >= DCLEAR_B exactly
+  (d_clear >= DCLEAR_B >= every b forces all four terms to >= 1, and s_KE' to 1 if the salt bridge re-closed).
+  A sum is order-agnostic: skipped states (1 -> 3) and other event orders still increase lambda monotonically.
+  No water CV enters lambda on purpose: whether water carries the committor (the paper's claim) is left to the
+  committor fit on the CV pool, not built into the interfaces.
 
 Boxes: orthorhombic (3 numbers) or triclinic (9 numbers in GROMACS order, e.g. the rhombic dodecahedron of
 build_gmx.sh).  Molecules are made whole internally (protein: cumulative MIC along the C-alpha trace).
@@ -65,8 +88,13 @@ except ImportError:                                   # pragma: no cover
 
 CV_NAMES = ['d', 'w_TB', 'd_KE', 'w_KE', 'd_T338', 'w_T338', 'd_M341_N', 'd_M341_O', 'd_E339',
             'rel_x', 'rel_y', 'rel_z', 'lig_rmsd', 'n_contact', 'w_lig', 'w_site', 'd_aC',
-            'rmsd_aC', 'rmsd_Ploop', 'rmsd_Aloop', 'd_Ploop', 'd_DFG', 'cos_tilt']
+            'rmsd_aC', 'rmsd_Ploop', 'rmsd_Aloop', 'd_Ploop', 'd_DFG', 'cos_tilt', 'd_clear', 'w_T338_ins']
 KAPPA = 30.0
+LAMBDA_RAMPS = {'KE': ('d_KE', 0.40, 0.70), 'T338': ('d_T338', 0.50, 0.70), 'E339': ('d_E339', 0.55, 0.80),
+                'M341': ('d_M341', 0.45, 0.70)}        # PROVISIONAL (bound basin, AMBER); recalibrate per force field
+EPS = 0.2                 # slope outside the ramps (in-basin resolution of lambda)
+DCLEAR_A, DCLEAR_B = 0.45, 0.80   # nm; DCLEAR_B = committed unbound, PROVISIONAL until the commitment test
+D_CLEAR_CAP = 1.5
 R_HB_WATER, R_LIG_WATER, R_SITE = 0.35, 0.45, 0.55
 TB_R0, TB_DMAX = 0.6, 1.2
 R_PRE_SITE, R_PRE_LIG = 2.0, 2.4      # nm, prefilter radii (site: T338/E339/D404 + 1.2 nm cut; ligand: half-length + 1 nm)
@@ -253,24 +281,60 @@ class SrcCalc:
         near = np.einsum('ij,ij->i', vp, vp) < R_PRE_LIG ** 2
         r_lp = cd(lig_h, com_lig + vp[near])
         n_contact = float(_rational(r_lp[r_lp < 1.0], 0.45, 6, 12).sum())
+        d_clear = float(min(r_lp.min() if r_lp.size else D_CLEAR_CAP, D_CLEAR_CAP))   # exact below ~1.4 nm (prefilter)
+        r_og = cd(P[self.i_T338][None], wpos)[0]
+        r_n2 = cd(L[self.i_ligN2][None], wpos)[0]
+        w_T338_ins = float(_sig(r_og + r_n2 - d_T338 - 0.10).sum())
 
         d_aC = dist(ca[self._res_ca[310]], ca[self._res_ca[295]])
         d_Ploop = dist(ca[self._res_ca[278]], ca[self._res_ca[404]])
         d_DFG = dist(P[self.i_CZ_F405], ca[self._res_ca[310]])
         return [d, w_TB, d_KE, w_KE, d_T338, w_T338, d_M341_N, d_M341_O, d_E339, *rel, lig_rmsd, n_contact,
-                w_lig, w_site, d_aC, rmsd['aC'], rmsd['Ploop'], rmsd['Aloop'], d_Ploop, d_DFG, cos_tilt]
+                w_lig, w_site, d_aC, rmsd['aC'], rmsd['Ploop'], rmsd['Aloop'], d_Ploop, d_DFG, cos_tilt,
+                d_clear, w_T338_ins]
+
+
+_IDX = {n: i for i, n in enumerate(CV_NAMES)}
+
+
+def _ramp(c, a, b):
+    u = (c - a) / (b - a)
+    cl = np.clip(u, 0.0, 1.0)
+    return cl + EPS * (u - cl)
+
+
+def global_lambda(v):
+    """The single lambda of the whole unbinding from one CV row (list in CV_NAMES order) or an array (..., n_cv)."""
+    v = np.asarray(v, float)
+    c = {n: v[..., _IDX[n]] for n in ('d_KE', 'd_T338', 'd_E339', 'd_clear')}
+    c['d_M341'] = np.maximum(v[..., _IDX['d_M341_N']], v[..., _IDX['d_M341_O']])
+    s = {k: _ramp(c[n], a, b) for k, (n, a, b) in LAMBDA_RAMPS.items()}
+    s_clear = np.maximum(0.0, (c['d_clear'] - DCLEAR_A) / (DCLEAR_B - DCLEAR_A))
+    s['KE'] = np.maximum(s['KE'], np.minimum(1.0, s_clear))
+    lam = np.minimum(s['KE'] + s['T338'] + s['E339'] + s['M341'], 4.0) + s_clear
+    return float(lam) if lam.ndim == 0 else lam
 
 
 class SrcDasatinibCV(OrderParameter):
-    """infretis order parameter: calculate(system) -> CV_NAMES (element 0 = d, nm)."""
+    """infretis order parameter: calculate(system) -> [lambda] + CV_NAMES.
+
+    lam = "global" (default): the single lambda of the module docstring, used by every per-basin infinit run and by
+    the full StapleTIS run, so their paths and interfaces live on one axis. lam = any CV name (e.g. "d") gives that
+    CV as lambda, for tests. order.txt column 1 is lambda, then the full pool in CV_NAMES order.
+    """
 
     def __init__(self, conf='gromacs_input/conf.gro', ref=None, lig_resname='LIG', water_resname='SOL',
-                 water_oxygen='OW'):
-        super().__init__(description='c-Src/dasatinib: hinge distance d + CV pool', velocity=False)
+                 water_oxygen='OW', lam='global'):
+        super().__init__(description=f'c-Src/dasatinib: lambda = {lam} + CV pool', velocity=False)
         self.calc = SrcCalc(conf, ref, lig_resname, (water_resname, water_oxygen))
+        if lam != 'global' and lam not in CV_NAMES:
+            raise ValueError(f'lam = {lam!r} is neither "global" nor one of {CV_NAMES}')
+        self.lam_idx = None if lam == 'global' else CV_NAMES.index(lam)
 
     def calculate(self, system):
-        return self.calc.compute(np.asarray(system.pos, float), system.box)
+        v = self.calc.compute(np.asarray(system.pos, float), system.box)
+        lam = global_lambda(v) if self.lam_idx is None else v[self.lam_idx]
+        return [lam] + list(v)
 
 
 def evaluate(conf, trajs, ref=None, stride=1, start_time=None):
@@ -280,7 +344,8 @@ def evaluate(conf, trajs, ref=None, stride=1, start_time=None):
     rows = []
     for ts in u.trajectory[::stride]:
         dims = np.r_[ts.dimensions[:3] / 10.0, ts.dimensions[3:]]
-        rows.append([ts.time] + calc.compute(u.atoms.positions / 10.0, dims))
+        v = calc.compute(u.atoms.positions / 10.0, dims)
+        rows.append([ts.time, global_lambda(v)] + v)
     return np.array(rows)
 
 
@@ -296,7 +361,7 @@ def main():
     a = ap.parse_args()
     if a.cmd == 'eval':
         X = evaluate(a.conf, a.traj, a.ref, a.stride)
-        hdr = 'time_ps ' + ' '.join(CV_NAMES)
+        hdr = 'time_ps lam_global ' + ' '.join(CV_NAMES)
         if a.out:
             np.savetxt(a.out, X, header=hdr, fmt='%.5g')
         else:

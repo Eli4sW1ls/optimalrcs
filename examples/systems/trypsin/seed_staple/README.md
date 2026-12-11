@@ -106,3 +106,14 @@ A trr frame is 0.76 MB (x and v at every 0.1 ps frame). 1 ns of path = 7.6 GB. W
 and `delete_old = true` only the 23 active paths keep files. `maxlength = 200000` (20 ns) caps one path at 150 GB:
 keep ≥ 300 GB free, or lower it. To keep reactive staples for later analysis, use `../watch_reactive.sh` on this
 directory with a lower `MINFREE_GB`.
+
+## v2 interfaces (2026-12-09): `infretis_v2.toml`
+
+The first Aire run (23 levels, 0.25–0.3 Å steps in the pocket) showed local p+ of 0.04, 0.08, 0.01, 0.02, 0.00, 0.01, 0.04
+in the windows around 1.25–3.05 Å (path types LMR/(LMR+LML) in `infretis_data.txt`), so P(λ) dropped about 10³ per window and
+the pcross/rate errors (rel. 0.13 on the rate, 1.1 on P(1.55..2.15)) were dominated by the first ensembles. The earlier
+check on the infinit paths (p+ 0.4–0.75) was biased by the conditioning on the infinit ensembles. The pocket is steep,
+about 15–18 kT/Å in ln P(λ), so p+ ≈ 1/(exp(g s) + 1) needs s ≈ 0.1 Å for p ≈ 0.15–0.25. The RMS step per frame in the pocket
+is 0.2 Å (1–2.5 Å; 0.14 Å above 3.4 Å), not 0.135, so these windows are narrower than 1 RMS step: NSG rejections are accepted.
+39 levels: 1.0 to 3.3 in 0.1 Å steps, then 3.5, 3.75 and the old levels from 4.06 on (local p 0.2–0.4 there).
+Seeds: `make_seeds.py --src ../infinit --toml infretis.toml --max-len 3000 --compact` finds a valid seed for all 39 ensembles.
