@@ -18,7 +18,8 @@ _MOMENTS_SRC = r"""
 extern "C" __global__ void npneq_moments(
         const double* __restrict__ rh, const double* __restrict__ yh, const double* __restrict__ env,
         const double* __restrict__ w, const double* __restrict__ v, const double gamma,
-        const long long n_trans, double* __restrict__ out)
+        const long long n_trans, const long long* __restrict__ i0, const long long* __restrict__ i1,
+        double* __restrict__ out)
 {
     // rows 0..M-1 of sg hold g_j, row M holds v (for b); +1 padding avoids bank conflicts
     __shared__ double sfa[M * LDS];
@@ -33,9 +34,15 @@ extern "C" __global__ void npneq_moments(
         if (j < TILE) {
             const long long t = t0 + j;
             if (t < n_trans) {
+                // transition t: frames ta -> tb (t -> t+1, or the pair i0[t] -> i1[t])
+#if PAIRS
+                const long long ta = i0[t], tb = i1[t];
+#else
+                const long long ta = t, tb = t + 1;
+#endif
                 // monomials r^ir y^iy env, in the row order of basis_poly_ry
-                const double wt = w[t], ra = rh[t], rb = rh[t + 1], ya = yh[t], yb = yh[t + 1];
-                double fya = env[t], fyb = env[t + 1];
+                const double wt = w[t], ra = rh[ta], rb = rh[tb], ya = yh[ta], yb = yh[tb];
+                double fya = env[ta], fyb = env[tb];
                 int k = 0;
                 for (int iy = 0; iy <= NDEG; ++iy) {
                     double fa = fya, fb = fyb;
@@ -99,14 +106,15 @@ rn = x < lo ? lo : (x > hi ? hi : x);
 """
 
 _BLOCK = 256
+_NO_PAIRS = cp.zeros(1, dtype=cp.int64)  # placeholder for i0/i1 of the t -> t+1 kernel (not read)
 _moment_kernels = {}
 _update_kernel = cp.ElementwiseKernel(
     "float64 r, float64 rh, float64 yh, float64 env, raw float64 a, int32 ndeg, float64 lo, float64 hi",
     "float64 rn", _UPDATE_SRC, "polybasis_update")
 
 
-def _moments_kernel(ndeg, stable, gamma_all_frames, stable_negative, equilibrium=False):
-    key = (ndeg, bool(stable), bool(gamma_all_frames), bool(stable_negative), bool(equilibrium))
+def _moments_kernel(ndeg, stable, gamma_all_frames, stable_negative, equilibrium=False, pairs=False):
+    key = (ndeg, bool(stable), bool(gamma_all_frames), bool(stable_negative), bool(equilibrium), bool(pairs))
     if key not in _moment_kernels:
         m = (ndeg + 1) * (ndeg + 2) // 2
         # largest tile of frames whose basis values fit in 46 KB of shared memory
@@ -116,7 +124,7 @@ def _moments_kernel(ndeg, stable, gamma_all_frames, stable_negative, equilibrium
                 f"-DNACC={nacc}", f"-DBLOCK={_BLOCK}", f"-DSTABLE={int(bool(stable))}",
                 f"-DGAMMA_ALL={int(bool(gamma_all_frames))}",
                 f"-DSTABLE_SIGN={'-1.0' if stable_negative else '1.0'}",
-                f"-DEQ={int(bool(equilibrium))}")
+                f"-DEQ={int(bool(equilibrium))}", f"-DPAIRS={int(bool(pairs))}")
         _moment_kernels[key] = (cp.RawKernel(_MOMENTS_SRC, "npneq_moments", options=opts), tile)
     return _moment_kernels[key]
 
@@ -150,23 +158,32 @@ class PolyBasisRY:
         return fk
 
     def transition_moments(self, w, v, gamma=0.0, stable=False, gamma_all_frames=False, stable_negative=False,
-                           equilibrium=False):
+                           equilibrium=False, t0=None, t1=None):
         """akj = sum_t fa_k (fb_j - fa_j (1 + gamma)) w and b_k = sum_t fa_k v, over
         the transitions t -> t+1 (w and v have length N-1).
         With gamma_all_frames=True, akj = sum_t fa_k (fb_j w - fa_j (w + gamma)).
         With stable=True, akj = sum_t fa_k fa_j w, negated if stable_negative.
         See nonparametrics.npneq for these conventions (POSSIBLE_BUG).
         With equilibrium=True (NPq), akj = sum_t df_k df_j w and b_k = sum_t df_k v,
-        with df = fb - fa; gamma and the other flags are then ignored."""
-        kernel, tile = _moments_kernel(self.n, stable, gamma_all_frames, stable_negative, equilibrium)
-        n_trans = self.r_hat.shape[0] - 1
+        with df = fb - fa; gamma and the other flags are then ignored.
+        With t0, t1 (int arrays of equal length), the sums run over the transitions
+        t0[i] -> t1[i] instead, and w and v hold one value per pair."""
+        pairs = t0 is not None
+        kernel, tile = _moments_kernel(self.n, stable, gamma_all_frames, stable_negative, equilibrium, pairs)
+        if pairs:
+            t0 = cp.ascontiguousarray(t0, dtype=cp.int64)
+            t1 = cp.ascontiguousarray(t1, dtype=cp.int64)
+            n_trans = t0.shape[0]
+        else:
+            t0 = t1 = _NO_PAIRS
+            n_trans = self.r_hat.shape[0] - 1
         n_sm = cp.cuda.Device().attributes["MultiProcessorCount"]
         blocks = max(1, min(-(-n_trans // tile), 8 * n_sm))
         m = self.n_basis
         out = cp.empty((blocks, m * (m + 1)), dtype=cp.float64)
         kernel((blocks,), (_BLOCK,),
                (self.r_hat, self.y_hat, self.env, cp.ascontiguousarray(w, dtype=cp.float64),
-                cp.ascontiguousarray(v, dtype=cp.float64), cp.float64(gamma), cp.int64(n_trans), out))
+                cp.ascontiguousarray(v, dtype=cp.float64), cp.float64(gamma), cp.int64(n_trans), t0, t1, out))
         moments = out.sum(0).reshape(m, m + 1)
         return moments[:, :m], moments[:, m]
 

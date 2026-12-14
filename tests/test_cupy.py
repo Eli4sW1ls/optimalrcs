@@ -96,6 +96,26 @@ def lattice_segments(n_segments, n_sites=20, max_half_width=5, seed=0):
     return x_traj / n_sites, b_traj, np.asarray(i_traj)
 
 
+def double_well_paths(n_paths, max_len=300, seed=0):
+    """Short overdamped Langevin paths in V = (x^2 - 1)^2 + 2 y^2 + 0.5 x y, each stopping on its
+    first frame with |x| > 1 (A: x < -1, B: x > 1) or after max_len frames. Returns the CVs
+    (x, y) per frame and the path index; x and y are two independent CVs of the committor."""
+    rng = np.random.default_rng(seed)
+    dt, beta = 2e-3, 3.0
+    x, y = rng.uniform(-0.9, 0.9, n_paths), rng.normal(0, 0.4, n_paths)
+    xs, ys = np.empty((max_len, n_paths)), np.empty((max_len, n_paths))
+    for k in range(max_len):
+        xs[k], ys[k] = x, y
+        fx, fy = -(4 * x * (x * x - 1) + 0.5 * y), -(4 * y + 0.5 * x)
+        x = x + fx * dt + np.sqrt(2 * dt / beta) * rng.normal(size=n_paths)
+        y = y + fy * dt + np.sqrt(2 * dt / beta) * rng.normal(size=n_paths)
+    end = (xs < -1) | (xs > 1)
+    end[0] = False
+    lengths = np.where(end.any(0), end.argmax(0), max_len - 1) + 1
+    X = np.concatenate([np.stack([xs[:n, p], ys[:n, p]], 1) for p, n in enumerate(lengths)])
+    return X, np.repeat(np.arange(n_paths), lengths)
+
+
 def read_2f4k(max_frames=None):
     r_traj = []
     with open(os.path.join(DATA_DIR, "2f4k.CArmsd")) as f:
@@ -317,6 +337,51 @@ class TestPolyBasis(unittest.TestCase):
                     npt.assert_allclose(a, c, rtol=0, atol=1e-8,
                                         err_msg=f"ny={ny} gamma={gamma} stable={stable} {flags}")
 
+    def test_transition_moments(self):
+        # The fused kernel computes the same akj and b as the built basis, up to the order of the
+        # sums. Compared here directly: through the 28x28 solve, which on this one-CV data is
+        # numerically singular (cond(akj) > 1e18), rounding differences grow to ~1e-6 per step.
+        cp, NP = C.cp, C.nonparametrics
+        q = cp.asarray(read_2f4k(10000))
+        b = ((q > 10.5) | (q < 1.0)).astype(cp.float64)
+        r = cp.where(q < 1.0, 1.0, cp.where(q > 10.5, 0.0, cp.clip(1.2 - q / 9, 0, 1)))
+        env = C.orc.envelope_sigmoid(r, 0, 1) * (1 - b)
+        itw = cp.ones(r.shape[0] - 1)
+        v = -(r[1:] - r[:-1]) * itw
+        full = NP._as_basis(C.orc.basis_poly_ry(r, q, 6, env))
+        fused = C.orc.lazy_basis_poly_ry(r, q, 6, env)
+        for gamma, stable, flags in ((0.0, False, {}), (0.1, False, {}), (0.1, True, {}),
+                                     (0.1, False, {"gamma_all_frames": True}),
+                                     (0.1, True, {"stable_negative": True})):
+            a_m, b_m = NP._npneq_accumulate(r, full, itw, gamma, stable, NP.npneq_chunk, **flags)
+            a_f, b_f = fused.transition_moments(itw, v, gamma, stable, **flags)
+            msg = f"gamma={gamma} stable={stable} {flags}"
+            npt.assert_allclose(np_(a_f), np_(a_m), rtol=0, atol=1e-12 * float(cp.abs(a_m).max()), err_msg=msg)
+            npt.assert_allclose(np_(b_f), np_(b_m), rtol=0, atol=1e-12 * float(cp.abs(b_m).max()), err_msg=msg)
+
+    def test_transition_pairs(self):
+        # Explicit pairs t0 -> t1: the consecutive pairs give exactly the t -> t+1 kernel, and the
+        # lag fit (npneq_lag) and the masked fit (train_mask) match the built basis.
+        cp, NP = C.cp, C.nonparametrics
+        fused = C.orc.lazy_basis_poly_ry(self.r, self.y, 6, 1 - self.b)
+        full = C.orc.basis_poly_ry(self.r, self.y, 6, 1 - self.b)
+        itw = NP._npneq_itw(self.r, self.i, None)
+        v = -(self.r[1:] - self.r[:-1]) * itw
+        k = cp.arange(self.r.shape[0] - 1)
+        for got, want in zip(fused.transition_moments(itw, v, 0.1, t0=k, t1=k + 1),
+                             fused.transition_moments(itw, v, 0.1)):
+            npt.assert_array_equal(np_(got), np_(want))
+        for delta_t, stride in ((1, 2), (4, 1), (4, 4)):
+            t0, t1 = NP.lag_transitions(self.b > 0, self.i, delta_t, stride)
+            npt.assert_allclose(np_(NP.npneq_lag(self.r, fused, t0, t1, 0.1)),
+                                np_(NP.npneq_lag(self.r, full, t0, t1, 0.1)), rtol=0, atol=1e-8,
+                                err_msg=f"delta_t={delta_t} stride={stride}")
+        mask = (cp.random.default_rng(3).random(self.r.shape[0] - 1) < 0.3).astype(cp.float64)
+        for flags in ({}, {"gamma_all_frames": True}):
+            npt.assert_allclose(np_(NP.npneq(self.r, fused, self.i, 0.1, train_mask=mask, **flags)),
+                                np_(NP.npneq(self.r, full, self.i, 0.1, train_mask=mask, **flags)),
+                                rtol=0, atol=1e-8, err_msg=str(flags))
+
     def test_npq(self):
         for ny in (2, 6):
             fused = C.orc.lazy_basis_poly_ry(self.r, self.y, ny, 1 - self.b)
@@ -498,16 +563,23 @@ class TestFits(unittest.TestCase):
         self.assertTrue(np.all(r[np_(q.boundary0)] == 0) and np.all(r[np_(q.boundary1)] == 1))
 
     def test_committorne_lazy_basis(self):
-        # The opt-in fused kernels follow the default fit up to rounding.
-        r_traj = read_2f4k(10000)
-        y = C.cp.asarray(r_traj)
+        # The fused kernels follow the default fit up to rounding (exact agreement of akj and b:
+        # TestPolyBasis.test_transition_moments). Each update solves a 28x28 system whose
+        # condition number reaches 1e17-1e19 at some iterations even with two independent CVs, so
+        # rounding differences grow during a fit: after 20 iterations they range over 4e-7..6e-4
+        # depending on the data and seed (and on the GPU, which sets the order of the sums).
+        # 2e-3 covers that, while an error of 1% in gamma already changes the fit by ~1e-2.
+        X, i = double_well_paths(400, seed=1)
+        Xg = C.cp.asarray(X)
         rs = []
         for lazy_basis in (False, True):
             np.random.seed(0)
-            q = C.orc.CommittorNE(boundary0=r_traj > 10.5, boundary1=r_traj < 1.0)
-            q.fit_transform(comp_y=lambda: y, gamma=0.1, max_iter=5, print_step=1000, lazy_basis=lazy_basis)
+            q = C.orc.CommittorNE(boundary0=X[:, 0] < -1, boundary1=X[:, 0] > 1, i_traj=i)
+            q.fit_transform(comp_y=lambda: Xg[:, np.random.randint(2)], gamma=0.1, max_iter=19,
+                            print_step=1000, lazy_basis=lazy_basis)
             rs.append(np_(q.r_traj))
-        npt.assert_allclose(rs[1], rs[0], rtol=0, atol=1e-7)
+        self.assertGreater(np.ptp(rs[0]), 0.9)          # the fit has moved: r spans A to B
+        npt.assert_allclose(rs[1], rs[0], rtol=0, atol=2e-3)
 
     def test_committorne_full_trajectory(self):
         r_traj = read_2f4k()

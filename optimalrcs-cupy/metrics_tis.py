@@ -91,6 +91,37 @@ def _sigma_zq(seg, bins, contrib, nbins):
     return cp.sqrt(cp.maximum(cp.cumsum(diff)[:nbins], 0))
 
 
+class _SortedStarts:
+    """The window starts sorted by (group, bin), as `_sigma_zq` sorts them.
+
+    Neither the groups nor the bins of r depend on the lag time, so the sort and
+    the bookkeeping on it are shared by all lag times of one r_traj; per lag only
+    the contributions change. Gives the same numbers as `_sigma_zq`.
+    """
+
+    def __init__(self, seg, bins, nbins):
+        self.nbins = nbins
+        self.order = cp.argsort(seg * nbins + bins)
+        seg_s, self.bin_s = seg[self.order], bins[self.order]
+        self.first = cp.concatenate([cp.ones(1, dtype=bool), seg_s[1:] != seg_s[:-1]])
+        self.seg_of = cp.cumsum(self.first) - 1
+        same_next = cp.concatenate([seg_s[1:] == seg_s[:-1], cp.zeros(1, dtype=bool)])
+        self.bin_next = cp.where(same_next, cp.concatenate([self.bin_s[1:], cp.zeros(1, dtype=self.bin_s.dtype)]),
+                                 nbins)
+
+    def sigma(self, contrib):
+        nbins = self.nbins
+        if self.order.shape[0] == 0:
+            return cp.zeros(nbins)
+        c_s = contrib[self.order]
+        cs = cp.cumsum(c_s)
+        before_seg = (cs - c_s)[self.first]
+        sq = (cs - before_seg[self.seg_of]) ** 2
+        diff = (cp.bincount(self.bin_s, weights=sq, minlength=nbins + 1)
+                - cp.bincount(self.bin_next, weights=sq, minlength=nbins + 1))
+        return cp.sqrt(cp.maximum(cp.cumsum(diff)[:nbins], 0))
+
+
 def comp_zq_stopped(r_traj, b_traj, i_traj, w_traj=None, dt=1, nbins=200, tau=None):
     """
     Stopped cut profile Z(x, dt), flat at zero for the committor at every dt.
@@ -148,7 +179,7 @@ def comp_zq_stopped_zscore(r_traj, b_traj, i_traj, w_traj=None, dt=1, nbins=200,
 
 
 def _comp_max_zq_stopped(r_traj, b_traj, i_traj, w_traj=None, ldt=None, nbins=200, tau=None, skip_bins=5,
-                         g_traj=None):
+                         g_traj=None, groups=None):
     """
     Worst deviation of the stopped cut profile over all lag times.
 
@@ -162,11 +193,20 @@ def _comp_max_zq_stopped(r_traj, b_traj, i_traj, w_traj=None, ldt=None, nbins=20
     """
     if ldt is None:
         ldt = ldt0
-    tau = stop_index(i_traj, b_traj) if tau is None else tau
+    r_traj, b_traj, w_traj = _cp(r_traj), _cp(b_traj), _cp(w_traj)
+    tau = stop_index(i_traj, b_traj) if tau is None else _cp(tau)
+    grp = _groups(g_traj, i_traj, r_traj.shape[0]) if groups is None else groups
+    # what does not depend on dt (as in comp_zq_stopped_zscore and comp_zq_stopped, once)
+    _, bins, _, starts = _stopped_contributions(r_traj, b_traj, None, 1, nbins, tau)
+    bins_st = bins[starts]
+    srt = _SortedStarts(grp[starts], bins_st, nbins)
     max_z = max_sd = (0, 0)
     for dt in ldt:
-        _, z = comp_zq_stopped_zscore(r_traj, b_traj, i_traj, w_traj, dt, nbins, tau, g_traj)
-        _, zq = comp_zq_stopped(r_traj, b_traj, i_traj, w_traj, dt, nbins, tau)
+        _, _, contrib, _ = _stopped_contributions(r_traj, b_traj, w_traj, dt, nbins, tau)
+        c_st = contrib[starts]
+        zq = cp.cumsum(cp.bincount(bins_st, weights=c_st, minlength=nbins))
+        sigma = srt.sigma(c_st)
+        z = cp.where(sigma > 0, zq / cp.where(sigma > 0, sigma, 1), 0)
         z_dt, sd_dt = float(cp.max(cp.abs(z[skip_bins:]))), float(cp.std(zq))
         if z_dt > max_z[0]:
             max_z = z_dt, dt
@@ -234,10 +274,12 @@ def _cached_max_zq_stopped(rc):
     """`_comp_max_zq_stopped` for the RC's current r_traj, computed once per r_traj."""
     if getattr(rc, '_tau_stopped', None) is None:
         rc._tau_stopped = stop_index(rc.i_traj, rc.b_traj)
+    if getattr(rc, '_groups_stopped', None) is None:      # fixed by the data, like tau
+        rc._groups_stopped = _groups(getattr(rc, 'group_traj', None), rc.i_traj, rc.r_traj.shape[0])
     cache = getattr(rc, '_zq_stopped_cache', None)
     if cache is None or cache[0] is not rc.r_traj:
         stats = _comp_max_zq_stopped(rc.r_traj, rc.b_traj, rc.i_traj, getattr(rc, 'path_weights', None),
-                                     tau=rc._tau_stopped, g_traj=getattr(rc, 'group_traj', None))
+                                     tau=rc._tau_stopped, groups=rc._groups_stopped)
         rc._zq_stopped_cache = (rc.r_traj, stats)
     return rc._zq_stopped_cache[1]
 

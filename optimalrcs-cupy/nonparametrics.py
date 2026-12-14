@@ -245,8 +245,15 @@ def npneq(r_traj, fk, i_traj=None, gamma=0, stable=False, train_mask=None,
     """
     itw = _npneq_itw(r_traj, i_traj, train_mask, w_traj)
     if hasattr(fk, "transition_moments"):
-        akj, b = fk.transition_moments(itw, -(r_traj[1:] - r_traj[:-1]) * itw, gamma, stable,
-                                       gamma_all_frames=gamma_all_frames, stable_negative=stable_negative)
+        v = -(r_traj[1:] - r_traj[:-1]) * itw
+        kw = dict(gamma_all_frames=gamma_all_frames, stable_negative=stable_negative)
+        if train_mask is not None and not gamma_all_frames:
+            # A transition of weight 0 adds exactly 0 to akj and b (except with
+            # gamma_all_frames), so the kernel visits only the kept ones.
+            keep = cp.flatnonzero(itw)
+            akj, b = fk.transition_moments(itw[keep], v[keep], gamma, stable, t0=keep, t1=keep + 1, **kw)
+        else:
+            akj, b = fk.transition_moments(itw, v, gamma, stable, **kw)
         return fk.apply(r_traj, _npneq_solve(akj, b), 0, 1)
 
     step = chunk or npneq_chunk
@@ -287,9 +294,13 @@ def npneq_lag(r_traj, fk, t0, t1, gamma=0, w_traj=None, chunk=None):
 
     the lag-1 `npneq` (default conventions) with t + 1 replaced by t1. w_traj: optional
     weight per FRAME (e.g. the path weight), each transition gets the weight of t0.
-    fk: basis array, callable fk(s, e) or polybasis.PolyBasisRY (used as a callable); it is
-    evaluated in blocks of about `chunk` frames (default `npneq_chunk`).
+    fk: basis array, callable fk(s, e), evaluated in blocks of about `chunk` frames (default
+    `npneq_chunk`), or polybasis.PolyBasisRY, whose fused kernels visit only the transitions.
     """
+    if hasattr(fk, "transition_moments"):
+        w = cp.ones(t0.shape[0], dtype=cp.float64) if w_traj is None else cp.asarray(w_traj, dtype=cp.float64)[t0]
+        akj, b = fk.transition_moments(w, -(r_traj[t1] - r_traj[t0]) * w, gamma, t0=t0, t1=t1)
+        return fk.apply(r_traj, _npneq_solve(akj, b), 0, 1)
     basis = _as_basis(fk)
     step = chunk or npneq_chunk
     n_basis = basis(0, 1).shape[0]

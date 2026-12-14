@@ -70,9 +70,10 @@ def parse_args():
     parser.add_argument("--chunk", type=int, metavar="FRAMES",
                         help="transitions per block when accumulating the NPNEq moments "
                              f"(default: {nonparametrics.npneq_chunk}); lower it to save GPU memory")
-    parser.add_argument("--lazy-basis", action="store_true",
-                        help="evaluate the basis in fused GPU kernels instead of building it "
-                             "(much less GPU memory; equal to the default up to rounding)")
+    parser.add_argument("--lazy-basis", action=argparse.BooleanOptionalAction, default=True,
+                        help="evaluate the basis in fused GPU kernels instead of building it: much "
+                             "less GPU memory and about 3.5x faster per iteration, equal to the built "
+                             "basis up to rounding (default: on; --no-lazy-basis builds it)")
     parser.add_argument("--gamma-all-frames", action="store_true",
                         help="apply the gamma regularization to every transition, also across "
                              "path ends, as the TensorFlow version does (see nonparametrics.npneq)")
