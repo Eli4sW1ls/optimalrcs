@@ -232,6 +232,8 @@ committor was wrong, or the other way round:
 | 2D Z staple, both pieces, 1500 paths/ens. (§9.2) | 1.36 | plateau +0.031 | a uniform shift of q where few pieces reach A/B does not change the increments |
 | 2D Z long MD, NPq | Z_q flat at N_AB, `max_sd_zq` ≈ 1 | plateau +0.05 (16 seeds) / −0.09 (new run) | the data (37 or 16 transitions) fix the plateau level only to ±0.05–0.1 |
 | 1D well staple, mirrored, lag 1 (§10) | worst \|z\| 1.2–20 between chunks | RMS 0.030–0.052, not monotone | the test fluctuates with the fit; the exact q itself fails at short lags (grid) |
+| Curved channel, infretis staple, 1500 rows of the chain (§15.2) | 1.54–2.00 | λ-profile max +0.15 | short chain: correlated MC paths, so the error bars are too small (exact q 3.4–5.1); full run: fit 0.026 off |
+| Curved channel, RPE path weights (§15.2) | 3.3–5.0 | right only by offsetting errors | RPE weights cut the ESS 10–19×; the exact q fails worse under them |
 
 **Why.**
 1. *Self-consistency only.* The test uses the same data as the fit. Biased data (wrong
@@ -559,6 +561,11 @@ reversed: [start → last M crossing of the core]     read backwards
 The staple row above was on a small subset and is within noise. Larger tests (§9.1)
 reverse that conclusion: **use `--reversed` with rejection weights for staple paths as
 well**. On the 2D Brownian Z run it is required; on the 1D flat run it is harmless.
+
+**Caveat (§15.2):** the mirrored pieces assume reversible dynamics, and the Euler–Maruyama integrator of the toy runs
+is only approximately reversible. With mirrored pieces cut from brute-force curved-channel MD, the exact q fails the
+stopped Z_q more strongly the more data there is (max |z| 4.7 → 7.5 at 1.8M → 4.7M frames), and forward pieces pass.
+The bias is small, but at millions of frames it is detectable; compare with a forward-only fit there.
 
 ### 9.1 Staple paths: forward vs both pieces (2D Brownian Z, `sim_istarz_br_g10`)
 
@@ -1078,7 +1085,11 @@ lag with the last row of the table.
 - **A convergence test that sees levels** (§6.1): `zqs_z` only checks self-consistency;
   combine it with shooting at a few hundred frames, independent halves, or the TIS
   crossing probabilities.
-- **Curved-channel staple runs** (§10.5): analyse the full Brownian and Langevin runs.
+- **Curved-channel staple runs** (§10.5): the Brownian infretis run (`loop_cc`) is analysed in §15.2 (full run,
+  forward pieces: RMS 0.016); still to do: the Langevin run, and a full-run fit with both pieces.
+- **Error bars of short staple chains** (§15.2): the standard error treats paths as independent, but consecutive MC
+  paths share segments. A block or chain-autocorrelation correction of the stopped Z_q's standard error is not
+  implemented.
 
 ---
 
@@ -1548,3 +1559,191 @@ corrected. Checked: the corrected weights equal the ones of the fit test above. 
 workstation's infretis to 1ed2805 or later need no correction.
 
 Scripts of these tests: `examples/figures_by_potential/1d_flat/infretis_staple/flat1d_br/bb_weight_test/`.
+
+### 15.2 Curved-channel staple run: RPE weights, short chains and brute-force MD pieces (2026-12-11)
+
+**Question.** Do RPE path weights (the staple RPE of `inftools.istar.rpe`) give a better committor fit than the
+Monte Carlo weights? The question came up on OAH–G5, where the NPNEq fit and the n_deep-split staple MSM disagree at
+λ 0.45–0.75. It turned into a check of the whole staple pipeline.
+
+**Run and reference.** `op_loop/loop_cc/production`: the curved channel (§10.5), Brownian, infretis StapleTIS with
+infinite swap and a learned λ whose A and B equal the state CV (y ≤ 0.15, y ≥ 0.85), 8302 rows after a burn-in of 0.3.
+Reference: the discrete-time exact committor `2d_curved_channel/exact/q_exact_h0.0015.npz`. It agrees with
+1M-trajectory shooting to ~10⁻³ (`exact/shooting_check.png`). The run's dynamics match it: per step, RMS 0.00707
+(reference √(2μkT) = 0.00707), mobility along y 0.00050 (reference 0.0005) and kT 0.050 (`dyn_check.py`). Short runs
+are emulated by taking the first N rows after the burn-in, as one consecutive stretch of the chain. The loader is
+the same as in the notebooks (rejection weights, A/B traps, stopped ends). The fits use 1000 + 6000 iterations,
+envelope 1 then 0.01, gamma 0.1. Scores are taken against the exact q, with the same weights for every fit.
+
+**1. RPE weights do not help.** Per frame, the RPE weight is the sum of F over the hops that contain the frame, as in
+the G5 notebook's `rfit_weights` cell. Variants: A+B equilibrium ('rpe'), and the same rescaled per λ bin to the MC
+total ('rpe_lambda'). For comparison, 'pcross' rescales each ensemble's pieces to its crossing probability.
+
+| rows | weights | RMS of the λ-profile vs exact | max error | exact q under these weights, max \|z\| |
+|---|---|---|---|---|
+| 300 | MC | **0.041** | +0.073 | 2.5 |
+| 300 | pcross | 0.047 | +0.075 | 1.8 |
+| 300 | RPE / RPE per λ | 0.054 / 0.056 | −0.113 / −0.116 | 4.1 |
+| 1500 | MC | 0.095 | +0.151 | 5.1 |
+| 1500 | RPE / RPE per λ | **0.042** / 0.043 | +0.075 / +0.076 | 9.3 |
+
+- **The RPE weights cut the effective sample size 10–19×**: 5.4k against 102k effective frames at 300 rows, and still
+  2–5× within a single λ bin. Hop weights F vary a lot between paths.
+- **At 300 rows the error flips sign** (+0.07 MC, −0.11 RPE).
+- **At 1500 rows RPE only looks better.** Under its own weights the exact q scores worse (9.3 against 5.1 under MC), so
+  the closer fit comes from errors cancelling.
+- **Per-λ rescaling makes no difference**: the problem is within the bins.
+- **Use the MC weights.** The RPE weights belong in the free energy (`npneq_tis_free_energy.md`), not in the fit.
+
+**2. Short chains bias the fit while `zqs_z` looks converged.** In the table above, the MC fit gets *worse* with more
+rows: λ-profile RMS 0.041 at 300, 0.095 at 1500, both too high at λ ≈ 0.7. Forward pieces only did not fix it
+(1500 rows: max +0.152). On the full run (forward pieces, MC weights) both the exact q and the fit are fine:
+
+| data (forward pieces, MC weights) | exact q, max \|z\| (all; ensembles 1, 2, 5, 8) | fit `zqs_z` | fit RMS of the λ-profile | max error |
+|---|---|---|---|---|
+| 1500 rows | 3.39; 5.00, 0.93, 3.15, 1.50 | 1.54 | 0.100 | +0.152 |
+| full run, 8302 rows (3.6M frames) | **2.41; 2.33, 0.97, 1.92, 1.91** | 0.99 | **0.016** | **0.026** |
+
+On short stretches of the chain the exact q fails and the fit sits 0.15 off with `zqs_z` 1.5–2.0. The sampling itself
+is right:
+- **Overall crossing probability:** P(B | A exit) is 6.50 ± 0.10 ·10⁻⁴ in brute-force MD (7.2M A exits,
+  `md_pcross.py`), against 5.9, 7.6 and 8.2 ·10⁻⁴ from the 300-row, 1500-row and full runs.
+- **Ensemble [0+]:** the MC-weighted fraction of forward pieces that reach each interface before their stop agrees
+  with MD pieces cut by the same rule in the learned λ, within 1σ at every interface (full run, 1451 pieces, bootstrap
+  over pieces; `ens1_check.py`). With uniform weights these fractions are 2–20× too high.
+
+Most likely cause: consecutive MC paths share segments, while the standard error treats paths as independent, so a
+short stretch of the chain carries far less information than the error bars claim. This adds to §6.1 and §15.1 (the
+noise level of short runs): **for staple data, the run length decides how far a fit can be trusted, not `zqs_z`.** As a
+side note, the λ-only staple MSM's A-side committor is 2–3× above the exact one at λ 0.5–0.75 (1500 rows,
+`msm_vs_exact.py`). With the crossing probability right, that is most likely memory in the λ-only MSM (λ is a 2D
+coordinate here), not a sampling error.
+
+**3. Brute-force MD pieces** (`md_staple.py`).
+- **MD:** stride-1 Euler–Maruyama exactly as the reference (μ = 0.0005, kT = 0.05), 1024 walkers × 250k steps.
+- **Pieces:** started at random crossings of each interface (the loop_cc interface values, applied to y), forward
+  from the first frame past the crossing. Mirrored pieces run backwards from the frame before it. Each piece stops at
+  the first completed staple turn (an extremum at least 2 interfaces past the start, then recrossing the
+  second-to-last of them), at A/B, or after 20 000 frames.
+- **Weights:** 1 per frame. Every start depends only on the past, so the exact q must pass.
+
+| exact q, max \|z\| | K = 300 pieces/interface (1.8M frames), seeds 1 / 2 | K = 800 (4.7M frames) |
+|---|---|---|
+| plain MD windows (null level) | 1.56 | 1.67 |
+| forward staple pieces | 2.43 / 4.15 | 2.13 |
+| mirrored staple pieces | 4.70 / 5.50 | **7.54** |
+| time-reversed plain MD windows | 2.50 | 3.07 |
+| control: q + 0.05 sin(πq), all pieces | 6.07 / 6.60 | 9.57 |
+
+- **Forward pieces pass.** The cut, the stopped ends, the traps and the criterion are right on staple-shaped data.
+  Seed 2 (4.15) shows that the max over bins and lags is heavy-tailed.
+- **Mirrored pieces fail more strongly the more data there is.** Euler–Maruyama is not exactly time-reversible, and
+  time-reversed plain windows fail too. Mirrored staple pieces start at interface crossings, where q is steepest, so
+  the bias shows more there than in random windows. It appeared at ~10⁶ frames. Whether it matters for a fit depends
+  on the trade-off with the extra data (§9.1). On the 1500-row loop_cc data, forward-only and both pieces gave the same
+  error, so the mirrored pieces were not the cause there.
+- **Weights alone don't inflate the criterion.** Random lognormal weights per piece, independent of the trajectories
+  (forward MD pieces, p95/p5 up to 140×, ESS down to 8%), give max |z| 1.5–2.6 for the exact q, the same as unweighted
+  (2.1; `zq_weight_calib.py`).
+
+**Consequences.**
+- Fit with the MC weights, not the RPE ones.
+- On short staple runs, expect errors of order 0.1 in q at mid-λ even when `zqs_z` ≲ 2. Check them with an
+  independent reference (shooting, independent halves of the chain), and prefer longer runs over reweighting.
+- For Euler–Maruyama toy runs with many millions of frames, check the mirrored pieces against a forward-only fit.
+
+Scripts, logs and the fit-vs-exact plot: `examples/figures_by_potential/2d_curved_channel/brownian_g10/staple_checks_2026-12-11/`.
+`rpe_toy.py` does the fits (`<rows> <seeds>`; environment variables `RPE_TOY_WEIGHTS`, `NO_REVERSED`, `WEIGHTING`,
+`TAG`) and `evaluate.py` the scores. The `zq_*.py` scripts compute the exact q's stopped Z_q per subset or weighting.
+The fit results (`results/*.npz`, 440 MB) were not kept.
+
+### 15.3 OAH–G5: direct shooting tests of the committor (2026-12-11/12)
+
+**Question.** On OAH–G5 the NPNEq fit and the staple MSMs disagree, near A and again at λ 0.45–0.75 (λ = d_ring, nm;
+A: λ ≤ 0.05, B: λ ≥ 2.0). Unbiased shooting from stored frames tests them without either method.
+
+**Method** (`examples/systems/octa_acid/runs/g5_tis/shoot_band.py`, `select` / `run` / `summary`).
+- **Frames:** taken from `seed_staple/load` paths whose trr files still exist, stratified over λ bins, at most two per path.
+- **Shots:** each frame gets 16 shots with fresh Maxwell–Boltzmann velocities. The MD uses infretis' own GROMACS engine,
+  order parameter and `gen_vel`, exactly as in a shooting move. Frames are written every 1 ps (500 steps).
+- **Outcome:** a shot counts as a hit if it reaches the target before falling back to λ ≤ 0.1. It is undecided at
+  6000 frames; none was.
+- **What is tested:** with B beyond the target, P_hit ≥ q(x). The lower level 0.1 instead of λ_A skips the slow
+  last part of rebinding and costs ~1e-4 in q.
+- **Comparing models:** each model's q is converted to the same quantity as p = (q − q_lo)/(q_hi − q_lo), with q_lo
+  and q_hi its own q at the lower level and at the target.
+
+| batch | frames (wet / dry) | band λ | target | shots | hits | P_hit | shot length (median / max) |
+|---|---|---|---|---|---|---|---|
+| 1 (`shoot_band/`) | 12 (8 / 4) | 0.15–0.45 | 0.6 | 192 | 51 | 0.266 | 98 / 3339 ps |
+| 2 (`shoot_band2/`) | 16 (13 / 3) | 0.50–0.70 | 1.0 | 256 | 116 | 0.453 | 169 / 2791 ps |
+
+"Wet" means the deep pocket holds a water (n_deep ≥ 0.5).
+
+| λ bin | 0.15–0.25 | 0.25–0.35 | 0.35–0.45 | 0.50–0.55 | 0.55–0.60 | 0.60–0.65 | 0.65–0.70 |
+|---|---|---|---|---|---|---|---|
+| P_hit (64 shots each) | 0.17 | 0.22 | 0.41 | 0.38 | 0.33 | 0.47 | 0.64 |
+
+**1. Water in the pocket is a hidden coordinate (both batches).**
+- **Batch 1:** at the same λ, wet frames escape 6× more often than dry ones: 47/128 = 0.37 against 4/64 = 0.06.
+- **Batch 2:** the gap is smaller but the same way round: 0.51 (106/208) against 0.21 (10/48).
+- **Per frame**, P_hit at one λ ranges from 0 to 0.38 (λ 0.21–0.26), more than the ±0.12 of 16 shots.
+
+**2. Near A (batch 1), the fit without histories is right, and so is the MSM split by n_deep. The λ-only MSM and the
+lagged-history fit fail.**
+
+The fit and the MSMs come from the notebook `examples/infretis_oah_g5_npneq_cvs.ipynb` (shooting-test cell). The q at
+the shot frames is taken from the 10 nearest loaded band frames in 8 CVs; that kNN reproduces the fit's q to RMS 0.006.
+
+| model | lnL | expected hits, wet (47 observed) | expected hits, dry (4 observed) |
+|---|---|---|---|
+| observed per frame (best possible) | −88.0 | 47 | 4 |
+| **MSM split by n_deep** | **−96.2** | 53.4 | 4.1 |
+| fit, no histories | −101.3 | 65.1 | 6.6 |
+| one P_hit for every frame | −111.1 | – | – |
+| MSM, λ only | −155.8 | 13.4 | 4.6 |
+| fit, histories [0, 1] | −167.2 | 105.8 | 12.6 |
+
+- **The λ-only MSM averages the wet and dry turns together.** On wet frames its q is ~80× too low (0.002 against
+  0.15–0.16).
+- **The fit and the split MSM agree** at the shot frames: q 0.161 against 0.151 on the wet frames at λ 0.21–0.26. They
+  differ only through q_hi (0.34 against 0.43 at λ 0.6).
+- **The lagged-history fit is about 2× too high** everywhere in the band. Lagged histories are dropped for this system.
+
+**3. Mid-λ (batch 2): the split MSM overpredicts. The fit and the λ-only MSM are acceptable.** This comparison is
+**approximate**:
+- each model's q(λ) was read off the notebook's `msm_split_vs_fit.png` curves (wet/dry averaged), not taken per frame;
+- p uses q_lo at λ 0.1 and q_hi at λ 1.0, where the models agree (q ≈ 0.78–0.80).
+
+The exact per-frame comparison (the notebook cell with `SHOOT_DIR = .../shoot_band2`) has not been run yet.
+
+| λ bin | observed | split MSM | λ-only MSM | fit |
+|---|---|---|---|---|
+| 0.50–0.55 | 0.375 | 0.44 | 0.34 | 0.40 |
+| 0.55–0.60 | 0.328 | 0.53 | 0.44 | 0.46 |
+| 0.60–0.65 | 0.469 | 0.61 | 0.53 | 0.49 |
+| 0.65–0.70 | 0.641 | 0.69 | 0.63 | 0.52 |
+| lnL (constant 0.45: −176.3) | – | −175.8 | −169.0 | −172.4 |
+| expected hits (116 observed) | – | 145 | 124 | 120 |
+
+- **The split MSM's excess is the one firm result:** 145 expected against 116 hits (about 3.5σ), mostly at λ 0.55–0.65.
+  The n_deep split fixes the low-λ range but overshoots here.
+- **The observed curve** is flat at ~0.35 up to λ 0.6, then rises steeply. That is the split MSM's shape, about
+  0.15 lower.
+- **The fit is below the data at λ 0.65–0.70** (0.52 against 0.64, ~2σ). This rests on the read-off curve, which jumps
+  from 0.42 to 0.79 between λ 0.7 and 0.8.
+- **The differences between models are small:** 0.05–0.2 per bin against ±0.06 shot noise. All three lnL are within 7
+  of the constant model.
+
+**Consequences.**
+- At λ < 0.45, the near-A result of the fit without histories stands independently. This agrees with §15.2's toy
+  result, where short-chain errors stay ≤ 0.02 at low λ.
+- At mid-λ, an error of ~0.1–0.15 in either method is plausible with ~1750 staple paths (§15.2: short chains). The shots
+  rule out neither the fit nor the λ-only MSM there.
+- For a sharper test, run the notebook's per-frame comparison on batch 2. More frames at λ 0.55–0.75 would also help,
+  since 16 shots per frame are enough and the frames limit the test.
+- Cost: about 1.3 s of wall time per MD frame per worker. Batch 1 took ~4 h with 8 workers; batch 2 took ~6.5 h with 5
+  workers on the workstation.
+
+Files: `shoot_band*/frames.json` and `settings.json` (the setup), `results_*.jsonl` (one line per shot),
+`summary_frames.csv` (P_hit and the CVs per frame) and `shoot_band2/shoot2_pred.png` (the batch-2 read-off comparison).
