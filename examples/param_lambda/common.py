@@ -87,9 +87,59 @@ def logit(q):
     return np.log(q) - np.log1p(-q)
 
 
+def _rss_mb():
+    with open('/proc/self/status') as f:
+        for line in f:
+            if line.startswith('VmRSS'):
+                return int(line.split()[1]) / 1024.0
+    return float('nan')
+
+
+def trim_memory():
+    """Return freed memory to the OS: gc, then glibc's malloc_trim (numpy's many mid-size arrays fragment the heap, and
+    a long loop process keeps the high-water mark of every stage). Returns the MB released."""
+    import ctypes
+    import gc
+    before = _rss_mb()
+    gc.collect()
+    try:
+        ctypes.CDLL('libc.so.6').malloc_trim(0)
+    except Exception:                                        # noqa: BLE001  (not glibc)
+        pass
+    return before - _rss_mb()
+
+
+def mem(label, log=None, trim=False):
+    """One log line with the process memory (RSS split into anonymous / file / shared, and the peak RSS), to find the
+    stage that holds the memory of a pass (Z and G5 loops were OOM-killed in the teacher / student step, 2026-12-16).
+    trim=True: gc.collect + malloc_trim first, and the line says how much that released."""
+    try:
+        freed = trim_memory() if trim else None
+        st = {}
+        with open('/proc/self/status') as f:
+            for line in f:
+                key = line.split(':')[0]
+                if key in ('VmRSS', 'VmHWM', 'RssAnon', 'RssFile', 'RssShmem'):
+                    st[key] = int(line.split()[1]) / 1024.0
+        say(f"mem: {label}: rss {st['VmRSS']:.0f} MB (anon {st.get('RssAnon', 0):.0f}, file {st.get('RssFile', 0):.0f}, "
+            f"shm {st.get('RssShmem', 0):.0f}), peak {st['VmHWM']:.0f} MB"
+            + (f"; trim released {freed:.0f} MB" if freed is not None else ''), log=log)
+    except Exception:                                        # noqa: BLE001  (not Linux: no line)
+        pass
+
+
+WARNINGS = []                 # every WARNING line said so far (loop/explain.py lists a pass's at its stop test)
+WARN_MARK = 0
+
+
 def say(*a, log=None):
     s = ' '.join(str(x) for x in a)
-    print(s, flush=True)
+    if s.lstrip().startswith('WARNING'):
+        WARNINGS.append(s)
+    try:
+        print(s, flush=True)
+    except UnicodeEncodeError:   # ascii locale (no LANG on the workstation): never let a log line kill a loop
+        print(s.encode('ascii', 'replace').decode(), flush=True)
     if log is not None:
-        with open(log, 'a') as f:
+        with open(log, 'a', encoding='utf-8') as f:
             f.write(s + '\n')

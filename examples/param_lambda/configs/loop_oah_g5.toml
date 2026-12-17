@@ -10,10 +10,16 @@ system = "oah_g5"
 
 [run]
 workers = 8                         # 8 x gmx mdrun -ntomp 2 on the GPU, as the hand-made runs
+workers_auto = true                 # 2026-12-17: workers = n_interfaces // 2 per pass, at most (logical cores - 2) // cores per mdrun
+                                    # (-ntmpi x -ntomp of the mdrun command; 1 without gmx); `workers` is used when this is false
+workers_reserve_cores = 2           # left for the infretis scheduler (1 busy core) and the loop process
+# workers_max = 10                  # optional lower ceiling
 mode = "staple"
 shooting = "sh"
 staple_infinite_swap = true
 cycles_per_ensemble = 200           # cycles per pass = 200 x number of ensembles of its set
+cycles_factor = 1                   # 2026-12-16: back to 1 (8000 vs 3600 cycles did not improve the placement prediction)
+cycles_factor_from_pass = 3
 subcycles = 50                      # MD-step accounting only (the engine takes gmx_subcycles from the system)
 screen = 100
 confirm_passes = false
@@ -27,7 +33,7 @@ tables = "examples/systems/octa_acid/runs/g5_tis/loop/pass0/combo_all_it{k}.txt"
 [pool]
 burn_in = 0.2
 cap_paths_per_ensemble = 1500       # per pass (per infinit iteration); evenly spaced rows
-max_frames = 3000000                # view budget (pass 0 alone is 11M frames: the labelled view OOM-killed the loop at 14G)
+max_frames = 4000000                # view budget (2026-12-16 probe: 6M frames = 12.7 GB host in the teacher alone under the 14G cap; 4M leaves ~12 GB for a full pass); staple passes first, pass 0 fills the rest
 
 [screen]
 enabled = false
@@ -43,7 +49,7 @@ warm_start = false                  # cold start every pass (linear ramp in the 
 iters_per_cv = 500                  # 39 inputs: 500 x 39 + 5000 = 24500 iterations
 iters_base = 5000
 max_iter_cap = 40000
-max_frames = 3000000                # GPU (RTX 2000 Ada, 8 GB) budget; whole pieces kept, two strata
+max_frames = 4000000                # teacher frame budget (2026-12-16: 5.6M frames fit the 8 GB GPU); whole pieces kept, staple passes first
 history_lags = []                   # run 1: no histories
 n_b = 10                            # paths reaching B for the real B (pass 0 has 17 distinct reactive paths); with the
                                     # default 20 the teacher fitted to a provisional B at d_ring >= 0.5, below the
@@ -61,13 +67,20 @@ n_b = 10                            # paths reaching B for the real B (pass 0 ha
 # and have no more NSG. Replay on verify_1 (budget 300): 64000 -> <= 480 frames per window, 19 interfaces. The shooting-region
 # split rule (regions = "split", with split_min_gap 0.005) then only added 4 interfaces for one window 479 -> 381: off.
 # The re-check fails a window above duration_check_factor (2) x the budget.
-duration_budget = 500
+# 2026-12-11: in simulated time (frame_ps = timestep x gmx_subcycles = 0.002 x 50 = 0.1 ps; controller.duration_units):
+# budget 50 ps = 500 frames, re-check limit duration_check_factor (2) x 50 = 100 ps; long unfinished moves from 200 ps
+duration_budget_ps = 500                # 2026-12-17: ceiling (and pass 1's budget) 5000 frames = 500 ps at frame_ps 0.1 (was 50 ps = 500 frames); from pass 2 the budget is min(duration_rel x reference, this)
+duration_min_len_ps = 200
 # 2026-12-11: the duration rule reads every earlier staple pass (the loop's pool plus the archived first loop run, whose
 # stored paths and long moves are replayed under the new lambda: the CVs are stored), frames counted equally. Replay of
 # passes 3-6 on the next run's own data: pass 4 max q90 82770 -> 1973 frames (the lambda 1.94 trap, absent from the previous
 # pass alone), pass 5 31046 -> 1160; ensemble weights (path-uniform starts) hid the traps and are off.
 duration_history = "all"
-duration_history_dirs = ["/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/old_run1_2026-12-11"]
+# 2026-12-13: run 3 learns from its own passes only (the archived runs 1 and 2 are not replayed); until now
+# ["<loop dir>/old_run1_2026-12-11"]
+duration_history_dirs = []
+duration_km = true                 # 2026-12-16: exit times by Kaplan-Meier: exits cut by a series end are censored (staple paths end at their own narrow windows; plain q90 of the cut times was 3-4x low in wider windows)
+duration_pass0 = true              # 2026-12-16: durations also from pass 0's long RETIS paths (barely censored), duration data only (loop/passes.py _exit_history)
 # 2026-12-10: duration splits cap only the empty shooting-region fraction (NSG rejections, no MD). Pass-2 replay: the
 # split at 1.17994 gives p_empty 0.10 in its window and brings every window under the budget (max q90 451 frames);
 # the default cap (eps 0.01) refused it and left ensemble 4 at 542 frames (path 4: only NCR rejections)
@@ -85,6 +98,48 @@ empty_region_first = false
 # measured-window bans off: they compare the last run's interface positions (lambda_k-1) with lambda_k values, which
 # is meaningless when the lambda scale changes (scale_eps below); with them on, every first interface was banned
 ban_measured = false
+# 2026-12-12: dp2 (loop/dp2.py): one dp on the pooled history, one rule per concern, the same rules at verification.
+# Window balance fw >= p_floor and bw >= p_floor_bw (soft; P_A needs fw, P_B and RPE need bw; verify_1 bootstraps: a
+# window at fw 0 or bw 0 zeroed P beyond it); hard minimum p_min (also the verification's limit); q90 exit <=
+# duration_budget (hard); skips soft (skip_eps, measured on >= skip_min_series series, each series weighted once);
+# empty shooting regions <= max_empty (per series), yielding to p_min. Offline replays of passes 2-7 and verify_1
+# (scratchpad replay_dp2.py): the worst window fw / bw 2-6x higher than the dp's sets, the 400 ps trap windows gone,
+# about as many interfaces (137 vs 133 over 7 sets).
+method = "dp2"
+p_floor_bw = 0.25
+p_min = 0.1
+skip_eps = 0.3
+skip_min_series = 50
+# 2026-12-14 (run 4): fw / bw of the placement from RPE-weighted crossings (inftools staple RPE per history run, runs
+# combined by effective sample size; dp2._passage_rpe) where their ESS >= rpe_min_ess, else the unweighted replay.
+# Run 3 offline (passes 3-5 as-run windows vs iSTAR, mean |log ratio| / SD): replay 0.34/0.41, 0.36/0.53, 0.32/0.44;
+# rpe 0.37/0.48, 0.29/0.40, 0.32/0.45; on each run's own paths rpe 0.22-0.26 vs the replay's 0.25-0.34
+# 2026-12-16 (run 5): MC path weights (path_f / path_w, dp2._mc_frame_weights) of the crossings, every window with the
+# first-since-the-far-end event rule ("all": a recrossing of M is no new event; Z brute-force check: history replay within
+# 0.04-0.07 of the true window p, RPE 0.08, "ends" 0.07). Pass 1 has no staple history yet: pass 0's combined table
+# (pass0_combo) supplies the weights; duration_rel as in Z.
+passage_first = "all"
+passage_weights = "wham"            # 2026-12-16: pass 1 (no staple history): the joint WHAM weights of pass 0's combined table (interfaces.wham_path_weights) for p0, fw and bw; later passes: the MC weights as before (loop/dp2.py _mc_mode). Durations stay unweighted (weights hide traps)
+pass0_combo = "examples/systems/octa_acid/runs/g5_tis/loop/pass0/combo_all.txt"
+duration_rel = 25
+pass0_combo_iters = 0               # 2026-12-16: all pass-0 iterations (the joint weights handle their different interface sets; with the per-run weights all of them left p0 under the floor)
+dp2_grid_a = 4                     # 2026-12-16: extra grid nodes between lambda_A and the first node (the first node was where p0 just missed the floor)
+wham_min_events = 20               # 2026-12-16: pass 1: events (effective sample size of the joint weights) for a window / p0 to count as measured (dp2_min_events 100 elsewhere)
+wham_min_series = 15               # 2026-12-16: pass 1: distinct paths behind a window for it to count as measured (skip_min_series 50 elsewhere)
+wham_p_floor_first = 0.15          # 2026-12-16: pass 1: hard floor of the first pair (p_floor_first 0.25 elsewhere)
+rpe_min_ess = 20
+# the placement's hard minimum above the verification's p_min: run 3's recheck failures were windows placed at a
+# predicted 0.12-0.16 that measured 0.04-0.10
+place_p_min = 0.15
+# the recheck fails a window only when its upper 95% block-bootstrap bound is below p_min (rates.local_probs_upper):
+# the measured p rest on 2-60 effective paths per window. Run 3 pass 4: 2 -> 0 failures, pass 5: 3 -> 1 (window 15 bw,
+# 0.038, upper 0.094)
+p_check = "upper"
+p_check_q = 0.95
+
+[production]
+# the dp's verify_1-3 failed (freeze refused 2026-12-12); dp2's verification rounds run in dp2_verify_<r>
+verify_prefix = "dp2_"
 
 [student]
 # lambda = lambda_A + span log1p(q / eps) / log1p(1 / eps): with the default eps 1e-3 every q < 1e-4 (the whole dry-
@@ -103,7 +158,14 @@ min_select_frames = 50000
 
 [stop]
 max_passes = 7
+stability = 0.2                     # stop test: max variance of logit lambda between consecutive passes (default 3 x 0.0133)
+zq_tolerance = 0.5                  # 2026-12-17: stop test: previous model's SD(Z_q) on the newest data may be 1.5 x the refit's (default 0.2 = 1.2 x; as in loop_z_dp2)
 max_md_steps = 1e12
 
 [plots]
 x_cv = "d_z"
+# 2026-12-13: interface figure in CV planes (plots.fig_cv_planes -> pass_<k>/interfaces_cvplanes.png): the frames' mean lambda and
+# the interfaces in these planes; the (d_ring, d_z) slice of interfaces_paths_*.png has them vertical (lambda follows d_ring)
+cv_planes = [["d_ring", "d_z"], ["d_ring", "d_site"], ["d_ring", "n_contact"],
+             ["d_com", "d_z"], ["d_site", "n_hyd"], ["sw_a", "sw_b"],
+             ["z_wdeep", "n_bowl"], ["d_z", "n_z"], ["rho", "d_site"]]

@@ -55,6 +55,34 @@ def learned_order_table(system, model_path):
             'cvs': ase_systems.cv_tables(system)}
 
 
+def mdrun_cores(system):
+    """Cores one worker's engine process uses: -ntmpi x -ntomp of a `gmx mdrun` command; 1 for an engine without mdrun
+    (ASE) or a command with neither flag."""
+    import re
+    cmd = system.get('mdrun') if ase_systems.is_gromacs(system) else None
+    if not cmd:
+        return 1
+    ntmpi = re.search(r'-ntmpi\s+(\d+)', cmd)
+    ntomp = re.search(r'-ntomp\s+(\d+)', cmd)
+    return max(1, int(ntmpi.group(1)) if ntmpi else 1) * max(1, int(ntomp.group(1)) if ntomp else 1)
+
+
+def n_workers(system, run, n_interfaces):
+    """infretis workers of a run. `workers` (int) is used as given, capped at n_interfaces - 1 (infretis: at most
+    n_ensembles - 1). With [run] workers_auto = true the count follows the interface set: n_interfaces // 2, at most
+    the machine allows: (logical cores - workers_reserve_cores) // cores per worker (`mdrun_cores`: -ntmpi x -ntomp of
+    the mdrun command, 1 without gmx). `workers_max` (optional) lowers the ceiling further; `workers_reserve_cores`
+    (default 2) is left for the infretis scheduler (one busy core) and the loop process."""
+    cap = max(1, n_interfaces - 1)
+    if not run.get('workers_auto', False):
+        return max(1, min(int(run.get('workers', 1)), cap))
+    ncpu = len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else (os.cpu_count() or 1)
+    machine = max(1, (ncpu - int(run.get('workers_reserve_cores', 2))) // mdrun_cores(system))
+    if run.get('workers_max'):
+        machine = min(machine, int(run['workers_max']))
+    return max(1, min(n_interfaces // 2, machine, cap))
+
+
 def base_config(system, run, interfaces, order_table, steps, mode, shooting='sh', seed=0):
     """A complete infretis.toml dict for a fresh run (no [current])."""
     n = len(interfaces)
@@ -72,7 +100,7 @@ def base_config(system, run, interfaces, order_table, steps, mode, shooting='sh'
             sim['staple_swap_frac'] = float(run.get('staple_swap_frac', 0.5))
     elif mode == 'pp':
         sim['mode'] = 'pp'
-    workers = max(1, min(int(run.get('workers', 1)), n - 1))   # infretis: at most n_ensembles - 1 = n - 1
+    workers = n_workers(system, run, n)                          # infretis: at most n_ensembles - 1 = n - 1
     if ase_systems.is_gromacs(system):
         # GROMACS: one mdrun command per worker; zero momentum on the drawn velocities (as the hand-made G5 runs);
         # only the active paths keep their trajectory files (a staple pass would otherwise write ~0.2 MB per frame
@@ -257,10 +285,16 @@ def write_pass0(workdir, system, run, p0, seed=0):
     mode = p0.get('mode', 'retis')
     cfg = base_config(system, run, [system['lambda_a'], system['lambda_b']], seed_order_table(system),
                       p0.get('steps_per_iter', 100), mode, p0.get('shooting', 'wf' if mode == 'retis' else 'sh'), seed)
+    # base_config caps the workers at (interfaces - 1) = 1 for the two state interfaces; infinit builds its own interface set
+    # from the number of workers (pass0_infinit.py: nworkers - 1 interior interfaces) and its iterations keep the runner
+    # table, so the run would stay on one worker (loop_z_dp's pass 0 had 4, loop_z_dp2's 1 until 2026-12-15)
+    if not ase_systems.is_gromacs(system):                  # (a GROMACS run needs one wmdrun command per worker)
+        cfg['runner']['workers'] = max(1, int(run.get('workers', 1)))
     n_iter = int(p0.get('max_iter', 10))
     cfg['infinit'] = {'pL': float(p0.get('pL', 0.3)), 'lamres': float(p0.get('lamres', 0.001)),
                       'skip': float(p0.get('skip', 0.1)), 'initial_conf': 'initial.traj', 'cstep': -1,
-                      'steps_per_iter': [int(p0.get('steps_per_iter', 100))] * n_iter}
+                      'steps_per_iter': [int(p0.get('steps_first', p0.get('steps_per_iter', 100)))]
+                                        + [int(p0.get('steps_per_iter', 100))] * (n_iter - 1)}   # [steps_first, steps_per_iter, ...]
     write_toml(cfg, os.path.join(workdir, 'infretis.toml'))
     return cfg
 
@@ -309,7 +343,7 @@ def order_h5(workdir):
         return None
 
 
-def raw_paths(workdir, data_file=None, toml_file=None, weighting=None, max_paths=None):
+def raw_paths(workdir, data_file=None, toml_file=None, weighting=None, max_paths=None, dtype=float):
     """Whole paths of a run: per path the order array [lambda, cv_0, ...] (n_frames, 1 + dim), the row of the
     path table, the W row (path_f / path_w by the run's default weighting), ptype, generating ensemble, and the
     lineage flag. The path table of a run is read in file order (the order in which paths ended)."""
@@ -335,7 +369,7 @@ def raw_paths(workdir, data_file=None, toml_file=None, weighting=None, max_paths
                 continue
             out['rows'].append(int(r))
             out['pnr'].append(pnr)
-            out['ops'].append(np.asarray(op, float))
+            out['ops'].append(np.asarray(op, dtype))
             out['W'].append(W[r])
             out['ptype'].append(str(data['ptype'][r]))
             out['gen_ens'].append(int(data['gen_ens'][r]))
@@ -365,7 +399,8 @@ def load_pieces(workdir, reversed_pieces=None, burn_in_fraction=0.0, thin=1, pat
     cvs, order, t, w, pnrs, settings, info = infretis_data.load_infretis_data(
         workdir, include_zero_minus=include_zero_minus, weighting=weighting, cut_at_m=True,
         burn_in_fraction=burn_in_fraction, thin=thin, paths_per_ensemble=paths_per_ensemble,
-        reversed_pieces=reversed_pieces, data_file=data_file, toml_file=toml_file, with_info=True)
+        reversed_pieces=reversed_pieces, data_file=data_file, toml_file=toml_file, with_info=True,
+        h5_file=order_h5(workdir))
     tainted = read_taint(workdir)
     taint_cache = {}
     n = np.array([len(p) for p in cvs], int)

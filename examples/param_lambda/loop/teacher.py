@@ -52,6 +52,49 @@ def _optimalrcs_cupy():
     return mod
 
 
+# library histories on by default (2026-12-16): delta_t 0 (the plain (r, y) pair) or 1 frame back, the pair (r(t-d), y(t-d)),
+# and where t - d falls before the trajectory's first frame the first frame's value, r(t0) (a history across a piece boundary
+# would mix two trajectories). Off with `history_delta_t = []` (or "none" in inputs.toml).
+DEFAULT_HISTORY_DT = [0, 1]
+DEFAULT_HISTORY_TYPE = 'r(t-d),y(t-d)'
+DEFAULT_HISTORY_SHIFT = 'r(t0)'
+
+
+def npneq_options(orc, cfg):
+    """The envelope and library-history arguments of CommittorNE.fit_transform from the [teacher] table (loop/inputs.py):
+    envelope "sigmoid" (default) or "none" (uniform basis); envelope_scale (default 0.01, the library's) and
+    envelope_warmup (iterations with a uniform basis before the sigmoid; default 0). With the defaults the library's own
+    envelope_sigmoid is passed, so a config without these keys fits exactly as before. history_delta_t (frames),
+    history_type, history_shift_type: the library's histories (on by default, DEFAULT_HISTORY_*; off with an empty
+    history_delta_t)."""
+    kw = {}
+    kind = str(cfg.get('envelope', 'sigmoid')).lower()
+    scale, warmup = float(cfg.get('envelope_scale', 0.01)), int(cfg.get('envelope_warmup', 0))
+    if kind == 'none':
+        kw['envelope'] = None
+    elif kind != 'sigmoid':
+        raise ValueError(f'[teacher] envelope = {kind!r}: "sigmoid" or "none"')
+    elif scale != 0.01 or warmup > 0:
+        import cupy as cp
+
+        def envelope(r, it, max_iter):                       # orc.envelope_sigmoid with its own scale and a warm-up
+            if it < warmup:
+                return cp.ones_like(r)
+            r0 = r[np.random.randint(r.shape[0])]
+            delta_r = cp.max(cp.abs(r)) - cp.min(cp.abs(r))
+            if delta_r < 1e-5:
+                delta_r = 1e-5
+            sign = 1.0 if np.random.random() < 0.5 else -1.0
+            return orc.sigmoid(sign * (r - r0) / scale / delta_r)
+        kw['envelope'] = envelope
+    dts = cfg['history_delta_t'] if 'history_delta_t' in cfg else DEFAULT_HISTORY_DT
+    if dts:
+        kw['history_delta_t'] = [int(d) for d in dts]
+        kw['history_type'] = (cfg['history_type'] if 'history_type' in cfg else DEFAULT_HISTORY_TYPE) or None
+        kw['history_shift_type'] = (cfg['history_shift_type'] if 'history_shift_type' in cfg else DEFAULT_HISTORY_SHIFT) or None
+    return kw
+
+
 def front(view, interfaces, n_front=50):
     """(s_front, arrivals): arrivals[k] = number of distinct paths of the view whose maximum state CV reaches
     interfaces[k], each path weighted by its inverse inclusion probability under the pool's frame budget (an
@@ -70,23 +113,40 @@ def front(view, interfaces, n_front=50):
     return (float(interfaces[max(ok)]) if ok else None), arrivals
 
 
-def select_frames(view, max_frames, seed=0):
-    """(frame mask, per-frame weight factor): whole pieces, thinned at random until about max_frames remain. Two
-    strata as in pool.Pool.select: pieces of paths that reach B (at most half the budget) and the rest; the kept
+def select_frames(view, max_frames, seed=0, staple_first=True):
+    """(frame mask, per-frame weight factor): whole pieces, thinned at random until about max_frames remain. Strata as in
+    pool.Pool.select: pieces of paths that reach B (at most half of a tier's budget) and the rest; tiers: the staple passes
+    are kept first and pass 0's infinit iterations fill what is left (`staple_first`, default on; off = one tier). The kept
     pieces are weighted by their inverse inclusion probability."""
     if view.n <= max_frames:
         return np.ones(view.n, bool), np.ones(view.n)
-    from loop.pool import thin_strata
+    from loop.pool import thin_tiers
     n_pieces = int(view.piece.max()) + 1
     b_piece = np.zeros(n_pieces, bool)
     b_piece[np.unique(view.piece[np.isin(view.path, np.unique(view.path[view.B]))])] = True
     sizes = np.bincount(view.piece, minlength=n_pieces)
-    n_b = int(sizes[b_piece].sum())
-    f_b, f_o = thin_strata(n_b, view.n - n_b, max_frames)
+    pass_of_piece = np.zeros(n_pieces, np.int64)
+    pass_of_piece[view.piece] = view.pass_of_frame
+    kinds = getattr(view, 'kind_of_pass', {})
+    infinit = np.array([staple_first and kinds.get(int(k)) == 'infinit' for k in pass_of_piece], bool)
+    n_t = [[int(sizes[b_piece & (infinit == t)].sum()), int(sizes[~b_piece & (infinit == t)].sum())] for t in (False, True)]
+    fr = thin_tiers(n_t, max_frames)
+    f = np.where(infinit, np.where(b_piece, fr[1][0], fr[1][1]), np.where(b_piece, fr[0][0], fr[0][1]))
     rng = np.random.default_rng(seed)
-    f = np.where(b_piece, f_b, f_o)
     keep = rng.random(n_pieces) < f
     return keep[view.piece], (1.0 / f)[view.piece]
+
+
+def stop_ends(piece, boundary):
+    """Per frame: True on the last frame of every piece that ends outside A and B (a turn of the staple path, a stop by a
+    rule that depends on the trajectory). q.set_stopped_traj_end(stop_ends(...)): Z_q and the observed-vs-predicted check
+    then count a window that passes such an end as staying at the last frame instead of dropping it (docs/npneq_tis_notes.md
+    section 5; the notebooks' `stop_end`)."""
+    piece = np.asarray(piece)
+    last = np.r_[np.flatnonzero(piece[1:] != piece[:-1]), len(piece) - 1]
+    stop = np.zeros(len(piece), bool)
+    stop[last] = ~np.asarray(boundary)[last]
+    return stop
 
 
 def stopped_targets(piece, boundary, lag):
@@ -136,12 +196,118 @@ def _npneq_lag(u, starts, chunk=500_000):
     return npneq
 
 
-def fit(view, cfg, seed_q=None, provisional_b=None, seed=0, log=None):
+def fit_figures(q, out_dir, title='', log=None, prefix='teacher'):
+    """The fitted teacher's (`prefix` = 'student': the student's) diagnostics on its own pieces (optimalrcs CommittorNE,
+    the final r_traj): teacher_feps.png
+    (path-weighted F(q), natural-dynamics F, Z_q), teacher_tis.png (Z_q at short lags, stopped Z_q, stopped observed vs
+    predicted committor), teacher_obs_pred.png (observed vs predicted committor from the future boundary, ROC) and teacher_metrics.json (max |Z / SE| and max SD of the stopped Z_q, the metric history's last
+    values, the observed-vs-predicted per bin). Never stops the loop: a failure is logged."""
+    import json
+    try:
+        import matplotlib
+        import matplotlib.pyplot as plt
+        import cupy as cp
+        plt.switch_backend('Agg')
+        show = plt.show
+        plt.show = lambda *a, **k: None
+        os.makedirs(out_dir, exist_ok=True)
+        try:
+            for name, fn in (('feps', q.plots_feps), ('tis', q.plots_tis), ('obs_pred', q.plots_obs_pred)):
+                fn()
+                fig = plt.gcf()
+                fig.suptitle(f'{title} {prefix}: {dict(feps="path-weighted F(q), Z_q", tis="stopped Z_q, observed vs predicted", obs_pred="observed vs predicted committor, ROC")[name]}'
+                             f' (its own pieces)', y=1.02)
+                fig.savefig(os.path.join(out_dir, f'{prefix}_{name}.png'), dpi=100, bbox_inches='tight')
+                plt.close('all')
+        finally:
+            plt.show = show
+        from metrics_tis import comp_obs_pred_stopped, max_z_zq_stopped, max_sd_zq_stopped
+        pred, obs, sw = (cp.asnumpy(x) for x in comp_obs_pred_stopped(q.r_traj, q.b_traj, q.i_traj, q.path_weights))
+        sw = sw / sw.sum()
+        met = dict(max_z_zq_stopped=float(max_z_zq_stopped(q)), max_sd_zq_stopped=float(max_sd_zq_stopped(q)),
+                   obs_pred_rms=float(np.sqrt(np.sum(sw * (obs - pred) ** 2))),
+                   obs_pred_rms_inner=float(np.sqrt(np.sum((sw * (obs - pred) ** 2)[(pred > 0.02) & (pred < 0.98)])
+                                                    / max(sw[(pred > 0.02) & (pred < 0.98)].sum(), 1e-12))),
+                   history_last={k: float(v[-1]) for k, v in q.metrics_history.items() if len(v)},
+                   obs_pred=dict(pred=pred.tolist(), obs=obs.tolist(), weight=sw.tolist()))
+        with open(os.path.join(out_dir, f'{prefix}_metrics.json'), 'w') as f:
+            json.dump(met, f)
+        if log:
+            common.say(f'{prefix} fit: max |Z/SE| {met["max_z_zq_stopped"]:.2f}, max SD(Z_q) {met["max_sd_zq_stopped"]:.1f}, '
+                       f'observed vs predicted rms {met["obs_pred_rms"]:.3f} (0.02 < q < 0.98: {met["obs_pred_rms_inner"]:.3f}); '
+                       f'figures {prefix}_feps / tis / obs_pred.png in {out_dir}', log=log)
+    except Exception as e:                                   # noqa: BLE001
+        if log:
+            common.say(f'WARNING: {prefix} figures failed: {type(e).__name__}: {e}', log=log)
+
+
+def student_figures(view, model_path, out_dir, tcfg, seed=0, provisional_b=None, log=None):
+    """The exported student's m(x) on the teacher's frames (same whole-piece selection, weights and boundaries as `fit`),
+    through the same diagnostics as the teacher (`fit_figures`, prefix 'student'): student_feps / tis / obs_pred.png and
+    student_metrics.json in `out_dir`. Never stops the loop."""
+    try:
+        import cupy as cp
+        from lambda_runtime import LambdaModel
+        orc = _optimalrcs_cupy()
+        mask, wscale = select_frames(view, int(tcfg.get('max_frames', 4_000_000)), seed, bool(tcfg.get('staple_first', True)))
+        idx = np.flatnonzero(mask)
+        piece, t = view.piece[idx], view.t[idx].astype(float)
+        w = view.w[idx].astype(float) * wscale[idx]
+        w = w / w.mean()
+        s = view.cv[idx, view.state_cv]
+        A = view.A[idx]
+        B = view.B[idx] if provisional_b is None else (s >= provisional_b)
+        m = LambdaModel(model_path)
+        r = np.empty(len(idx))
+        for a in range(0, len(idx), 500_000):                 # chunks: the model's features are large
+            r[a:a + 500_000] = m.q(view.cv[idx[a:a + 500_000]])
+        r = np.clip(r, 0, 1)
+        r[A], r[B] = 0.0, 1.0
+        q = orc.CommittorNE(boundary0=A, boundary1=B, i_traj=piece, t_traj=t, path_weights=w, group_traj=view.path[idx],
+                            seed_r=r)
+        longest = int(np.bincount(np.unique(piece, return_inverse=True)[1]).max()) if len(piece) else 0
+        q.set_fixed_traj_length_trap(A | B, max(2 ** 16, longest + 2 ** 15 + 1))
+        q.set_stopped_traj_end(stop_ends(piece, A | B))        # pieces that end at a turn: stopped ends
+        q.r_traj = cp.asarray(r, dtype=q.prec)
+        fit_figures(q, out_dir, tcfg.get('name', ''), log=log, prefix='student')
+        del q
+        cp.get_default_memory_pool().free_all_blocks()
+    except Exception as e:                                   # noqa: BLE001
+        if log:
+            common.say(f'WARNING: student figures failed: {type(e).__name__}: {e}', log=log)
+
+
+class _Tee:
+    """stdout that also appends the library's progress lines (#=500, dr2=..., ...) to the loop log, prefixed."""
+
+    def __init__(self, log, prefix):
+        self.out, self.log, self.prefix, self.buf = sys.stdout, log, prefix, ''
+
+    def write(self, s):
+        self.out.write(s)
+        self.buf += s
+        while '\n' in self.buf:
+            line, self.buf = self.buf.split('\n', 1)
+            if self.log and line.strip():
+                with open(self.log, 'a', encoding='utf-8') as f:
+                    f.write(self.prefix + line.strip() + '\n')
+        return len(s)
+
+    def flush(self):
+        self.out.flush()
+
+
+PROGRESS_HELP = ('   teacher progress columns: #=iteration, dr2=delta_r2, zqs_z=max |Z/SE| of Z_q (the checkpoint metric, '
+                 'lower is better), sdzqs=max SD of Z_q, |dx|=size of the last basis update (-> 0 when converged), time=seconds')
+
+
+def fit(view, cfg, seed_q=None, provisional_b=None, seed=0, log=None, out_dir=None):
     """NPNEq on the view. cfg: the [teacher] table. seed_q: per-frame start values (NaN = unknown).
-    provisional_b: s_front or None. Returns dict(q, mask, history, iterations, seconds, ...)."""
+    provisional_b: s_front or None. out_dir: where the fit's figures and metrics go (teacher_feps.png, teacher_tis.png,
+    teacher_metrics.json; `fit_figures`). Returns dict(q, mask, history, iterations, seconds, ...)."""
     import cupy as cp
     orc = _optimalrcs_cupy()
-    mask, wscale = select_frames(view, int(cfg.get('max_frames', 4_000_000)), seed)
+    mask, wscale = select_frames(view, int(cfg.get('max_frames', 4_000_000)), seed, bool(cfg.get('staple_first', True)))
     idx = np.flatnonzero(mask)
     # the arrays of the fit: contiguous pieces (the mask keeps whole pieces)
     piece = view.piece[idx]
@@ -175,16 +341,38 @@ def fit(view, cfg, seed_q=None, provisional_b=None, seed=0, log=None):
     r0 = np.clip(r0, 0, 1)
     r0[A], r0[B] = 0, 1
     t0 = time.time()
-    q = orc.CommittorNE(boundary0=A, boundary1=B, i_traj=piece, t_traj=t, path_weights=w, group_traj=group,
-                        seed_r=r0)
     # the trap must outlast the longest piece (MD paths: up to ~60000 frames); 2**16 for the toy systems
     longest = int(np.bincount(np.unique(piece, return_inverse=True)[1]).max()) if len(piece) else 0
-    q.set_fixed_traj_length_trap(A | B, max(2 ** 16, longest + 2 ** 15 + 1))
-    X_gpu = cp.asarray(X, dtype=q.prec)
-    rng = np.random.default_rng(seed)
 
-    def comp_y():
-        return X_gpu[:, int(rng.integers(X_gpu.shape[1]))]
+    def make_q(seed_r):
+        q_ = orc.CommittorNE(boundary0=A, boundary1=B, i_traj=piece, t_traj=t, path_weights=w, group_traj=group,
+                             seed_r=seed_r)
+        q_.set_fixed_traj_length_trap(A | B, max(2 ** 16, longest + 2 ** 15 + 1))
+        q_.set_stopped_traj_end(stop_ends(piece, A | B))        # pieces that end at a turn: stopped ends (Z_q, obs-vs-pred)
+        return q_
+
+    q = make_q(r0)
+    X_gpu = cp.asarray(X, dtype=q.prec)
+
+    if log:
+        common.say(PROGRESS_HELP, log=log)
+
+    def run(q_, n_iter, seed_i, tag=''):
+        """n_iter NPNEq iterations of q_ with their own random stream (the library draws envelope pivots and history deltas
+        from numpy's global generator; the input of each iteration is picked from this one). Progress every print_step
+        (default 500) iterations, also written to the loop log with `tag`."""
+        import contextlib
+        np.random.seed(int(seed_i) % (2 ** 32))
+        rng_i = np.random.default_rng(int(seed_i))
+
+        def comp_y():
+            return X_gpu[:, int(rng_i.integers(X_gpu.shape[1]))]
+        with contextlib.redirect_stdout(_Tee(log, f'   teacher {tag}: ' if tag else '   teacher: ')):
+            q_.fit_transform(comp_y, gamma=float(cfg.get('gamma', 0.1)), ny=int(cfg.get('ny', 6)), max_iter=int(n_iter),
+                             print_step=int(cfg.get('print_step', 500)),
+                             metrics_print=('iter', 'delta_r2', 'max_z_zq_stopped', 'max_sd_zq_stopped', 'delta_x',
+                                            'time_elapsed'),
+                             save_min_metric='max_z_zq_stopped', lazy_basis=True, **npneq_options(orc, cfg))
 
     # budget: [teacher] max_iter, or with iters_per_cv: iters_per_cv x (number of inputs, histories included) +
     # iters_base, at most max_iter_cap. Each NPNEq iteration updates along one input picked at random, so a fixed
@@ -199,23 +387,53 @@ def fit(view, cfg, seed_q=None, provisional_b=None, seed=0, log=None):
     orig_npneq = orc.nonparametrics.npneq
     if lag > 1:                         # stopped lag windows (underdamped systems, M5); lag 1 is the library update
         orc.nonparametrics.npneq = _npneq_lag(*stopped_targets(piece, A | B, lag))
+    # seeds (default 3): short trial fits from the same start with different random streams (inputs picked, envelope
+    # pivots, history deltas); the trial with the lowest max_z_zq_stopped (the metric the library's own checkpoint
+    # selection uses) is continued, from its committor, for the rest of the budget: max_iter - seed_iters more iterations,
+    # so the chosen fit has max_iter in all. The trials run one after the other (one fit's arrays on the GPU at a time).
+    n_seeds, trial_iters = int(cfg.get('seeds', 3)), int(cfg.get('seed_iters', 1000))
+    seed_info = None
     try:
-        q.fit_transform(comp_y, gamma=float(cfg.get('gamma', 0.1)), ny=int(cfg.get('ny', 6)), max_iter=max_iter,
-                        print_step=int(cfg.get('print_step', 250)),
-                        metrics_print=('iter', 'delta_r2', 'max_z_zq_stopped', 'max_sd_zq_stopped', 'delta_x',
-                                       'time_elapsed'),
-                        save_min_metric='max_z_zq_stopped', lazy_basis=True)
+        if n_seeds > 1 and max_iter > trial_iters:
+            trials = []
+            for j in range(n_seeds):
+                qj = q if j == 0 else make_q(r0)
+                run(qj, trial_iters, 1000 * int(seed) + j, tag=f'seed {j}/{n_seeds}')
+                hist_j = {k: list(v) for k, v in qj.metrics_history.items()}
+                zq = np.asarray(hist_j.get('max_z_zq_stopped') or [np.inf], float)
+                score = float(np.min(np.where(np.isfinite(zq), zq, np.inf)))
+                trials.append((score, j, cp.asnumpy(qj.r_traj), hist_j))
+                if log:
+                    common.say(f'   teacher seed {j}: {trial_iters} iterations, max_z_zq_stopped {score:.3f}', log=log)
+                del qj
+                cp.get_default_memory_pool().free_all_blocks()
+            best = int(np.argmin([tr[0] for tr in trials]))
+            r_best, hist_best = trials[best][2], trials[best][3]
+            q = make_q(np.clip(np.where(A, 0.0, np.where(B, 1.0, r_best)), 0, 1))
+            run(q, max_iter - trial_iters, 1000 * int(seed) + best, tag=f'final fit (seed {best} continued)')
+            for k, v in list(q.metrics_history.items()):       # the figures show the chosen trial and its continuation as one
+                pre = hist_best.get(k, [])
+                q.metrics_history[k] = (pre + [x + trial_iters for x in v]) if k == 'iter' else (pre + list(v))
+            seed_info = dict(scores=[tr[0] for tr in trials], chosen=best, seed_iters=trial_iters,
+                             extra_iterations=(n_seeds - 1) * trial_iters)
+            if log:
+                common.say(f'teacher: seed {best} of {n_seeds} continued (max_z_zq_stopped '
+                           f'{[round(tr[0], 3) for tr in trials]})', log=log)
+        else:
+            run(q, max_iter, int(seed), tag='fit')
     finally:
         orc.nonparametrics.npneq = orig_npneq
     r = cp.asnumpy(q.r_traj)
     secs = time.time() - t0
+    if out_dir:
+        fit_figures(q, out_dir, cfg.get('name', ''), log=log)
     history = {k: [float(v) for v in vals] for k, vals in q.metrics_history.items()}
     out = np.full(view.n, np.nan)
     out[idx] = r
     del X_gpu, q
     cp.get_default_memory_pool().free_all_blocks()
     res = dict(q=out, mask=mask, history=history, iterations=max_iter, seconds=secs, n_frames=int(len(idx)),
-               provisional_b=provisional_b, features=names)
+               provisional_b=provisional_b, features=names, seeds=seed_info)
     if log:
         common.say(f'teacher: {len(idx)} frames, {max_iter} iterations, {secs:.0f} s'
                    + (f', provisional B at s >= {provisional_b}' if provisional_b is not None else ''), log=log)

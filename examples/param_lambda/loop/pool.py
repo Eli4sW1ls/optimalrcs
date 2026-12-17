@@ -91,7 +91,7 @@ class Pool:
 
     # -- selection ------------------------------------------------------------------------------
     def select(self, passes='all', lineage='exclude', burn_in=0.0, cap=None, block=0.1, val_blocks=(1,),
-               test_blocks=(3,), need_labels=False, seed=0, max_frames=None):
+               test_blocks=(3,), need_labels=False, seed=0, max_frames=None, staple_first=True):
         """A View of the selected pieces.
 
         passes: 'all', 'last', 'last2' or a list of pass indices.
@@ -144,11 +144,18 @@ class Pool:
         total = sum(int(z['piece_n'][keep].sum()) for _, z, _, keep, _ in parts)
         if max_frames is not None and total > max_frames:
             b_rows = [reaches_b_rows(z, float(m['lambda_b'])) for _, z, m, _, _ in parts]
-            n_b = sum(int(z['piece_n'][keep & np.isin(z['piece_row'], br)].sum())
-                      for (_, z, _, keep, _), br in zip(parts, b_rows))
-            f_b, f_o = thin_strata(n_b, total - n_b, max_frames)
+            # tiers: the staple passes first, the infinit iterations of pass 0 fill the rest (staple_first); a staple
+            # pass is a few 10^5 frames next to pass 0's 10^7, and uniform thinning kept it at 1-2% of the view
+            tier = [1 if (staple_first and m.get('kind') == 'infinit') else 0 for _, _, m, _, _ in parts]
+            n_t = [[0, 0], [0, 0]]
+            for (_, z, _, keep, _), br, t_ in zip(parts, b_rows, tier):
+                nb = int(z['piece_n'][keep & np.isin(z['piece_row'], br)].sum())
+                n_t[t_][0] += nb
+                n_t[t_][1] += int(z['piece_n'][keep].sum()) - nb
+            fr = thin_tiers(n_t, max_frames)
             rng = np.random.default_rng(seed)
-            for (_, z, _, keep, _), br in zip(parts, b_rows):
+            for (_, z, _, keep, _), br, t_ in zip(parts, b_rows, tier):
+                f_b, f_o = fr[t_]
                 rows = np.unique(z['piece_row'][keep])
                 is_b = np.isin(rows, br)
                 f = np.where(is_b, f_b, f_o)
@@ -165,6 +172,24 @@ def thin_strata(n_b, n_other, budget):
     f_b = min(1.0, 0.5 * budget / n_b) if n_b > 0 else 1.0
     f_o = float(np.clip((budget - f_b * n_b) / max(n_other, 1), 0.02, 1.0))
     return f_b, f_o
+
+
+def thin_tiers(n, budget):
+    """Keep fractions per tier for a frame budget, the first tier first. n[t] = (B-stratum frames, other frames) of tier t
+    (tier 0 = first choice: the staple passes; tier 1 fills what is left: pass 0's infinit iterations). Within a tier the
+    B stratum gets at most half of what the tier may use (`thin_strata`); every stratum keeps at least 2%. One tier =
+    `thin_strata`. Returns [(f_B, f_other)] per tier."""
+    out, rest = [], float(budget)
+    for n_b, n_o in n:
+        if n_b + n_o <= rest:
+            f = (1.0, 1.0)
+        else:
+            f_b = min(1.0, 0.5 * rest / n_b) if n_b > 0 else 1.0
+            f_o = (rest - f_b * n_b) / max(n_o, 1)
+            f = (max(f_b, 0.02), float(np.clip(f_o, 0.02, 1.0)))
+        rest = max(rest - f[0] * n_b - f[1] * n_o, 0.0)
+        out.append(f)
+    return out
 
 
 def reaches_b_rows(z, lambda_b):
@@ -186,6 +211,7 @@ class View:
         self.lambda_a = self.lambda_b = None
         self.cv_names = None
         self.interfaces_of_pass = {}
+        self.kind_of_pass = {}
         for k, z, m, keep, n_rows in parts:
             idx_pieces = np.flatnonzero(keep)
             if not len(idx_pieces):
@@ -218,6 +244,7 @@ class View:
             self.lambda_a, self.lambda_b = float(m['lambda_a']), float(m['lambda_b'])
             self.cv_names = np.array(m['cv_names'])
             self.interfaces_of_pass[k] = list(m['interfaces'])
+            self.kind_of_pass[k] = m.get('kind')
         if not cvs:
             raise ValueError('the selection holds no pieces')
         self.cv = np.concatenate(cvs)

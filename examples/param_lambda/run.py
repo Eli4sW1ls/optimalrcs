@@ -60,6 +60,9 @@ def main():
     p.add_argument('--seeds', type=int, nargs='+', help='variants: training seeds (default: the config seed)')
     p.add_argument('--pass0-only', action='store_true', help='loop: run and ingest pass 0 only')
     p.add_argument('--max-passes', type=int, help='loop: stop after this many passes in this call')
+    p.add_argument('--prompt', action='store_true',
+                   help='loop: ask for the main inputs again (loop/inputs.py; asked by default only on a fresh loop)')
+    p.add_argument('--no-prompt', action='store_true', help='loop: never ask; use <loop_dir>/inputs.toml or the config')
     p.add_argument('--production', action='store_true', help='loop: run the frozen production run and its rate analysis')
     p.add_argument('--production-name', help='loop --production: the production directory to run (default: production)')
     args = p.parse_args()

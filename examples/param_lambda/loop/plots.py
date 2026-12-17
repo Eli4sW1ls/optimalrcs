@@ -28,7 +28,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
-from loop import env, controller, pool as pool_mod, ase_systems  # noqa: E402
+from loop import env, controller, pool as pool_mod, ase_systems, teacher as teacher_mod  # noqa: E402
 from lambda_runtime import LambdaModel  # noqa: E402
 import common  # noqa: E402
 
@@ -395,7 +395,9 @@ def fig_pass_diag(cfg, k):
     (c) staple path length per ensemble of the pass's own run (median, 90th percentile; log) with the path counts;
     (d) share of the frames outside the model's training range (OOD) per ensemble, and empty shooting regions;
     (e) history over the passes: teacher RMS and isosurface-spread diagnostics (SD of Z_q) of every model;
-    (f) history over the passes: held-out share of the labels (student hold-out), student epoch and MD steps."""
+    (f) history over the passes: held-out share of the labels (student hold-out), student epoch and MD steps.
+    Third row, measured on the pass's own run (see _diag_run_row): (g) local p per window against the prediction,
+    (h) move outcomes / acceptance per ensemble, (i) crossings and skips per interface."""
     with open(os.path.join(cfg['loop_dir'], 'state.json')) as f:
         st = json.load(f)
     recs = [r for r in st['passes'] if isinstance(r.get('k'), int) and r['k'] <= k]
@@ -403,7 +405,7 @@ def fig_pass_diag(cfg, k):
     if rec is None:
         return None
     out = os.path.join(cfg['loop_dir'], f'pass_{k}')
-    fig, ax = plt.subplots(2, 3, figsize=(14.5, 7.4))
+    fig, ax = plt.subplots(3, 3, figsize=(14.5, 11.0))
     dp = (rec.get('plan') or {}).get('dp') or {}
     tp = float(dp.get('target_p', cfg.get('interfaces', {}).get('target_p', 0.3)))
     # (a) predicted p per pair
@@ -474,6 +476,7 @@ def fig_pass_diag(cfg, k):
     a2.set_ylabel('MD steps of the pass (millions)')
     h1, l1 = a.get_legend_handles_labels(); h2, l2 = a2.get_legend_handles_labels(); a.legend(h1 + h2, l1 + l2, fontsize=8, loc='upper right')
     a.set_title('(f) student hold-out and cost per pass'); a.set_xlabel('pass'); a.set_xticks(ks); a.set_ylabel('%')
+    _diag_run_row(cfg, k, rec, dp, ax[2])
     ok = (rec.get('recheck') or {}).get('ok')
     fig.suptitle(f'{cfg["name"]} pass {k}: {len(rec["interfaces"])} interfaces, own-path spacing check '
                  f'{"passed" if ok else "FAILED"}; teacher {((rec.get("teacher") or {}).get("n_frames") or 0) / 1e6:.1f}M frames', color=INK)
@@ -481,6 +484,86 @@ def fig_pass_diag(cfg, k):
     path = os.path.join(out, 'diagnostics.png')
     fig.savefig(path, dpi=130); plt.close(fig)
     return path
+
+
+def _move_status(run_dir):
+    """{ensemble: Counter of move statuses} from run/worker*.log (infretis logs 'starting <move> in <ens>' and
+    'Move was <bool> with status <XXX>'); {} when there are no logs."""
+    import glob, re, collections
+    c = collections.defaultdict(collections.Counter)
+    for fn in sorted(glob.glob(os.path.join(run_dir, 'worker*.log'))):
+        e = None
+        with open(fn, errors='replace') as f:
+            for line in f:
+                m = re.search(r'starting \w+ in (\d+)', line)
+                if m:
+                    e = int(m.group(1))
+                    continue
+                m = re.search(r'status (\w+)', line)
+                if m and e is not None:
+                    c[e][m.group(1)] += 1
+    return c
+
+
+def _diag_run_row(cfg, k, rec, dp, axs):
+    """Third row of diagnostics.png, measured on the pass's own run: (g) local crossing probability per window, measured
+    (forward / backward, marker size ~ paths) against the placement's prediction and p_min; (h) move outcomes per
+    ensemble (accepted, BTL/FTL, NSG = empty shooting region, NCR, other) with the acceptance in %; (i) crossings per
+    interface (up + down, log) with the skip fractions (skip up / down) on a second axis."""
+    rc = rec.get('recheck') or {}
+    lp = rc.get('local_p') or {}
+    a = axs[0]
+    nan = lambda v: np.nan if v is None else v
+    for key, col, mk in (('fw', BLUE, 'o'), ('bw', RED, 's')):
+        pr = [nan(v) for v in (dp.get(key) or [])]
+        if pr:
+            a.plot(np.arange(1, len(pr) + 1), pr, '-', color=col, lw=1, alpha=0.5, label=f'{key} predicted')
+        ms = [nan(v) for v in (lp.get(key) or [])]
+        n = np.array([0 if v is None else v for v in (lp.get('n_' + key) or [])], float)
+        if ms:
+            a.scatter(np.arange(1, len(ms) + 1), ms, s=8 + 60 * np.sqrt(n / max(n.max(), 1)), color=col, marker=mk,
+                      zorder=3, label=f'{key} measured (size ~ paths)')
+    pm = float(cfg.get('interfaces', {}).get('p_min', cfg.get('interfaces', {}).get('p_floor', 0.1)) or 0)
+    if pm > 0:
+        a.axhline(pm, color=MUTED, ls='--', lw=1, label=f'p_min {pm:g}')
+    a.set_ylim(-0.03, 1.05); a.legend(fontsize=6, ncol=3, loc='upper center', bbox_to_anchor=(0.5, -0.17))
+    a.set_title('(g) local p per window: measured vs predicted'); a.set_xlabel('window (middle interface)'); a.set_ylabel('p')
+    # (h) move outcomes
+    a = axs[1]
+    st = _move_status(os.path.join(cfg['loop_dir'], f'pass_{k}', 'run'))
+    if st:
+        es = sorted(st)
+        names = ['ACC', 'BTL', 'FTL', 'NSG', 'NCR']
+        cols = [BLUE, '#8fb8ea', MUTED, RED, '#c9a227']
+        bot = np.zeros(len(es))
+        tot = np.array([sum(st[e].values()) for e in es], float)
+        for nm, col in zip(names + ['other'], cols + ['#999999']):
+            v = np.array([st[e][nm] if nm != 'other' else tot[i] - sum(st[e][x] for x in names)
+                          for i, e in enumerate(es)], float)
+            a.bar(es, 100 * v / tot, bottom=bot, color=col, label=nm, width=0.8)
+            bot += 100 * v / tot
+        for e, t, c in zip(es, tot, [st[e]['ACC'] for e in es]):
+            a.annotate(str(int(t)), (e, 101), ha='center', fontsize=6, color=MUTED, rotation=90)
+        a.set_ylim(0, 115); a.legend(fontsize=6, ncol=6, loc='upper center', bbox_to_anchor=(0.5, -0.17))
+        a.set_title(f'(h) move outcomes per ensemble (labels: moves; accepted {100 * sum(st[e]["ACC"] for e in es) / tot.sum():.0f}%)')
+    else:
+        a.set_title('(h) move outcomes: no worker logs')
+    a.set_xlabel('ensemble'); a.set_ylabel('% of moves')
+    # (i) crossings and skips
+    a = axs[2]
+    rows = rc.get('rows') or []
+    if rows:
+        kk = np.array([r['k'] for r in rows])
+        cr = np.array([(r.get('n_up') or 0) + (r.get('n_dn') or 0) for r in rows], float)
+        a.bar(kk, cr, color=GRAY, edgecolor=MUTED, width=0.7, label='crossings (up + down)')
+        a.set_yscale('log')
+        a2 = a.twinx()
+        a2.plot(kk, [nan(r.get('skip_up')) for r in rows], 'o-', color=BLUE, ms=3, lw=1, label='skip up')
+        a2.plot(kk, [nan(r.get('skip_dn')) for r in rows], 's-', color=RED, ms=3, lw=1, label='skip down')
+        a2.set_ylim(0, 1); a2.set_ylabel('skip fraction')
+        h1, l1 = a.get_legend_handles_labels(); h2, l2 = a2.get_legend_handles_labels()
+        a.legend(h1 + h2, l1 + l2, fontsize=6, ncol=3, loc='upper center', bbox_to_anchor=(0.5, -0.17))
+    a.set_title('(i) crossings and skips per interface'); a.set_xlabel('interface'); a.set_ylabel('crossings')
 
 
 def _plane_axes(cfg):
@@ -574,6 +657,117 @@ def fig_plane(cfg, pool, k, model_path, interfaces, note, prev=None, plane=None,
     return path
 
 
+def fig_cv_planes(cfg, pool, k, model_path, interfaces, note, prev=None):
+    """pass_<k>/interfaces_cvplanes.png: the interfaces seen in several CV planes ([plots] cv_planes = [["d_ring",
+    "d_z"], ...]; no figure without it). A fixed-slice contour of the model (fig_interface_paths) cuts the plane at the
+    medians of the other CVs, where the data are not; here every panel is the data itself: the pooled frames (every
+    10th, piece weights) binned in the plane, coloured by the teacher's committor of the pass (weighted mean logit q of
+    its labelled frames per bin; [plots] cv_color = "index": the interface index of the bin's mean lambda), with the interface levels
+    as contours of that (lightly smoothed) mean (blue) and, dotted grey, those of the previous set; hatched bins hold
+    too few frames. A few paths of the pass's own run on top (first frame = dot). Where the interfaces are vertical
+    in (state CV, anything) lambda follows the state CV there; a plane in which they turn shows a different CV doing
+    the work."""
+    from scipy.ndimage import gaussian_filter
+    pc = cfg.get('plots', {})
+    planes = pc.get('cv_planes') or []
+    if not planes or model_path is None:
+        return None
+    s = cfg['system_spec']
+    names = list(s['cv_names'])
+    cvp, wp = _pool_frames(pool, step=10)
+    lam = LambdaModel(model_path)(cvp)
+    inner = [float(v) for v in interfaces[1:-1]]
+    levels = np.asarray(interfaces, float)
+    # colour: the teacher's committor of pass k on its labelled frames (weighted mean logit q per bin, [plots] cv_color =
+    # "teacher", the default), or the interface index of the bin's mean lambda ("index", and where the pass has no labels)
+    tf = _teacher_frames(cfg, pool, k) if pc.get('cv_color', 'teacher') == 'teacher' else None
+    if tf is not None:
+        st_ = max(1, len(tf[1]) // 1_000_000)
+        tcv, tq, tw = tf[0][::st_], tf[1][::st_], tf[2][::st_]
+        tz = _logit(np.clip(tq, 1e-6, 1 - 1e-6))
+
+    def idx(m, lv):
+        return np.ma.masked_where(np.ma.getmaskarray(m), np.interp(np.ma.getdata(m), lv, np.arange(len(lv))))
+    plam = None
+    if prev is not None and prev.get('model') and len(prev['interfaces']) > 2:
+        plam, plevels = LambdaModel(prev['model'])(cvp), np.asarray(prev['interfaces'], float)
+    paths = []
+    try:
+        run = os.path.join(cfg['loop_dir'], f'pass_{k}', 'run')
+        if k >= 1 and os.path.isfile(os.path.join(run, 'infretis_data.txt')) and os.path.isdir(os.path.join(run, 'load')):
+            paths = _pick_paths(cfg, f'pass_{k}/run')
+    except Exception:                                      # noqa: BLE001  paths are decoration
+        paths = []
+    n = len(planes)
+    nc = 3 if n > 4 else 2
+    nr = -(-n // nc)
+    fig, axs = plt.subplots(nr, nc, figsize=(5.2 * nc, 4.4 * nr), squeeze=False)
+    lo, hi = float(s['lambda_a']), float(s['lambda_b'])
+    mesh = None
+    for a, (nx, ny) in zip(axs.ravel(), planes):
+        ix, iy = names.index(nx), names.index(ny)
+        x, y = cvp[:, ix], cvp[:, iy]
+        ex = np.linspace(*np.quantile(x, [0.002, 0.998]), 71)
+        ey = np.linspace(*np.quantile(y, [0.002, 0.998]), 71)
+        for c_ in paths:                                   # keep the paths inside the view
+            ex = np.linspace(min(ex[0], np.min(c_[1][:, ix])), max(ex[-1], np.max(c_[1][:, ix])), 71)
+            ey = np.linspace(min(ey[0], np.min(c_[1][:, iy])), max(ey[-1], np.max(c_[1][:, iy])), 71)
+        H0, _, _ = np.histogram2d(x, y, bins=(ex, ey))
+        Hw, _, _ = np.histogram2d(x, y, bins=(ex, ey), weights=wp)
+        cx, cy = 0.5 * (ex[1:] + ex[:-1]), 0.5 * (ey[1:] + ey[:-1])
+
+        def mean_lam(L):
+            num, _, _ = np.histogram2d(x, y, bins=(ex, ey), weights=wp * L)
+            m = gaussian_filter(num, 0.8) / np.maximum(gaussian_filter(Hw, 0.8), 1e-300)
+            return np.ma.masked_where(H0 < 5, m)
+        M = idx(mean_lam(lam), levels)                     # fractional interface index of the bin's mean lambda
+        if tf is not None:
+            tx, ty = tcv[:, ix], tcv[:, iy]
+            t0, _, _ = np.histogram2d(tx, ty, bins=(ex, ey))
+            tn, _, _ = np.histogram2d(tx, ty, bins=(ex, ey), weights=tw * tz)
+            td, _, _ = np.histogram2d(tx, ty, bins=(ex, ey), weights=tw)
+            C = np.ma.masked_where(t0 < 5, gaussian_filter(tn, 0.8) / np.maximum(gaussian_filter(td, 0.8), 1e-300))
+            mesh = a.pcolormesh(ex, ey, C.T, cmap='viridis', vmin=-10, vmax=5, shading='flat', rasterized=True)
+        else:
+            mesh = a.pcolormesh(ex, ey, M.T, cmap='viridis', vmin=0, vmax=len(levels) - 1, shading='flat', rasterized=True)
+        a.set_facecolor('#e8e8e4')
+        if plam is not None:
+            a.contour(cx, cy, idx(mean_lam(plam), plevels).T, levels=np.arange(1, len(plevels) - 1), colors='0.55',
+                      linewidths=0.5, linestyles=':')
+        try:
+            ks_ = np.arange(1, len(levels) - 1)
+            a.contour(cx, cy, M.T, levels=ks_, colors='#ffffff', linewidths=2.2, alpha=0.7)
+            a.contour(cx, cy, M.T, levels=ks_, colors=BLUE, linewidths=0.8)
+        except Exception:                                  # noqa: BLE001  no level inside the mean field
+            pass
+        for (lab, c_), col in zip(paths, PATH_COLS):
+            st_ = max(1, len(c_) // 300)
+            a.plot(c_[::st_, ix], c_[::st_, iy], color=col, lw=1.0, alpha=0.95)
+            a.plot(c_[0, ix], c_[0, iy], 'o', ms=4, color=col, mec='#fcfcfb', mew=0.8)
+        a.set_xlim(ex[0], ex[-1]); a.set_ylim(ey[0], ey[-1])
+        a.set_xlabel(nx); a.set_ylabel(ny)
+    for a in axs.ravel()[n:]:
+        a.axis('off')
+    if tf is not None:
+        cb = fig.colorbar(mesh, ax=axs.ravel().tolist(), shrink=0.6, pad=0.01,
+                          label=f'teacher committor q of pass {k} (weighted mean logit per bin)')
+        qt = np.array([1e-4, 1e-3, 0.01, 0.1, 0.5, 0.9, 0.99])
+        cb.set_ticks(_logit(qt))
+        cb.set_ticklabels([f'{v:g}' for v in qt])
+    else:
+        cb = fig.colorbar(mesh, ax=axs.ravel().tolist(), shrink=0.6, pad=0.01, label='interface index of the bin-mean lambda')
+        cb.set_ticks(np.arange(0, len(levels), 3))
+    import textwrap
+    lab = '; '.join(l.split(',')[0] for l, _ in paths)
+    fig.suptitle(textwrap.fill(f'{cfg["name"]} pass {k}: {note}. Blue: the {len(interfaces)} interfaces as contours of the bin-mean '
+                               f'lambda of the pooled frames' + ('; colour: teacher q' if tf is not None else '') + (', dotted grey: previous set' if plam is not None else '')
+                               + (f'; paths: {lab}' if lab else ''), 150), fontsize=8, color=INK, x=0.01, ha='left')
+    path = os.path.join(cfg['loop_dir'], f'pass_{k}', 'interfaces_cvplanes.png')
+    fig.savefig(path, dpi=130, bbox_inches='tight')
+    plt.close(fig)
+    return path
+
+
 def fig_pass(cfg, pool, k, model_path, interfaces, note, prev=None):
     """pass_<k>/interfaces_paths[_w<value>].png after pass k (pass 0: infinit's set, seed lambda): the set, the
     previous one, the exact isocommittors and a few paths of the pass's own run. Written by the loop after every
@@ -586,7 +780,9 @@ def fig_pass(cfg, pool, k, model_path, interfaces, note, prev=None):
             data_file = os.path.basename(json.load(f)['iterations'][-1]['data_file'])
     figs = [fig_interface_paths(cfg, grid, out, sub, model_path, interfaces, f'pass {k}: {note}', 'interfaces_paths',
                                 prev, data_file=data_file) for grid in _grids(cfg, pool)]
-    return figs + [fig_plane(cfg, pool, k, model_path, interfaces, note, prev, plane=pl) for pl in _plane_axes(cfg)]
+    figs = figs + [fig_plane(cfg, pool, k, model_path, interfaces, note, prev, plane=pl) for pl in _plane_axes(cfg)]
+    d = fig_cv_planes(cfg, pool, k, model_path, interfaces, note, prev)
+    return figs + ([d] if d else [])
 
 
 def _teacher_frames(cfg, pool, k):
@@ -770,6 +966,7 @@ def fig_tis(cfg, st, pool, out):
         q = orc.CommittorNE(boundary0=A, boundary1=B, i_traj=z['piece'], t_traj=z['t'].astype(float), path_weights=w,
                             group_traj=np.repeat(z['piece_pnr'], z['piece_n']))
         q.set_fixed_traj_length_trap(A | B, 2 ** 16)
+        q.set_stopped_traj_end(teacher_mod.stop_ends(z['piece'], A | B))
         m = LambdaModel(rec['model'])
         for tag, r in (('model', m.q(cv)), ('exact', qx_fn(cv))):
             if tag == 'exact' and rec is not st['passes'][-1]:

@@ -20,6 +20,29 @@ import os
 import numpy as np
 
 
+def relabel_a_side(table, wr):
+    """Correct the A-side turn labels of runs made before the infretis fix of 2026-12-16 (in memory; a no-op for runs
+    made with it, and for B-side labels, which are not touched).
+
+    `StaplePath.check_turns` gives start and end turn 0 to a path that starts and ends in A. The turn above is at
+    the interface nearest below the path's maximum (`_turn_from_end`); infretis wrote k = 1 for every [0+] LMR path and
+    (0, 0), which iSTAR drops, in the other ensembles (`REPEX_state_staple._a_side_offsets`), so a path that jumped
+    from beyond the second interface into A in one frame counted as a failure of the windows next to A: window-1 local p
+    2-5 times too low in the Z loop (brute-force Brownian dynamics as the reference). Here: rows with start turn 0 get
+    k = highest interface below the path maximum when that is larger than the recorded k, rows with end turn 0 and
+    start turn j > 0 get j likewise. Returns the number of rows relabelled."""
+    lv = np.asarray(wr['interfaces'], float)
+    D = wr['path_data'] if 'path_data' in wr else wr
+    n = table.n_paths
+    kmax = np.searchsorted(lv, np.asarray(D['maxop'], float).ravel()[:n], side='right') - 1
+    j, k = table.j[:n].copy(), table.k[:n].copy()
+    fix_k = (j == 0) & (k >= 0) & (kmax > k)
+    fix_j = (k == 0) & (j > 0) & (kmax > j)
+    table.k[:n] = np.where(fix_k, kmax, k)
+    table.j[:n] = np.where(fix_j, kmax, j)
+    return int(fix_k.sum() + fix_j.sum())
+
+
 def staple_rate(run_dir, burn_in=0.1, n_snap=40, data_file=None, toml_file=None, verbose=False):
     from inftools.istar.reading import calculate_infretis_weights, compute_path_taus
     from inftools.istar.weights import PathTable
@@ -40,6 +63,7 @@ def staple_rate(run_dir, burn_in=0.1, n_snap=40, data_file=None, toml_file=None,
         compute_path_taus(wr, load_dir=os.path.join(run_dir, 'load'),     # the archive of a pruned run (archive_runs)
                           h5_file=be.order_h5(run_dir))
         table = PathTable(wr)
+        relabel_a_side(table, wr)
         plocs, (p, q, M) = compute_plocs(table, return_msm=True)
         rates = compute_rates(M, table.tau_matrices(), plocs[-1], time_fac=1.0)
         rows = np.unique(np.linspace(max(10, table.n_paths // n_snap), table.n_paths, n_snap).astype(int))
@@ -85,6 +109,7 @@ def local_probs(run_dir, burn_in=0.1, data_file=None, toml_file=None):
         n_rows = sum(1 for line in open(data_file) if line.strip() and not line.startswith('#'))
         wr = calculate_infretis_weights(data_file, toml_file, nskip=int(burn_in * n_rows))
         table = PathTable(wr)
+        relabel_a_side(table, wr)
         N = table.n_int
         _, q = msm.get_transition_probs_weights(table.weight_matrices())
         cnt = {e: np.zeros((N, N)) for e in range(N)}             # unweighted paths per cell
@@ -191,3 +216,60 @@ def exact_rate(system, h=0.004):
                                          system['lambda_b'], h=h, **rng)
     return dict(rate=float(ref['k_ab']), steps_per_ab=float(ref['steps_per_ab']),
                 source=f'toy2d.exact_committor_brownian (TPT on a grid, h = {h})')
+
+
+def local_probs_upper(run_dir, q=0.95, n_boot=400, block=20, burn_in=0.1, seed=0, data_file=None, toml_file=None):
+    """Upper bootstrap bounds of local_probs (p0, fw, bw): the q quantile over a block bootstrap of the path-table rows
+    (blocks of `block` consecutive rows: consecutive paths of a staple run are correlated), each replicate recomputing
+    the iSTAR cell sums with the paths' weights (fw[m] = q[m-1][m+1], bw[m] = q[m+1][m-1], p0 = q[0][1] of
+    get_transition_probs_weights). A window is confidently below a limit only when this bound is: the point values
+    rest on effective sample sizes of 2-60 paths per window (OAH-G5 run 3: one path held 31% of window 15's bw weight).
+    Returns dict(p0_hi, fw_hi, bw_hi) indexed as local_probs (nan where no path)."""
+    from inftools.istar.reading import calculate_infretis_weights
+    from inftools.istar.weights import PathTable
+    data_file = data_file or os.path.join(run_dir, 'infretis_data.txt')
+    toml_file = toml_file or os.path.join(run_dir, 'infretis.toml')
+    with contextlib.redirect_stdout(io.StringIO()):
+        n_rows = sum(1 for line in open(data_file) if line.strip() and not line.startswith('#'))
+        wr = calculate_infretis_weights(data_file, toml_file, nskip=int(burn_in * n_rows))
+        table = PathTable(wr)
+        relabel_a_side(table, wr)
+        N = table.n_int
+        cells = [(e, rows, jm, km, w) for e, rows, jm, km, w in table._cells(table.n_paths, N)]
+    n_paths = int(table.n_paths)
+    rng = np.random.default_rng(seed)
+    nb = max(1, -(-n_paths // block))
+
+    def sums(mult):
+        """{(kind, m): (num, den)} for multiplicities `mult` per row."""
+        out = {}
+        for e, rows, jm, km, w in cells:
+            ww = w * mult[rows]
+            if e == 1:
+                s = jm == 0
+                out[('p0', 0)] = tuple(np.add(out.get(('p0', 0), (0.0, 0.0)), (ww[s & (km >= 1)].sum(), ww[s].sum())))
+            for m in range(1, N - 1):
+                if e in (m, m + 1):
+                    s = jm == m - 1
+                    key = ('fw', m)
+                    out[key] = tuple(np.add(out.get(key, (0.0, 0.0)), (ww[s & (km >= m + 1)].sum(), ww[s & (km >= m)].sum())))
+                if e in (m + 1, m + 2):
+                    s = jm == m + 1
+                    key = ('bw', m)
+                    out[key] = tuple(np.add(out.get(key, (0.0, 0.0)), (ww[s & (km <= m - 1)].sum(), ww[s & (km <= m)].sum())))
+        return out
+    reps = {}
+    for _ in range(n_boot):
+        starts = rng.integers(0, nb, nb) * block
+        idx = (starts[:, None] + np.arange(block)[None, :]).ravel()
+        idx = idx[idx < n_paths]
+        mult = np.bincount(idx, minlength=n_paths).astype(float)
+        for key, (num, den) in sums(mult).items():
+            reps.setdefault(key, []).append(num / den if den > 0 else np.nan)
+
+    def hi(key):
+        v = np.array(reps.get(key, []), float)
+        v = v[np.isfinite(v)]
+        return float(np.quantile(v, q)) if len(v) else float('nan')
+    return dict(p0_hi=hi(('p0', 0)), fw_hi=[hi(('fw', m)) for m in range(1, N - 1)],
+                bw_hi=[hi(('bw', m)) for m in range(1, N - 1)], q=q, n_boot=n_boot, block=block)

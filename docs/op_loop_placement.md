@@ -1,5 +1,7 @@
 # The loop and its interface placement, step by step (state of 2026-11-27)
 
+> **Update 2026-12-16:** the loops now place with `method = "dp2"`; the current plan, the hard checks and the warnings are in [`op_loop_dp2.md`](op_loop_dp2.md). This note describes the older dp (Part 2) and the Z results of loop_z_dp.
+
 This note lists every step of the order-parameter loop and every criterion that places, keeps or rejects an
 interface, with the exact quantity that is measured, its limit, the config key and the code that does it. It
 describes the code in `examples/param_lambda/loop/` as it is now, with the values of `configs/loop_z_dp.toml`
@@ -7,6 +9,8 @@ describes the code in `examples/param_lambda/loop/` as it is now, with the value
 interfaces, a free gap multiple for the placement, the uniformity rule of the evening step, the reasons for refused
 splits in the log) are marked **[11-27]**; the settings that differ in `configs/loop_z_dp_u.toml` are collected in
 2.7. Where path length enters the placement, and where it does not: 2.8. Overview and results of all systems: [`op_loop_report.md`](op_loop_report.md).
+
+**The placement of the OAH-G5 loop is `method = "dp2"`; its rules are in [`op_loop_dp2.md`](op_loop_dp2.md).**
 
 Notation:
 - λ: the learned order parameter. λ_A and λ_B are the state boundaries (fixed: λ equals the state CV y in the states).

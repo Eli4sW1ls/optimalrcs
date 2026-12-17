@@ -19,7 +19,7 @@ import numpy as np
 import common
 from lambda_runtime import LambdaModel
 
-from loop import diagnostics, gpu, interfaces as itf, manifest, screen, seed as seed_mod, student, teacher
+from loop import diagnostics, explain, gpu, interfaces as itf, manifest, screen, seed as seed_mod, student, teacher
 from loop.backends import infretis_backend as be
 
 
@@ -29,7 +29,7 @@ def _view(pool, cfg, need_labels=False):
                        burn_in=float(pc.get('burn_in', 0.0)), cap=pc.get('cap_paths_per_ensemble') or None,      # 0: no cap
                        block=float(pc.get('block', 0.1)), val_blocks=tuple(pc.get('val_blocks', [1])),
                        test_blocks=tuple(pc.get('test_blocks', [3])), need_labels=need_labels,
-                       max_frames=pc.get('max_frames'))
+                       max_frames=pc.get('max_frames'), staple_first=bool(pc.get('staple_first', True)))
 
 
 def _model_path(cfg, k):
@@ -42,7 +42,7 @@ def teach(cfg, pool, k, prev_model, log, cvs=None):
     """Labels for every frame of the selection (written back to the pool). `cvs`: the CVs of the fit (default
     all; the screening of the previous pass sets them)."""
     view = _view(pool, cfg)
-    tc = dict(cfg['teacher'])
+    tc = dict(cfg['teacher'], name=cfg['name'])
     if cvs is not None:
         tc['cvs'] = list(cvs)
     # warm start (default): old frames keep their q, new frames start from the current model. [teacher] warm_start =
@@ -63,12 +63,15 @@ def teach(cfg, pool, k, prev_model, log, cvs=None):
             lv = sorted(set(float(v) for ints in view.interfaces_of_pass.values() for v in ints))
             prov, _ = teacher.front(view, lv[:-1], n_front=int(tc.get('n_front', 50)))
             common.say(f'teacher: {arrivals[0]} paths reach B (< {n_b}); provisional B at s >= {prov}', log=log)
-    res = teacher.fit(view, tc, seed_q=seed_q, provisional_b=prov, seed=int(cfg.get('seed', 0)) + k, log=log)
+    common.mem('teacher: start (view, seed labels built)', log=log, trim=True)
+    res = teacher.fit(view, tc, seed_q=seed_q, provisional_b=prov, seed=int(cfg.get('seed', 0)) + k, log=log,
+                      out_dir=os.path.join(cfg['loop_dir'], f'pass_{k}') if cfg['run'].get('pass_figures', True) else None)
+    common.mem('teacher: fit done', log=log, trim=True)
     pool.set_labels_from_view(view, res['q'])
     from loop import snapshot_labels
     snapshot_labels.save(cfg['loop_dir'], k)                    # the pool labels are overwritten next pass
     out = dict(n_frames=res['n_frames'], seconds=res['seconds'], iterations=res['iterations'], provisional_b=prov,
-               cvs=res['features'],
+               cvs=res['features'], seeds=res.get('seeds'),
                final={key: v[-1] for key, v in res['history'].items() if v})
     if view.has_exact:
         ok = np.isfinite(res['q']) & view.inside
@@ -135,10 +138,28 @@ def _confirm(cfg, k, figs, log, poll=20):
     return decision
 
 
+def _duration_rel_budget(ic, state, log=None):
+    """[interfaces] duration_rel = k: the duration budget (frames) of a pass is k x the median window q90 exit time of the
+    first dp2 run's own paths (state.data['duration_ref'], frozen once: a reference recomputed every pass would shrink with
+    every split), capped by the absolute duration_budget of the config (duration_budget_abs). Until the reference exists
+    (pass 1) the absolute duration_budget applies. No-op without duration_rel."""
+    k = float(ic.get('duration_rel', 0) or 0)
+    ref = state.data.get('duration_ref')
+    if k <= 0 or not ref:
+        return
+    cap = float(ic.get('duration_budget_abs', 0) or 0)
+    ic['duration_budget'] = min(k * float(ref), cap) if cap > 0 else k * float(ref)
+    common.say(f'duration_rel: budget {ic["duration_budget"]:.0f} frames = min({k:g} x reference {float(ref):.0f}, '
+               f'ceiling {cap:.0f})', log=log)
+
+
 def run_passes(cfg, state, pool, log=None, max_passes=None):
     sc = cfg['stop']
     run = cfg['run']
     system = cfg['system_spec']
+    ic_rel = cfg.get('interfaces') or {}
+    if ic_rel.get('duration_rel'):
+        ic_rel.setdefault('duration_budget_abs', float(ic_rel.get('duration_budget', 0) or 0))   # the config's ceiling, read once
     mode = run.get('mode', 'staple')
     k0 = len(state.data['passes']) + 1
     prev_model = prev_params = None
@@ -171,10 +192,17 @@ def run_passes(cfg, state, pool, log=None, max_passes=None):
         if cvs is None and state.data['passes'] and cfg.get('screen', {}).get('teacher', 'all') == 'kept':
             cvs = state.data['passes'][-1].get('cvs_kept')
         prev_rec = state.data['passes'][-1] if state.data['passes'] else None
+        _duration_rel_budget(ic_rel, state, log)
         rec = one_pass(cfg, pool, k, prev_model, prev_params, mode, log, cvs=cvs,
                        prev_interfaces=prev_rec['interfaces'] if prev_rec else None)
         state.data['passes'].append(rec)
         state.data['md_steps'] += rec['cost']['md_steps']
+        if ic_rel.get('duration_rel') and not state.data.get('duration_ref'):     # the first run's windows: the reference
+            ex = [v for v in (rec['recheck'].get('exit_frames') or {}).values() if v is not None and np.isfinite(v) and v > 0]
+            if ex:
+                state.data['duration_ref'] = float(np.median(ex))
+                common.say(f'duration_rel: reference = median window q90 exit time of pass {k} = '
+                           f'{state.data["duration_ref"]:.0f} frames ({len(ex)} windows)', log=log)
         state.save()
         prev_model, prev_params = LambdaModel(rec['model']), dict(np.load(rec['model'].replace('.npz', '_score.npz')))
         n_done += 1
@@ -245,6 +273,8 @@ def dp_set(model, paths, ic, mode, run_dir, rpaths, log, pool=None):
     "measured"; the model's if no set is feasible on them), place_dp, then on the shooting-region lengths (`rpaths`)
     [interfaces] regions = "split" (default: split windows > max_len_ratio x the median), true (evening and balance)
     or false. None if no set with at least two interior interfaces passes the gate."""
+    if ic.get('method') == 'dp2':
+        return _dp2_set(model, paths, ic, mode, run_dir, rpaths, log, pool)
     lm = itf.level_model(model, run_dir, ic, log=log)
     local = None
     if mode == 'staple' and run_dir and ic.get('ban_measured', True):      # the last run's measured local p
@@ -291,11 +321,67 @@ def dp_set(model, paths, ic, mode, run_dir, rpaths, log, pool=None):
                 run_dir, model, state_cv=int(ic.get('state_cv', 0)), min_len=int(ic.get('duration_min_len', 2000)))
         placed = itf.duration_splits(lm, paths, placed, ic, mode, log=log, dpaths=dpaths)
         if not placed['check']['ok']:
-            placed = _repair_set(placed, paths, ic, mode, log)
+            # the repair checks on what duration_splits checked: with the measured-skip waiver, stored paths + long moves
+            chk_paths = list(paths)
+            if ic.get('duration_gap_waive_min_cross'):
+                chk_paths += dpaths.gate_extra if isinstance(dpaths, itf.ExitData) else list(dpaths)
+            placed = _repair_set(placed, chk_paths, ic, mode, log)
     if not placed['check']['ok']:
         common.say(f'placement (dp): fails {placed["check"]["fails"]} on the stored paths', log=log)
         return None
     return placed
+
+
+def _dp2_set(model, paths, ic, mode, run_dir, rpaths, log, pool):
+    """[interfaces] method = "dp2" (loop/dp2.py): one dynamic program on the pooled history (every earlier staple pass
+    replayed under the new lambda + long moves) with one rule per concern: window balance fw / bw (soft floor
+    p_floor, hard minimum p_min), q90 exit time <= duration_budget, skips (soft), empty shooting regions (yield to
+    p_min). `paths` only give the state levels of the end pairs. None if no set."""
+    from loop import dp2
+    lm = itf.level_model(model, run_dir, ic, log=log)
+    ed = _exit_history(pool, model, ic, run_dir, rpaths, log)
+    out = dp2.place_dp2(lm, paths, ed, ic, mode, log=log)
+    if out['interfaces'] is None:
+        return None
+    lv = out['interfaces']
+    f_ = float(ic.get('frame_ps') or 1.0)
+    common.say(f'placement (dp2): {len(lv)} interfaces {[round(v, 5) for v in lv]}; window fw '
+               f'{[round(x, 2) for x in out["fw"]]}, bw {[round(x, 2) for x in out["bw"]]} (measured: '
+               f'{"".join("m" if x else "." for x in out["measured"])}); q90 exit '
+               + ('ps' if ic.get('frame_ps') else 'frames') + f' {[round(x * f_, 1) for x in out["T90"]]}; '
+               f'below the floor {out["below_floor"]}, below p_min {out["below_min"]}; skips charged at pairs '
+               f'{out["skip_charged"]}; empty regions accepted (p_min first) {out["empty_accepted"]}; '
+               f'{out["n_grid"]} levels, {out["rounds"]} round(s), {out["t_total"]:.0f}s', log=log)
+    keep = {k: out[k] for k in ('interfaces', 'below_floor', 'below_min', 'empty_accepted', 'p', 'fw', 'bw',
+                                'measured', 'T90', 'skip_charged', 'rounds', 'n_grid')}
+    # the old gate on the stored paths, reported only (dp2 has its own rules)
+    keep.update(check=itf.check(paths, lv, dict(ic, hard_checks=[]), mode), removed=[], refilled=[], method='dp2')
+    return keep
+
+
+def _dp2_recheck(run_dir, pdir, raw, intfs, ic, mode, recheck, label, log):
+    """The dp2 verification rules on a run's own data (with run_and_check's duration and frame-spacing checks):
+    empty shooting regions by the sampler's own definition above max_empty, except [0+] with empty_region_first =
+    false and the windows the placement accepted (pdir/placement.json: empty_accepted, p_min first), and the
+    measured local p (fw, bw, p0) below the hard minimum p_min (default 0.1). The rest of `interfaces.check`
+    (gaps, skips, ...) is reported only."""
+    fails = []
+    esr = recheck['empty_shooting_regions'] = itf.empty_shooting_regions(raw, intfs, mode)
+    acc = []
+    pf = os.path.join(pdir, 'placement.json')
+    if os.path.isfile(pf):
+        acc = manifest.read(pf).get('empty_accepted', []) or []
+    lim = float(ic.get('max_empty', ic.get('eps', 0.01)))
+    for e, v in esr.items():
+        if e == 1 and not ic.get('empty_region_first', True):
+            continue
+        if e >= 2 and any(abs(intfs[e - 2] - a[0]) < 1e-9 and abs(intfs[e] - a[2]) < 1e-9 for a in acc):
+            continue
+        if np.isfinite(v['fraction']) and v['fraction'] > lim:
+            fails.append(('empty_region', int(e), float(v['fraction'])))
+    if mode == 'staple':
+        fails += _p_floor(run_dir, dict(ic, p_floor=float(ic.get('p_min', 0.1))), recheck, label, log)
+    return fails
 
 
 def _exit_history(pool, model, ic, run_dir, rpaths, log):
@@ -304,12 +390,29 @@ def _exit_history(pool, model, ic, run_dir, rpaths, log):
     ensemble weights hid rare traps: OAH-G5 replay 2026-12-11). A run the pool does not hold (a verification) adds its own
     paths."""
     src = itf.history_sources(pool, ic)
+    combo = None
+    if not src and ic.get('passage_weights') in ('mc', 'wham'):      # pass 1: no staple pass yet, pass 0's combo weights instead
+        c0 = itf.pass0_combo(pool, ic)
+        if c0 is not None:
+            src, combo = c0
+            common.say(f'placement: no earlier staple pass; pass 0 ({len(src)} iterations) with the weights of its last '
+                       f'combo file ({len(combo["lv"])} interfaces)', log=log)
     have = {wd for _, _, wd in src if wd}
     extra = list(rpaths) if (rpaths is not None and run_dir and run_dir not in have) else []
-    ed = itf.build_exit_data(src, model, ic, extra=extra, extra_long_dirs=[run_dir] if run_dir else [],
-                             state_cv=int(ic.get('state_cv', 0)), start=ic.get('duration_start', 'frame'),
-                             stat=ic.get('duration_stat', 'q'), weighted=bool(ic.get('duration_weighted', False)))
-    common.say(f'placement: duration data of {len(src)} earlier passes ({len(ed)} series, '
+    kw = dict(state_cv=int(ic.get('state_cv', 0)), start=ic.get('duration_start', 'frame'),
+              stat=ic.get('duration_stat', 'q'), weighted=bool(ic.get('duration_weighted', False)),
+              km=bool(ic.get('duration_km', False)))
+    ed = itf.build_exit_data(src, model, ic, extra=extra, extra_long_dirs=[run_dir] if run_dir else [], combo=combo, **kw)
+    if ic.get('duration_pass0') and src and combo is None:
+        # duration data only (ed.dur_ed): pass 0's long, barely censored RETIS paths next to the staple passes' short ones
+        # (staple paths end at their own narrow windows, so exits from a wider window are mostly cut: 2026-12-16)
+        c0 = itf.pass0_combo(pool, dict(ic, passage_weights='mc', pass0_wham=False))
+        if c0 is not None:
+            src0, combo0 = c0
+            ed.dur_ed = itf.build_exit_data(list(src) + list(src0), model, ic, extra=extra,
+                                            extra_long_dirs=[run_dir] if run_dir else [], combo=combo0, **kw)
+            common.say(f'placement: durations also from pass 0 ({len(src0)} iterations): {len(ed.dur_ed)} series', log=log)
+    common.say(f'placement: duration data of {len(src)} earlier pool entries (pass-0 iterations + staple passes; {len(ed)} series, '
                f'{len(ed.gate_extra)} long moves)', log=log)
     return ed
 
@@ -322,6 +425,11 @@ def _repair_set(placed, paths, ic, mode, log, max_removals=8):
     lv = [float(v) for v in placed['interfaces']]
     added = [float(m_['lam']) for m_ in placed.get('refilled', []) if m_.get('kind') in ('split', 'swept')]
     cfg = dict(ic, max_empty=float(ic.get('duration_max_empty', ic.get('max_empty', ic.get('eps', 0.01)))))
+    if ic.get('duration_gap_waive_min_cross'):           # the duration step's measured-skip waiver (duration_splits)
+        margin = float(ic.get('place_margin', 1.25))
+        cfg.update(gap_waive_min_cross=int(ic['duration_gap_waive_min_cross']),
+                   gap_waive_skip=float(ic.get('duration_gap_waive_skip',
+                                               float(ic.get('skip_eps', ic.get('eps', 0.01))) / margin)))
     chk = placed['check']
     removed = []
     for _ in range(max_removals):
@@ -394,6 +502,7 @@ def one_pass(cfg, pool, k, prev_model, prev_params, mode, log, cvs=None, prev_in
     os.makedirs(pdir, exist_ok=True)
     system, run, ic = cfg['system_spec'], cfg['run'], cfg['interfaces']
     common.say(f'== pass {k}', log=log)
+    common.WARN_MARK = len(common.WARNINGS)
     # A pass interrupted during its run resumes it with the same lambda and interfaces (fit.json, written before the
     # run): GPU fits are not bit-reproducible, so a refit would place slightly different interfaces and the
     # partial run could not be continued.
@@ -425,11 +534,34 @@ def one_pass(cfg, pool, k, prev_model, prev_params, mode, log, cvs=None, prev_in
         else:
             # 1. teacher (all CVs by default), 1b. CV screening (the student's inputs), 2. student and export: all on
             # the GPU
+            # A pass interrupted after its teacher (teacher.json, written right after the fit) resumes from the
+            # teacher's labels: the pool labels are restored from pass_k/teacher_q.npz and only the student runs.
+            # Only if the pool has no newer data than at the teacher fit and the snapshot is unchanged (md5).
+            teacher_file = os.path.join(pdir, 'teacher.json')
+            snap = os.path.join(pdir, 'teacher_q.npz')
+            ft = manifest.read(teacher_file) if os.path.isfile(teacher_file) else None
+            if ft is not None and not (os.path.isfile(snap) and manifest.md5(snap) == ft['labels_md5']
+                                       and ft['pool_last'] == pool.passes()[-1]):
+                common.say(f'pass {k}: {teacher_file} does not match the label snapshot or the pool: refitting '
+                           f'the teacher', log=log)
+                ft = None
+            tcfg_figs = dict(cfg['teacher'], name=cfg['name'])
             with gpu.exclusive(log=log, what=f'fits of pass {k}') as gpu_wait:
                 t0 = time.time()
-                tinfo = teach(cfg, pool, k, prev_model, log, cvs=cvs)
-                common.say(f'teacher: {tinfo}', log=log)
+                if ft is not None:
+                    tinfo = ft['teacher']
+                    with np.load(snap) as z:
+                        for name in z.files:                            # 'pass_<j>': the q of every frame of store j
+                            pool.set_labels(int(name[5:]), z[name])
+                    t0 -= float(tinfo.get('seconds', 0.0))              # fit_seconds includes the stored teacher time
+                    common.say(f'pass {k}: teacher labels from {snap} (resuming after the teacher)', log=log)
+                else:
+                    tinfo = teach(cfg, pool, k, prev_model, log, cvs=cvs)
+                    common.say(f'teacher: {tinfo}', log=log)
+                    manifest.write(teacher_file, teacher=tinfo, pool_last=pool.passes()[-1],
+                                   labels_md5=manifest.md5(snap))
                 view = _view(pool, cfg, need_labels=True)
+                common.mem('after teacher, view rebuilt', log=log, trim=True)
                 specs = list(cvs) if cvs is not None else list(view.cv_names)
                 scr = None
                 if screen.enabled(cfg, view):
@@ -440,6 +572,11 @@ def one_pass(cfg, pool, k, prev_model, prev_params, mode, log, cvs=None, prev_in
                     specs = scr['kept']
                 model_path, params, sinfo, view = learn(cfg, pool, k, prev_params, log, specs=specs, view=view,
                                                         front_s=tinfo.get('provisional_b'))
+                common.mem('after student and export', log=log, trim=True)
+                if cfg['run'].get('pass_figures', True):          # the student through the teacher's diagnostics
+                    teacher.student_figures(view, model_path, pdir, tcfg_figs, int(cfg.get('seed', 0)) + k,
+                                            tinfo.get('provisional_b'), log)
+            common.mem('after the fits and figures', log=log, trim=True)
             fit_seconds = time.time() - t0
             manifest.write(models_file, model=model_path, model_md5=manifest.md5(model_path),
                            pool_last=pool.passes()[-1], teacher=tinfo,
@@ -462,13 +599,15 @@ def one_pass(cfg, pool, k, prev_model, prev_params, mode, log, cvs=None, prev_in
         common.say(f'diagnostics: SD(Z_q) new {diag["new"]["zq"]["sdzqs"]:.3f}'
                    + (f', previous model on the newest data {diag["prospective"]["zq"]["sdzqs"]:.3f}' if prev_model else '')
                    + (f'; exact: spread {ex["spread_mean"]:.4f}, logit RMSE {ex["logit_rmse"]:.3f}' if ex else ''), log=log)
+        common.mem('after diagnostics', log=log, trim=True)
         # 4. interfaces: plan + gate on all stored paths under the new lambda
-        plan = itf.plan_natural(model, view, dict(ic, no_growth=True) if ic.get('method', 'plan') == 'dp' else ic, log=log)
+        plan = itf.plan_natural(model, view, dict(ic, no_growth=True) if ic.get('method', 'plan') in ('dp', 'dp2') else ic, log=log)
         paths = itf.path_arrays(pool, model, state_cv=system['state_cv'], lineage='include')
+        common.mem('after path_arrays', log=log, trim=True)
         plan['start'] = 'plan'
         start_lam = plan['lam']
         dp = None
-        if ic.get('method', 'plan') == 'dp':
+        if ic.get('method', 'plan') in ('dp', 'dp2'):
             dp = _place_dp(cfg, pool, model, view, paths, k, mode, log)
             if dp is not None:
                 plan['start'] = 'dp'
@@ -507,6 +646,13 @@ def one_pass(cfg, pool, k, prev_model, prev_params, mode, log, cvs=None, prev_in
     # [run] cycles_per_ensemble: the pass runs that many cycles per ensemble of its set (overrides cycles_per_pass)
     n_cycles = (int(run['cycles_per_ensemble']) * len(intfs) if run.get('cycles_per_ensemble')
                 else int(run.get('cycles_per_pass', 1000)))
+    # [run] cycles_factor (default 1) from pass cycles_factor_from_pass on: later passes run more cycles (2026-12-16:
+    # 2 from pass 3, the fits and the placement of the learning passes need more crossings than the first passes)
+    if run.get('cycles_factor') and k >= int(run.get('cycles_factor_from_pass', 1)):
+        n_cycles = int(round(n_cycles * float(run['cycles_factor'])))
+    if placed.get('method') == 'dp2':                     # the windows its re-check exempts (_dp2_recheck)
+        manifest.write(os.path.join(pdir, 'placement.json'), interfaces=intfs,
+                       empty_accepted=placed.get('empty_accepted', []), below_min=placed.get('below_min', []))
     cost, raw, recheck = run_and_check(cfg, pool, pdir, model, model_path, intfs, mode,
                                        n_cycles, int(cfg.get('seed', 0)) + k,
                                        f'pass {k}', 'pass', log)
@@ -594,28 +740,54 @@ def stop_test(cfg, state, log):
         return False
     cur, prev = state.data['passes'][-1], state.data['passes'][-2]
     d = cur['diagnostics']
-    why = []
+    rows = []                                   # (criterion, met, detail, what it means when not met)
     st = d.get('stability')
     if st:
-        vals = [v for v in st['new_on_old'] + st['old_on_new'] if v is not None and np.isfinite(v)]
-        if not vals or max(vals) > float(sc.get('stability', 3 * st['floor'])):
-            why.append(f'stability {max(vals) if vals else np.nan:.4f}')
+        nmin = int(sc.get('stability_min_n', 100))      # a slab with fewer frames than this (either model) is too noisy
+        pairs = list(zip(st['new_on_old'], st.get('n_old', [nmin] * len(st['levels'])))) + \
+            list(zip(st['old_on_new'], st.get('n_new', [nmin] * len(st['levels']))))
+        vals = [v for v, n in pairs if v is not None and np.isfinite(v) and n >= nmin]
+        skipped = sum(1 for v, n in pairs if v is not None and np.isfinite(v) and n < nmin)
+        thr = float(sc.get('stability', 3 * st['floor']))
+        worst = max(vals) if vals else float('nan')
+        rows.append(('stability', bool(vals) and worst <= thr, f'largest spread of lambda between this pass\'s model and the '
+                     f'previous one, each on the other\'s data: {worst:.4f} (limit {thr:.4f}); {skipped} thin slab(s) '
+                     f'(< {nmin} frames) ignored',
+                     'the order parameter still changes noticeably from pass to pass.'))
     pz, nz = d.get('prospective', {}).get('zq', {}).get('sdzqs'), d['new']['zq']['sdzqs']
-    if pz is None or pz > (1 + float(sc.get('zq_tolerance', 0.2))) * nz:
-        why.append(f'prospective SD(Z_q) {pz} vs refit {nz:.3f}')
+    tol = float(sc.get('zq_tolerance', 0.2))
+    rows.append(('prospective SD(Z_q)', pz is not None and pz <= (1 + tol) * nz,
+                 f'previous model on the newest data {pz if pz is None else round(float(pz), 3)} vs the refit {nz:.3f} '
+                 f'(allowed {1 + tol:.2f} x)',
+                 'the old model predicts the new data clearly worse than the refit: the model is still improving with data.'))
     # the set itself: unchanged within interface_tol for the plan method; the dp places afresh each pass, so the
     # measured local p of the re-check (p_floor) stands in for it there
     a, b = np.asarray(cur['interfaces']), np.asarray(prev['interfaces'])
-    if cfg['interfaces'].get('method', 'plan') != 'dp' and (
-            len(a) != len(b) or np.max(np.abs(a - b)) > float(sc.get('interface_tol', 0.02)) * (a[-1] - a[0])):
-        why.append('interfaces changed')
-    if not cur['recheck']['ok'] or cur['recheck']['unverified']:
-        why.append('spacing checks fail on the pass\'s own paths')
+    if cfg['interfaces'].get('method', 'plan') not in ('dp', 'dp2'):
+        rows.append(('interfaces unchanged', not (len(a) != len(b) or np.max(np.abs(a - b)) > float(sc.get('interface_tol', 0.02)) * (a[-1] - a[0])),
+                     f'{len(a)} interfaces now, {len(b)} before', 'the interface set is still moving.'))
+    rc = cur['recheck']
+    fails = rc.get('fails') or []
+    rows.append(('spacing checks on the pass\'s own paths', bool(rc['ok']) and not rc['unverified'],
+                 ('passed' if rc['ok'] and not rc['unverified'] else
+                  f'{len(fails)} failure(s): ' + ', '.join(f'{f[0]} @{int(f[1])}' for f in fails[:6])
+                  + (f'; unverified interfaces {rc["unverified"]}' if rc['unverified'] else '')),
+                 'the interface set did not hold up on its own data (see the CHECK SUMMARY above for each failure).'))
     ood, ood_prev = d['new']['ood'].get('all', 0), prev['diagnostics']['new']['ood'].get('all', 0)
-    if ood > float(sc.get('ood', 0.01)) or ood > 1.5 * ood_prev + 1e-4:
-        why.append(f'OOD {ood:.4f} (previous {ood_prev:.4f})')
-    common.say('stop test: ' + ('all criteria met' if not why else 'continue (' + '; '.join(why) + ')'), log=log)
-    return not why
+    lim = float(sc.get('ood', 0.01))
+    rows.append(('out-of-distribution fraction', ood <= lim,
+                 f'{ood:.4f} of the newest pass\'s frames are outside the new model\'s training region (limit {lim:g}, previous '
+                 f'pass {ood_prev:.4f}; a rise below the limit is not counted)',
+                 'the sampling keeps reaching new regions: the model has not seen what it is now asked about.'))
+    warns = common.WARNINGS[common.WARN_MARK:]
+    if warns:
+        common.say(f'warnings of this pass ({len(warns)}):', log=log)
+        for line in explain.warning_report(warns):
+            common.say(line, log=log)
+    for line in explain.stop_report(rows, len(state.data['passes']), sc.get('max_passes'), state.data.get('md_steps'),
+                                    sc.get('max_md_steps')):
+        common.say(line, log=log)
+    return all(r[1] for r in rows)
 
 
 def last_run_dir(pool):
@@ -629,7 +801,7 @@ def last_run_dir(pool):
 def _freeze_place(model, paths, intfs, ic, mode, log, rpaths=None, run_dir=None, pool=None):
     """Placement of a freeze / verification round: dp_set afresh on the given paths with method = "dp" (the thinning
     of `intfs` if it finds no set), otherwise thinning and refill of `intfs` (interfaces.place)."""
-    if ic.get('method', 'plan') == 'dp':
+    if ic.get('method', 'plan') in ('dp', 'dp2'):
         placed = dp_set(model, paths, ic, mode, run_dir, rpaths, log, pool=pool)
         if placed is not None:
             return placed
@@ -690,10 +862,22 @@ def freeze(cfg, state, pool, log, name='production', start=None, start_paths=Non
         # [interfaces] length_budget_verify: the length budget of verification rounds 2.. (round 1 re-places the
         # set the finished verify_1 ran, so it keeps length_budget)
         icr = dict(ic, length_budget=ic['length_budget_verify']) if r > 0 and 'length_budget_verify' in ic else ic
-        placed = _freeze_place(model, paths, intfs, icr, mode, log, rpaths=rpaths, run_dir=lrun, pool=pool)
+        # [production] verify_prefix: a new series of verification directories (dp2 after the dp's verify_1-3)
+        vdir = os.path.join(cfg['loop_dir'], f'{pc.get("verify_prefix", pre)}verify_{r + 1}')
+        vpl = os.path.join(vdir, 'placement.json')
+        if os.path.isfile(vpl) and os.path.isfile(os.path.join(vdir, 'run', 'restart.toml')):
+            # a round that already ran (loop restarted): keep its set; a re-placement would differ (the pool now
+            # holds that run, the placement code may have changed) and the run could not be resumed or re-checked
+            placed = dict(manifest.read(vpl), removed=[], refilled=[], method=ic.get('method'))
+            common.say(f'freeze: round {r + 1} resumes {vdir} with its own set ({len(placed["interfaces"])} '
+                       f'interfaces)', log=log)
+        else:
+            placed = _freeze_place(model, paths, intfs, icr, mode, log, rpaths=rpaths, run_dir=lrun, pool=pool)
         intfs = placed['interfaces']
-        vdir = os.path.join(cfg['loop_dir'], f'{pre}verify_{r + 1}')
         os.makedirs(vdir, exist_ok=True)
+        if placed.get('method') == 'dp2':
+            manifest.write(os.path.join(vdir, 'placement.json'), interfaces=intfs,
+                           empty_accepted=placed.get('empty_accepted', []), below_min=placed.get('below_min', []))
         cost, raw, rc = run_and_check(cfg, pool, vdir, model, last['model'], intfs, mode,
                                       int(pc.get('verify_cycles', 500)), int(cfg.get('seed', 0)) + 500 + r,
                                       f'verification {r + 1}', 'verify', log)
@@ -747,10 +931,50 @@ def _duration_check(run_dir, model, own, intfs, ic, mode, state_cv, recheck, lab
     lam_all = itf._exit_series(list(own) + lm)
     ex = {e: itf.window_exit(lam_all, L, R, qd) for e, L, M, R in itf.ensembles_of(intfs, mode) if e >= 2}
     recheck['exit_frames'] = {int(e): v[0] for e, v in ex.items()}
-    common.say(f'{label} move durations: q{int(100 * qd)} exit frames per window (ensembles 2..) '
-               f'{[None if not np.isfinite(v[0]) else int(v[0]) for v in ex.values()]} ({len(lm)} long unfinished '
-               f'moves); limit {lim:.0f}', log=log)
+    fps = ic.get('frame_ps')
+    f_ = fps or 1.0
+    unit = 'ps' if fps else 'frames'
+    common.say(f'{label} move durations: q{int(100 * qd)} exit {unit} per window (ensembles 2..) '
+               f'{[None if not np.isfinite(v[0]) else int(v[0] * f_) for v in ex.values()]} ({len(lm)} long unfinished '
+               f'moves); limit {lim * f_:.0f} {unit}', log=log)
     return [('duration', int(e), float(v[0])) for e, v in ex.items() if np.isfinite(v[0]) and v[0] > lim]
+
+
+def _frame_spacing(run_dir, ic, recheck, label, log, max_files=400):
+    """The time between the first two frames of the run's trajectory files (load/*/accepted and worker*/; GROMACS .trr
+    headers) against [interfaces] frame_ps. Fails ('frame_spacing', n_bad, dt) on any mismatch: on 2026-12-11 a second
+    infretis engine set up on the same gromacs_input folder (shoot_band.py, subcycles 500) rewrote its infretis.mdp, and
+    the loop's running pass 3 wrote 1 ps frames instead of 0.1 ps from then on (every frame-based check mixed both).
+    Nothing is checked without frame_ps or .trr files."""
+    fps = ic.get('frame_ps')
+    if not fps:
+        return []
+    import glob
+    try:
+        from infretis.classes.engines.gromacs import read_trr_header, skip_trr_data
+    except Exception:                                        # noqa: BLE001
+        return []
+    files = sorted(glob.glob(os.path.join(run_dir, 'load', '*', 'accepted', '*.trr'))
+                   + glob.glob(os.path.join(run_dir, 'worker*', '*.trr')), key=os.path.getmtime)
+    if len(files) > max_files:
+        files = [files[i] for i in np.linspace(0, len(files) - 1, max_files).astype(int)]
+    seen, bad = {}, []
+    for f in files:
+        try:
+            with open(f, 'rb') as fh:
+                h0, _ = read_trr_header(fh)
+                skip_trr_data(fh, h0)
+                h1, _ = read_trr_header(fh)
+            dt = round(float(h1['time']) - float(h0['time']), 6)
+        except Exception:                                    # noqa: BLE001  (one frame, or cut by a kill)
+            continue
+        seen[dt] = seen.get(dt, 0) + 1
+        if abs(dt - fps) > 1e-6 * max(1.0, fps):
+            bad.append((os.path.relpath(f, run_dir), dt))
+    recheck['frame_spacing'] = {str(k): v for k, v in seen.items()}
+    common.say(f'{label} frame spacing (ps, first two frames of {sum(seen.values())} trajectory files): {seen}; '
+               f'expected {fps}' + (f'; MISMATCH in {len(bad)} files, e.g. {bad[:3]}' if bad else ''), log=log)
+    return [('frame_spacing', len(bad), bad[0][1])] if bad else []
 
 
 def _p_floor(run_dir, ic, recheck, label, log):
@@ -771,7 +995,28 @@ def _p_floor(run_dir, ic, recheck, label, log):
     common.say(f'{label} local p (measured): [0+] {lp["p0"]:.3g} ({lp["n0"]} paths); window m forward/backward: '
                + ', '.join(f'{m}: {f:.3g}/{b:.3g}' for m, (f, b) in enumerate(zip(lp['fw'], lp['bw']), start=1))
                + f' [floor {floor:g}]', log=log)
-    return [(name, m, v) for name, m, v, n in vals if floor > 0 and n >= min_n and not v >= floor]
+    low = [(name, m, v) for name, m, v, n in vals if floor > 0 and n >= min_n and not v >= floor]
+    # [interfaces] p_check = "upper": a window fails only when it is confidently below the floor, i.e. the upper
+    # bootstrap bound (p_check_q, default 0.95; rates.local_probs_upper) is below it. The point values rest on effective
+    # sample sizes of 2-60 paths per window (OAH-G5 run 3, passes 4-5: every failure a window placed at 0.12-0.16
+    # that measured 0.04-0.10)
+    if low and ic.get('p_check') == 'upper':
+        try:
+            ub = recheck['local_p_upper'] = rates.local_probs_upper(
+                run_dir, q=float(ic.get('p_check_q', 0.95)), n_boot=int(ic.get('p_check_boot', 400)),
+                block=int(ic.get('p_check_block', 20)), burn_in=float(ic.get('levels_burn_in', 0.1)))
+        except Exception as e:                               # noqa: BLE001  no bounds: the point values decide
+            common.say(f'{label} local p upper bounds: not computed ({type(e).__name__}: {e})', log=log)
+            return low
+
+        def upper(name, m):
+            return ub['p0_hi'] if name == 'p0_low' else (ub['fw_hi'] if name == 'p_fw_low' else ub['bw_hi'])[m - 1]
+        kept = [(name, m, v) for name, m, v in low if not (np.isfinite(upper(name, m)) and upper(name, m) >= floor)]
+        common.say(f'{label} local p below the floor {floor:g}: ' + ', '.join(
+            f'{name} {m}: {v:.3g} (upper {ub["q"]:g} bound {upper(name, m):.3g})' for name, m, v in low)
+            + f'; confidently below: {[(n_, m_) for n_, m_, _ in kept]}', log=log)
+        return kept
+    return low
 
 
 def run_and_check(cfg, pool, pdir, model, model_path, intfs, mode, cycles, seed, label, kind, log):
@@ -802,6 +1047,9 @@ def run_and_check(cfg, pool, pdir, model, model_path, intfs, mode, cycles, seed,
                      note=f'seeds cut from the pool for {label}')
         manifest.write(os.path.join(pdir, 'seeds.json'), report=seed_report)
         common.say(f'run: {len(intfs)} interfaces, {cycles} cycles in {run_dir}', log=log)
+        if run.get('prepare_only'):           # [run] prepare_only: fits, placement, seeds and the run directory, no MD
+            raise SystemExit(f'[run] prepare_only: {run_dir} written, not started (remove the key and restart; the pass '
+                             f'resumes from its fit.json)')
         cost = be.run(run_dir)
     else:
         ran = be.read_toml(os.path.join(run_dir, 'infretis.toml'))['simulation']['interfaces']
@@ -815,6 +1063,13 @@ def run_and_check(cfg, pool, pdir, model, model_path, intfs, mode, cycles, seed,
             common.say(f'run: resuming {run_dir} at cycle {be.cost(run_dir)["cycles"]} of {cycles}', log=log)
             be.resume(run_dir, cycles)
         cost = be.cost(run_dir)
+    # a run that ends short was killed (the loop stopped from outside: systemctl stop kills infretisrun first and the
+    # loop went on to ingest the partial run as a finished pass, OAH-G5 pass 3, 2026-12-11): stop here, unstored; the
+    # next start resumes it (restart.toml)
+    n_done = be.cost(run_dir)['cycles']
+    if n_done < cycles:
+        raise RuntimeError(f'{run_dir} ended at cycle {n_done} of {cycles} (killed?): not stored; '
+                           f'restart the loop to resume it')
     if adaptive:                    # the cost of the whole run, after the extensions
         stop = _extend_until_sampled(cfg, run_dir, target_file, mode, log)
         cost = dict(be.cost(run_dir), wall_seconds=(cost.get('wall_seconds') or 0.0) + stop['extension_wall_seconds'],
@@ -835,6 +1090,18 @@ def run_and_check(cfg, pool, pdir, model, model_path, intfs, mode, cycles, seed,
     if (run_dir, meta['cycles'], meta['n_rows']) not in stored:
         pool.store(pool.passes()[-1] + 1, pieces, raw, meta)
     own = own_paths(raw, system['state_cv'])
+    if ic.get('method') == 'dp2':
+        recheck = itf.check(own, intfs, dict(ic, hard_checks=[]), mode)
+        recheck['fails'] = _dp2_recheck(run_dir, pdir, raw, intfs, ic, mode, recheck, label, log)
+        recheck['fails'] += _duration_check(run_dir, model, own, intfs, ic, mode, system['state_cv'], recheck, label,
+                                            log)
+        recheck['fails'] += _frame_spacing(run_dir, ic, recheck, label, log)
+        recheck['ok'] = not recheck['fails']
+        common.say(f'{label} re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): '
+                   f'{"OK" if recheck["ok"] else recheck["fails"]}\n' + itf.health_table(recheck), log=log)
+        for line in explain.failure_report(label, recheck, ic):
+            common.say(line, log=log)
+        return cost, raw, recheck
     recheck = itf.check(own, intfs, ic, mode)
     # NSG by the sampler's own definition: any accepted path without a shooting region fails, unless [interfaces]
     # max_empty allows that fraction per ensemble (infretis then only rejects the move)
@@ -847,8 +1114,11 @@ def run_and_check(cfg, pool, pdir, model, model_path, intfs, mode, cycles, seed,
     if mode == 'staple':
         recheck['fails'] += _p_floor(run_dir, ic, recheck, label, log)
     recheck['fails'] += _duration_check(run_dir, model, own, intfs, ic, mode, system['state_cv'], recheck, label, log)
+    recheck['fails'] += _frame_spacing(run_dir, ic, recheck, label, log)
     recheck['ok'] = not recheck['fails']
     common.say(f'{label} re-check on its own paths: {"OK" if recheck["ok"] else recheck["fails"]}'
                + (f'; reported only: {recheck["notes"][:6]}' if recheck.get('notes') else '') + '\n'
                + itf.health_table(recheck), log=log)
+    for line in explain.failure_report(label, recheck, ic):
+        common.say(line, log=log)
     return cost, raw, recheck

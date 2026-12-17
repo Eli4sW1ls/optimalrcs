@@ -1,0 +1,86 @@
+# Brownian Z (z_br) in the learning loop with the dp2 placement of the OAH-G5 loop (run 4, loop_oah_g5.toml): the
+# protocol of loop_z_dp_u (2026-11-30 lean dp, loosened checks) with the placement and re-check rules switched to
+# dp2 (loop/dp2.py) as they run on G5. Student / teacher settings stay the Z ones (system-specific). Launch:
+#     python run.py loop loop_z_dp2
+# Settings taken from loop_oah_g5 (2026-12-14) and what was changed for Z:
+#  - method dp2, window floors fw >= p_floor 0.25 and bw >= p_floor_bw 0.25, hard p_min 0.1 (verify), place_p_min 0.15,
+#    skip_eps 0.3 on >= 50 series, p_check "upper" (95% block bootstrap), passage_first "all" + passage_weights "mc" (2026-12-15; "wham" in pass 1, 2026-12-16),
+#    verification rounds in dp2_verify_<r>. The same values as G5.
+#  - duration rule: the move-duration budget of G5 is 50 ps = 500 frames (re-check limit 2x). Z has one MD step per frame and
+#    pass-8..10 path lengths (p90 of the 12-18 ensembles) of 500-2000 frames, so the budget is 1000 frames (re-check 2000)
+#    and long unfinished moves count from 4000 frames (G5: 200 ps = 4 x the budget). Own passes only (duration_history_dirs
+#    empty, as G5 run 4); empty-region cap of the duration splits 0.15.
+#  - cycles per pass = 200 x the number of ensembles (G5), not the fixed 2000 of loop_z_dp_u; max_passes 7 (G5; loop_z_dp_u: 10).
+#  - workers 3 (loop_z_dp_u: 4): this loop shares the machine with the G5 loop. Run it niced (see the launch line in the notes).
+#  - not taken: G5's student block (scale_eps 1e-6, beta 30: tuned on the dry-pocket exit and the pass-2 data of that system),
+#    its teacher block (n_b, no histories) and the GROMACS settings.
+inherit = "loop_z_dp_u"
+name = "loop_z_dp2"
+
+[run]
+workers = 5
+cycles_per_ensemble = 200           # cycles per pass = 200 x number of ensembles of its set (G5), replaces cycles_per_pass 2000
+cycles_factor = 1                   # 2026-12-16: back to 1 (8000 vs 3600 cycles did not improve the placement prediction)
+cycles_factor_from_pass = 3
+screen = 100
+confirm_passes = false
+pass_figures = true
+
+[pool]
+max_frames = 10000000               # 2026-12-16 probe (workstation): a 10M-frame view + 30 teacher iterations peak 5.9 GB host; staple passes first, pass 0 fills the rest
+
+[teacher]
+max_frames = 10000000
+
+[stop]
+max_passes = 7
+stability = 0.2                     # stop test: max variance of logit lambda between consecutive passes (default 3 x 0.0133)
+zq_tolerance = 0.5                  # stop test: previous model's SD(Z_q) on the newest data may be this much (fraction) above the refit's (default 0.2; 0.2 was within the noise of the refit itself)
+
+[pass0]
+resume = true                       # continue an interrupted pass-0 infinit run in pass_0 (restart.toml) instead of refusing
+steps_first = 50                   # pass 0 iteration schedule: 50 steps, then 100 per iteration (max_iter 12 inherited)
+steps_per_iter = 100
+
+[interfaces]
+# --- dp2 (loop/dp2.py), the G5 values
+method = "dp2"
+p_floor = 0.25                      # fw floor of a window (G5; loop_z_dp_u: 0.05, the re-check floor of the dp)
+p_floor_bw = 0.25
+p_min = 0.1                         # hard minimum, also the verification's limit
+place_p_min = 0.15                  # the placement's hard minimum above the verification's (G5 run 3: windows placed at 0.12-0.16 measured 0.04-0.10)
+p_floor_first = 0.25
+p_floor_last = 0.25
+skip_eps = 0.3
+skip_min_series = 50
+passage_first = "all"              # 2026-12-15: an event starts at the first crossing of M since the path touched L (fw) / R (bw) and ends only at R / L; recrossings are not new events (iSTAR "came from L"), in every window (default "ends": only at A and B)
+passage_weights = "wham"            # 2026-12-16: pass 1 (no staple history): the joint WHAM weights of pass 0's combined table (interfaces.wham_path_weights) for p0, fw and bw; later passes: the MC weights as before (loop/dp2.py _mc_mode). Durations stay unweighted (weights hide traps)
+rpe_min_ess = 20
+pass0_combo_iters = 0               # 2026-12-16: all pass-0 iterations (the joint weights handle their different interface sets; with the per-run weights all of them left p0 under the floor)
+dp2_grid_a = 4                     # 2026-12-16: extra grid nodes between lambda_A and the first node (the first node was where p0 just missed the floor)
+wham_min_events = 20               # 2026-12-16: pass 1: events (effective sample size of the joint weights) for a window / p0 to count as measured (dp2_min_events 100 elsewhere)
+wham_min_series = 15               # 2026-12-16: pass 1: distinct paths behind a window for it to count as measured (skip_min_series 50 elsewhere)
+wham_p_floor_first = 0.15          # 2026-12-16: pass 1: hard floor of the first pair (p_floor_first 0.25 elsewhere)
+p_check = "upper"                   # the re-check fails a window only if the 95% block-bootstrap upper bound of its p is below p_min
+p_check_q = 0.95
+# --- as G5: no shooting-region split / evening, no measured-window bans, levels capped at q 0.999
+regions = false
+empty_region_first = false
+ban_measured = false
+levels_q_max = 0.999
+# --- duration rule, in frames (Z: one MD step per frame). 2026-12-15: Z has no metastable trap (the old run without any rule had
+# window q90 up to 10-24 x the median, G5's traps were 100-300 x), so the rule is a safety net: the absolute budget of 4000
+# frames (the first guess of 1000 was 2.4 x the median window q90 of pass 2 and went with 15 -> 21 interfaces) applies in
+# pass 1, then duration_rel x the median window q90 of pass 1's own paths (frozen in state.json: duration_ref), capped by the
+# absolute budget (loop/passes.py _duration_rel_budget). The re-check keeps its factor of 2 against the budget in force.
+duration_budget = 4000
+duration_rel = 25                   # 2026-12-15: back to 25 (50 on 2026-12-15 for the previous run)
+duration_min_len = 4000
+duration_history = "all"
+duration_history_dirs = []
+duration_km = true                 # 2026-12-16: exit times by Kaplan-Meier: exits cut by a series end are censored (staple paths end at their own narrow windows; plain q90 of the cut times was 3-4x low in wider windows)
+duration_pass0 = true              # 2026-12-16: durations also from pass 0's long RETIS paths (barely censored), duration data only (loop/passes.py _exit_history)
+duration_max_empty = 0.15
+
+[production]
+verify_prefix = "dp2_"              # verification rounds in dp2_verify_<r>

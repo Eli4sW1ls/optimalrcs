@@ -20,7 +20,7 @@ import numpy as np
 
 import common
 
-from loop import env, ase_systems, manifest, pool as pool_mod
+from loop import env, ase_systems, inputs, manifest, pool as pool_mod
 from loop.backends import infretis_backend as be
 
 
@@ -35,7 +35,30 @@ def load_loop_config(name_or_path):
     cfg = common._read_toml(name_or_path)
     cfg['loop_dir'] = loop_dir(cfg)
     cfg['system_spec'] = ase_systems.get(cfg['system'], cfg.get('system_overrides'))
+    inputs.apply_saved(cfg)                        # <loop_dir>/inputs.toml: the answers given at the loop's start
+    duration_units(cfg)
     return cfg
+
+
+def frame_ps(system):
+    """Time between two stored frames (ps): the engine's timestep x the MD steps per frame (gmx_subcycles for a
+    GROMACS system, else subcycles)."""
+    return float(system['timestep']) * int(system.get('gmx_subcycles', system.get('subcycles', 1)))
+
+
+def duration_units(cfg):
+    """[interfaces] duration_budget_ps / duration_min_len_ps (simulated time) -> duration_budget / duration_min_len
+    (frames), with frame_ps (default: the system's timestep x MD steps per frame) kept in [interfaces]. The duration
+    rule and its re-check count frames; a budget in time stays the same when the frame stride changes."""
+    ic = cfg.get('interfaces')
+    if not ic or not any(k in ic for k in ('duration_budget_ps', 'duration_min_len_ps')):
+        return
+    fps = float(ic.get('frame_ps') or frame_ps(cfg['system_spec']))
+    ic['frame_ps'] = fps
+    if 'duration_budget_ps' in ic:
+        ic['duration_budget'] = float(ic['duration_budget_ps']) / fps
+    if 'duration_min_len_ps' in ic:
+        ic['duration_min_len'] = int(round(float(ic['duration_min_len_ps']) / fps))
 
 
 class State:
@@ -54,15 +77,24 @@ def run_pass0(cfg, log=None):
     """infinit with the seed order parameter until B is reached; every iteration is stored as a pool pass."""
     system, run, p0 = cfg['system_spec'], cfg['run'], cfg['pass0']
     workdir = os.path.join(cfg['loop_dir'], 'pass_0')
-    if not os.path.isfile(os.path.join(workdir, 'pass0.json')) and p0.get('import_dir'):
+    if not os.path.isfile(os.path.join(workdir, 'pass0.json')) and p0.get('import_staple_dir'):
+        if os.path.isdir(workdir):
+            raise FileExistsError(f'{workdir} exists without pass0.json: remove it to redo pass 0')
+        rec = import_staple_pass0(workdir, p0, system, log=log)
+    elif not os.path.isfile(os.path.join(workdir, 'pass0.json')) and p0.get('import_dir'):
         if os.path.isdir(workdir):
             raise FileExistsError(f'{workdir} exists without pass0.json: remove it to redo pass 0')
         rec = import_pass0(workdir, p0, system, log=log)
     elif not os.path.isfile(os.path.join(workdir, 'pass0.json')):
         if os.path.isdir(workdir):
-            raise FileExistsError(f'{workdir} exists without pass0.json: remove it to redo pass 0')
-        be.write_pass0(workdir, system, run, p0, seed=int(cfg.get('seed', 0)))
-        common.say(f'pass 0: infinit in {workdir}', log=log)
+            # [pass0] resume = true: continue an interrupted infinit run (infretis.toml with [infinit] cstep, restart.toml);
+            # pass0_infinit.py takes the finished iterations from their restart_<k>.toml
+            if not (p0.get('resume') and os.path.isfile(os.path.join(workdir, 'infretis.toml'))):
+                raise FileExistsError(f'{workdir} exists without pass0.json: remove it to redo pass 0')
+            common.say(f'pass 0: resuming infinit in {workdir}', log=log)
+        else:
+            be.write_pass0(workdir, system, run, p0, seed=int(cfg.get('seed', 0)))
+            common.say(f'pass 0: infinit in {workdir}', log=log)
         rec = be.run_pass0(workdir, n_b=int(p0.get('n_b', 20)))
     else:
         with open(os.path.join(workdir, 'pass0.json')) as f:
@@ -70,6 +102,56 @@ def run_pass0(cfg, log=None):
     common.say(f'pass 0: {len(rec["iterations"])} iterations, reached B: {rec["reached_b"]}, '
                f'{rec["saved_frames"]} saved frames, final interfaces {np.round(rec["final_interfaces"], 4).tolist()}', log=log)
     return workdir, rec
+
+
+def import_staple_pass0(workdir, p0, system, log=None):
+    """Pass 0 from a finished StapleTIS run ([pass0] import_staple_dir, e.g. runs/g5_tis/staple1) instead of infinit:
+    pass_0/ becomes a run directory (infretis_data.txt and infretis.toml copied, archive.h5 a link to the run's order
+    parameter archive [pass0] import_staple_h5, default <dir>/paths.h5, or the run's load/), with a one-iteration
+    pass0.json (interfaces of the run). ingest_staple_pass0 stores it as an ordinary staple pass of the pool, so the
+    placement's history, the duration rule and the passage weights treat it like any earlier staple run."""
+    src = os.path.abspath(os.path.join(common.REPO, p0['import_staple_dir']) if not os.path.isabs(p0['import_staple_dir'])
+                          else p0['import_staple_dir'])
+    toml = os.path.join(src, p0.get('import_staple_toml', 'infretis.toml'))
+    table = os.path.join(src, p0.get('import_staple_table', 'infretis_data.txt'))
+    h5 = p0.get('import_staple_h5') or os.path.join(src, 'paths.h5')
+    for f in (toml, table):
+        if not os.path.isfile(f):
+            raise FileNotFoundError(f)
+    os.makedirs(workdir)
+    shutil.copy2(table, os.path.join(workdir, 'infretis_data.txt'))
+    shutil.copy2(toml, os.path.join(workdir, 'infretis.toml'))
+    if os.path.isfile(h5):
+        os.symlink(h5, os.path.join(workdir, 'archive.h5'))
+    elif os.path.isdir(os.path.join(src, 'load')):
+        os.symlink(os.path.join(src, 'load'), os.path.join(workdir, 'load'))
+    else:
+        raise FileNotFoundError(f'{h5}: no order parameter archive, and {src}/load does not exist')
+    t = be.read_toml(toml)
+    lam_b = float(system['lambda_b'])
+    frames, n_b, n_rows = 0, 0, 0
+    with open(table) as f:
+        for line in f:
+            if line.startswith('#') or not line.strip():
+                continue
+            parts = line.split()
+            frames += int(float(parts[1]))
+            n_b += float(parts[2]) >= lam_b
+            n_rows += 1
+    if p0.get('seed_dirs'):                 # the run's load/ is gone: seeds come from these run directories (seed.pool_seed_paths)
+        dirs = [os.path.abspath(d if os.path.isabs(d) else os.path.join(common.REPO, d)) for d in p0['seed_dirs']]
+        with open(os.path.join(os.path.dirname(workdir), 'seed_dirs.json'), 'w') as f:
+            json.dump(dict(dirs=dirs, n_cv=len(system['cv_names'])), f, indent=1)
+    intfs = [float(v) for v in t['simulation']['interfaces']]
+    rec = dict(iterations=[dict(cstep=n_rows, steps=n_rows, interfaces=intfs, data_file='infretis_data.txt',
+                                toml='infretis.toml', saved_frames=frames, n_b=int(n_b), source_toml=toml,
+                                source_table=table)],
+               imported_from=src, reached_b=n_b > 0, saved_frames=frames, final_interfaces=intfs, staple=True)
+    with open(os.path.join(workdir, 'pass0.json'), 'w') as f:
+        json.dump(rec, f, indent=1)
+    common.say(f'pass 0: imported the staple run {src} ({n_rows} rows, {len(intfs)} interfaces, {n_b} paths past '
+               f'lambda_B)', log=log)
+    return rec
 
 
 def import_pass0(workdir, p0, system, log=None):
@@ -138,8 +220,39 @@ def _with_state_column(pieces, raw, n_cv):
     return pieces, raw
 
 
+def ingest_staple_pass0(cfg, workdir, rec, log=None):
+    """Store the imported staple run as pool pass 0 (kind 'staple': it is history for the placement like any later
+    staple pass). All its paths and pieces ([pass0] burn_in rows dropped, no per-ensemble cap, [pass0] weighting, default
+    path_f), in float32 so a 10^7-frame run stays under ~12 GB. The pieces are cut as sampled and mirrored (staple
+    mode, no velocity CVs), exactly as tis_data / the NPNEq notebooks read them."""
+    system, p0 = cfg['system_spec'], cfg['pass0']
+    pool = pool_mod.Pool(cfg['loop_dir'])
+    if pool.has(0):
+        return pool, [0]
+    r = cfg['run']
+    sub = ase_systems.frame_steps(r.get('subcycles', 1), r.get('dt_factor', 1), r.get('frame_factor', 1))[1]
+    it = rec['iterations'][0]
+    data_file, toml_file = (os.path.join(workdir, it['data_file']), os.path.join(workdir, it['toml']))
+    t0 = time.time()
+    raw = be.raw_paths(workdir, data_file=data_file, toml_file=toml_file, dtype=np.float32)
+    common.say(f'pool: pass 0 (staple import): {len(raw["rows"])} paths read in {time.time() - t0:.0f} s', log=log)
+    pieces = be.load_pieces(workdir, burn_in_fraction=float(p0.get('burn_in', 0.0)), paths_per_ensemble=None,
+                            weighting=p0.get('weighting', 'rejections'), data_file=data_file, toml_file=toml_file)
+    pieces, raw = _with_state_column(pieces, raw, len(system['cv_names']))
+    meta = dict(kind='staple', lambda_version='seed', lambda_model=None, interfaces=it['interfaces'], mode='staple',
+                lambda_a=system['lambda_a'], lambda_b=system['lambda_b'], cv_names=system['cv_names'],
+                state_cv=system['state_cv'], n_rows=len(raw['rows']), workdir=workdir, data_file=data_file,
+                toml=toml_file, md_steps=int(it['saved_frames']) * sub, wall_seconds=None, cycles=it['steps'],
+                imported_from=rec.get('imported_from'))
+    m = pool.store(0, pieces, raw, meta)
+    common.say(f'pool: pass 0 (staple import): {m["n_pieces"]} pieces, {m["n_frames"]} frames, {m["n_paths"]} paths', log=log)
+    return pool, [0]
+
+
 def ingest_pass0(cfg, workdir, rec, log=None):
     """Store every infinit iteration as a pool pass (pieces cut with its own interfaces, seed lambda)."""
+    if rec.get('staple'):
+        return ingest_staple_pass0(cfg, workdir, rec, log=log)
     system, pc = cfg['system_spec'], cfg['pool']
     pool = pool_mod.Pool(cfg['loop_dir'])
     r = cfg['run']                                              # MD steps per saved frame
@@ -216,6 +329,7 @@ def exclude_box(pieces, raw, box, cv_names):
 def cmd_loop(cfg, args):
     log = os.path.join(cfg['loop_dir'], 'loop.log')
     common.say(f'== loop {cfg["name"]} ({cfg["system"]}, {cfg["backend"]}) in {cfg["loop_dir"]}', log=log)
+    inputs.resolve(cfg, args, log=log)               # prompt on a fresh loop (or --prompt), print the values in effect
     state = State(cfg)
     workdir, rec = run_pass0(cfg, log=log)
     pool, stored = ingest_pass0(cfg, workdir, rec, log=log)

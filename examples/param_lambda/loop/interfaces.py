@@ -245,6 +245,10 @@ def check(paths, interfaces, cfg, mode, verified=None):
                band=float(cfg.get('max_band', 10)))
     # the gap rule stands in for an unmeasured skip rate in the plan gate; the dp gate applies it everywhere
     gap_waived = bool(cfg.get('gap_if_unmeasured', cfg.get('method', 'plan') != 'dp'))
+    # gap_waive_min_cross (set by the duration step): a gap below the rule passes where the skip rate across it is
+    # measured on at least that many crossings and is <= gap_waive_skip (reported as gap_low)
+    wmin = cfg.get('gap_waive_min_cross')
+    wskip = float(cfg.get('gap_waive_skip', lim['skip']))
     lv = [float(v) for v in interfaces]
     steps, sigma_s = _steps(paths), rms_step_s(paths)
     st = [crossing_stats(steps, lv[k], nxt_up=lv[k + 1] if k + 1 < len(lv) else None,
@@ -270,8 +274,9 @@ def check(paths, interfaces, cfg, mode, verified=None):
             if n >= 100 and s[key] > x:
                 found.append((key, k, s[key]))
         # gaps below c_min fail; c_min..c (the dp's adaptive gaps) are reported as gap_low
+        skip_ok = bool(wmin) and s['n_up'] >= int(wmin) and np.isfinite(s['skip_up']) and s['skip_up'] <= wskip
         for name, g, here in (('gap_b' if k == len(lv) - 2 else 'gap', r['gap_up'],
-                               not (gap_waived and s['n_up'] >= 100)),
+                               not (gap_waived and s['n_up'] >= 100) and not skip_ok),
                               ('gap_a', r['gap_dn'] if k == 1 else np.nan, True)):  # lambda_A -> lambda_1 too
             if here and g < lim['c_min']:
                 found.append((name, k, g))
@@ -708,7 +713,11 @@ def _run_pcross(run_dir, burn_in):
     (last_infretis_pcross.txt, P(reach lambda) on a lambda grid) at the interfaces of its last iteration, whose
     data file holds the paths (the run directory's own infretis_data.txt is empty there)."""
     p0 = os.path.join(run_dir, 'pass0.json')
-    if not os.path.isfile(p0):
+    if os.path.isfile(p0):
+        with open(p0) as f:
+            if json.load(f).get('staple'):                   # an imported staple run (controller.import_staple_pass0)
+                p0 = None
+    if p0 is None or not os.path.isfile(p0):
         from loop import rates
         r = rates.staple_rate(run_dir, burn_in=burn_in)
         return [float(v) for v in r['interfaces']], np.asarray(r['pcross'], float), None, None
@@ -844,8 +853,11 @@ def _local_check(paths, steps, lv, k, gate, mode):
             return False, f'skip2_up at {lv[j]:.4f}'
         if 'skip2_dn' in hard and st['n_dn'] >= 100 and np.isfinite(st['skip2_dn']) and st['skip2_dn'] > skip2_eps:
             return False, f'skip2_dn at {lv[j]:.4f}'
-        gap_bad = ((lv[j + 1] - lv[j] < c * st['delta'] and not (gap_waived and st['n_up'] >= 100))
-                   or (lv[j] - lv[j - 1] < c * st['delta'] and not (gap_waived and st['n_dn'] >= 100)))
+        wmin, wskip = gate.get('gap_waive_min_cross'), float(gate.get('gap_waive_skip', skip_eps))
+        up_ok = bool(wmin) and st['n_up'] >= int(wmin) and np.isfinite(st['skip_up']) and st['skip_up'] <= wskip
+        dn_ok = bool(wmin) and st['n_dn'] >= int(wmin) and np.isfinite(st['skip_dn']) and st['skip_dn'] <= wskip
+        gap_bad = ((lv[j + 1] - lv[j] < c * st['delta'] and not (gap_waived and st['n_up'] >= 100) and not up_ok)
+                   or (lv[j] - lv[j - 1] < c * st['delta'] and not (gap_waived and st['n_dn'] >= 100) and not dn_ok))
         if np.isfinite(st['delta']) and gap_bad:
             return False, f'gap at {lv[j]:.4f}'
         if not np.isfinite(st['delta']):
@@ -1830,11 +1842,14 @@ def long_moves(run_dir, model, state_cv=0, min_len=2000):
         return out
     for f in sorted(glob.glob(os.path.join(run_dir, 'worker*', 'msg-*.txt'))):
         rows = []
-        with open(f) as fh:
-            for line in fh:
-                p = line.split()
-                if p and p[0].isdigit():
-                    rows.append(p[1:])
+        try:
+            with open(f) as fh:
+                for line in fh:
+                    p = line.split()
+                    if p and p[0].isdigit():
+                        rows.append(p[1:])
+        except FileNotFoundError:                           # removed by a running sampler
+            continue
         if len(rows) < min_len:
             continue
         try:
@@ -1880,6 +1895,26 @@ def _frames_inside(lam_all, L, R):
     return lam_all[(lam_all > L) & (lam_all < R)]
 
 
+def km_quantile(t, c, w, p):
+    """The p quantile of an exit time from right-censored observations (Kaplan-Meier, weights w): t ascending, c True
+    where the exit was not seen (the series ended first, so the time is only a lower bound). The first time at which
+    the survival drops to 1 - p or below; the longest observed time when it never does (a lower bound)."""
+    t, c, w = np.asarray(t, float), np.asarray(c, bool), np.asarray(w, float)
+    if not len(t):
+        return float('nan')
+    ut, first = np.unique(t, return_index=True)
+    cw = np.cumsum(w)
+    cd = np.cumsum(w * ~c)
+    last = np.r_[first[1:], len(t)] - 1
+    before = lambda a, i: np.where(i > 0, a[np.maximum(i - 1, 0)], 0.0)
+    d = cd[last] - before(cd, first)
+    risk = cw[-1] - before(cw, first)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        S = np.cumprod(1.0 - np.where(risk > 0, d / risk, 0.0))
+    hit = np.flatnonzero(S <= 1.0 - p + 1e-12)
+    return float(ut[hit[0]]) if len(hit) else float(t[-1])
+
+
 class ExitData:
     """Exit-time data of the duration rule, pooled over runs and weighted by the sampler's ensemble weights.
 
@@ -1893,7 +1928,7 @@ class ExitData:
     'frame' (uniform over all frames inside, weighted by the series weight). `stat`: 'q' (the q quantile,
     default) or 'mean' (weighted mean exit time) is the first value window_exit returns."""
 
-    def __init__(self, lams, n_stored=None, groups=(), start='path', stat='q', weighted=True, gate_extra=()):
+    def __init__(self, lams, n_stored=None, groups=(), start='path', stat='q', weighted=True, gate_extra=(), km=False):
         self.lams = [np.asarray(x, float) for x in lams]
         self.n = len(self.lams)
         self.n_stored = self.n if n_stored is None else int(n_stored)
@@ -1906,6 +1941,8 @@ class ExitData:
         self.groups, self.start, self.stat, self.weighted = list(groups), start, stat, weighted
         self.gate_extra = list(gate_extra)
         self._wcache = {}
+        self.km = bool(km)      # exit-time quantiles by Kaplan-Meier (exits cut by a series end are censored)
+        self.wj = None          # per series: joint WHAM path weight (pass 0 combo, passage_weights = "wham"); None = off
 
     def __len__(self):
         return self.n
@@ -1915,6 +1952,12 @@ class ExitData:
         if key in self._wcache:
             return self._wcache[key]
         w = np.zeros(self.n)
+        if self.wj is not None and getattr(self, 'wj_dur', False):      # joint path weights (durations: off, see dp2.window_times) (WHAM of the combined iterations): one weight per series
+            w[:len(self.wj)] = self.wj[:self.n]
+            nz = w[:self.n_stored][w[:self.n_stored] > 0]
+            w[self.n_stored:] = nz.mean() if len(nz) else 0.0
+            self._wcache[key] = w
+            return w
         if self.weighted and self.groups:
             for g in self.groups:
                 mids = np.array([np.nan if m is None else m for m in g['mids']], float)
@@ -1960,6 +2003,8 @@ class ExitData:
         tot = cw[-1]
 
         def quant(p):
+            if self.km:
+                return km_quantile(t, cens, w, p)
             return float(t[min(int(np.searchsorted(cw, p * tot)), len(t) - 1)])
         return dict(q=quant(q), med=quant(0.5), mean=float((w * t).sum() / tot), n=len(starts),
                     cens=float((w * cens).sum() / tot), q95=quant(0.95), q99=quant(0.99), max=float(t[-1]))
@@ -1983,43 +2028,177 @@ def history_sources(pool, cfg):
             if m.get('kind') == 'infinit' or m.get('mode') != 'staple':
                 continue
             wd = m.get('workdir')
-            if wd and not os.path.isdir(wd):
+            if wd and P is not pool:
+                # an archived run: its own copy first (the recorded path may now hold a new run of the same name:
+                # loop_oah_g5/pass_1/run after the 2026-12-11 restart)
                 alt = os.path.join(os.path.dirname(P.dir), *wd.rstrip(os.sep).split(os.sep)[-2:])
                 wd = alt if os.path.isdir(alt) else None
+            elif wd and not os.path.isdir(wd):
+                wd = None
             out.append((P, k, wd))
     return out
 
 
-def build_exit_data(sources, model, cfg, extra=(), extra_long_dirs=(), state_cv=0, **kw):
+def rpe_hop_weights(workdir, burn_in=0.1, log=None):
+    """{pnr: [(s, e, F), ...]}: the staple RPE (inftools.istar.rpe, A side + B side) of a run: every hop of every stored
+    path, frames [s, e) of the path, with its weight F per A -> B event (B side: per B -> A event; the sum of the two is
+    the equilibrium path measure, inftools equilibrium_profile). The weights are trajectory weights, independent of the
+    order parameter, so the hops replay under any later lambda. The hops are cached in the run directory
+    (rpe_hops_<side>.npz; the RPE solve itself is cheap). {} if the run has no B-reaching cycle yet (no weights)."""
+    import contextlib, io
+    from inftools.istar import rpe as R
+    from inftools.istar.reading import calculate_infretis_weights
+    from loop.backends.infretis_backend import order_h5
+    data, toml = os.path.join(workdir, 'infretis_data.txt'), os.path.join(workdir, 'infretis.toml')
+    if not (os.path.isfile(data) and os.path.isfile(toml)):
+        return {}
+    out = {}
+    with contextlib.redirect_stdout(io.StringIO()):
+        n_rows = sum(1 for ln in open(data) if ln.strip() and not ln.startswith('#'))
+        wr = calculate_infretis_weights(data, toml, nskip=int(burn_in * n_rows))
+        for side in ('A', 'B'):
+            try:
+                hops = R.extract_hops(wr, load_dir=os.path.join(workdir, 'load'), h5_file=order_h5(workdir),
+                                      cache_file=os.path.join(workdir, f'rpe_hops_{side}.npz'), side=side)
+                h = R.solve_rpe(wr, hops).hops
+            except Exception as e:                       # noqa: BLE001  a run without a usable RPE: no weights
+                common.say(f'rpe: {workdir} side {side}: no weights ({type(e).__name__}: {e})', log=log)
+                return {}
+            F = np.asarray(h['F'], float)
+            ok = np.flatnonzero(np.isfinite(F) & (F > 0) & (h['a'] >= 0))
+            for i in ok:
+                out.setdefault(int(h['pnr'][i]), []).append((int(h['s'][i]), int(h['e'][i]), float(F[i])))
+    return out
+
+
+def pass0_combo(pool, cfg=None):
+    """Pass 0's joint path weights: ([(Pool, pass, pass_0 dir)] of the infinit iterations, combo) with combo =
+    dict(W={pnr: weights over the combined ensembles}, lv=combined interfaces) from infretis' combination of all the
+    iterations (paths it dropped weigh 0): [interfaces] pass0_combo = the combined table (<name>.txt, interfaces in
+    <name>.toml; relative to the repository or absolute; OAH-G5: runs/g5_tis/loop/pass0/combo_all.txt), else the last
+    combo_<n>.txt / .toml of the pass_0 directory (Z). None when there is none."""
+    import glob, re, tomllib
+    src = [(pool, k, pool.meta(k).get('workdir')) for k in pool.passes() if pool.meta(k).get('kind') == 'infinit']
+    if not src or not src[-1][2]:
+        return None
+    n_last = int((cfg or {}).get('pass0_combo_iters', 0) or 0)    # only the last n iterations' paths (0 = all)
+    if n_last > 0:
+        src = src[-n_last:]
+    f = (cfg or {}).get('pass0_combo')
+    if f:
+        f = f if os.path.isabs(f) else os.path.join(common.REPO, f)
+        file = f if os.path.isfile(f) else None
+    else:
+        files = sorted(glob.glob(os.path.join(src[-1][2], 'combo_*.txt')),
+                       key=lambda x: int(re.findall(r'combo_(\d+)', x)[0]) if re.findall(r'combo_(\d+)', x) else -1)
+        file = files[-1] if files else None
+    if file is None or not os.path.isfile(file.replace('.txt', '.toml')):
+        return None
+    with open(file.replace('.txt', '.toml'), 'rb') as fh:
+        lv = [float(v) for v in tomllib.load(fh)['simulation']['interfaces']]
+    W = {}
+    with open(file) as fh:
+        for line in fh:
+            c = line.split()
+            if line.startswith('#') or len(c) < 4:
+                continue
+            n = (len(c) - 3) // 2
+            W[int(c[0])] = np.array([0.0 if x.startswith('-') else float(x) for x in c[3:3 + n]])
+    combo = dict(W=W, lv=lv, file=file)
+    if (cfg or {}).get('passage_weights') == 'wham' or (cfg or {}).get('pass0_wham'):
+        combo['WJ'] = wham_path_weights(file)
+    return src, combo
+
+
+def wham_path_weights(file):
+    """{path number: joint weight} of the combined table `file` (<name>.txt + <name>.toml): infretis' WHAM over all
+    the iterations' ensembles (inft get_path_weights, what infinit runs on its combo files), the weights of the paths in
+    the natural ensemble of excursions from A (they sum to 1; the crossing probability is their max_op distribution).
+    Paths the table dropped are absent."""
+    import tempfile
+    from inftools.tistools.path_weights import get_path_weights
+    with tempfile.TemporaryDirectory() as td:
+        get_path_weights(toml=file.replace('.txt', '.toml'), data=file, nskip=0, outP=os.path.join(td, 'p.txt'),
+                         out=os.path.join(td, 'w.txt'), overw=True)
+        out = {}
+        for line in open(os.path.join(td, 'w.txt')):
+            c = line.split()
+            if line.startswith('#') or len(c) < 3:
+                continue
+            out[int(c[0])] = float(c[2])
+    return out
+
+
+def build_exit_data(sources, model, cfg, extra=(), extra_long_dirs=(), state_cv=0, combo=None, **kw):
     """ExitData from `sources` ([(Pool, pass, run dir)], `history_sources`): the stored paths of those passes replayed
     under `model` (their CVs are stored, so any earlier lambda works), the long moves of their run directories and of
     `extra_long_dirs`, and `extra` [(lam, s, w)] more stored paths (a run the pool does not hold)."""
     lams, groups, long_dirs = [], [], list(extra_long_dirs)
+    pn_series = []
+    rpe = cfg.get('passage_weights') == 'rpe'
+    seen_pnr = set()
     for P, k, wd in sources:
         m = P.meta(k)
         with np.load(P.path(k), allow_pickle=False) as z:
             n, cv, W = z['raw_n'], z['raw_cv'].astype(float), np.asarray(z['raw_W'], float)
+            pnr = np.asarray(z['raw_pnr'], np.int64) if 'raw_pnr' in z.files else None
+        if combo is not None and m.get('kind') == 'infinit' and pnr is not None:
+            # a path that stayed active across infinit iterations is stored once per iteration: keep its first copy
+            keep = np.array([int(pn) not in seen_pnr for pn in pnr])
+            seen_pnr.update(int(pn) for pn in pnr)
+            if not keep.all():
+                off0 = np.r_[0, np.cumsum(n)]
+                idx = np.flatnonzero(keep)
+                cv = np.concatenate([cv[off0[i]:off0[i + 1]] for i in idx]) if len(idx) else cv[:0]
+                n, pnr, W = n[idx], pnr[idx], W[idx]
         if wd:
             long_dirs.append(wd)
+        hw = rpe_hop_weights(wd, float(cfg.get('levels_burn_in', 0.1))) if (rpe and wd and pnr is not None) else {}
         if not len(n) or W.ndim != 2:
             continue
         lam_new = np.asarray(model(cv[:, 1:]), float)
         lam_old = cv[:, 0]
         lv = [float(v) for v in m['interfaces']]
+        if combo is not None and m.get('kind') == 'infinit' and pnr is not None:   # pass 0: the combo file's weights
+            lv = list(combo['lv'])
+            W = np.zeros((len(n), len(lv)))
+            for i, pn in enumerate(pnr):
+                r = combo['W'].get(int(pn))
+                if r is not None:
+                    W[i, :min(len(r), W.shape[1])] = r[:W.shape[1]]
         mids = [None] * W.shape[1]
         for f in range(2, min(len(lv), W.shape[1])):         # staple ensemble f: middle interface lv[f - 1]
             d = np.abs(lam_old - lv[f - 1])
             near = np.argpartition(d, min(60, len(d) - 1))[:60]
             mids[f] = float(np.median(lam_new[near]))
+            if combo is not None and m.get('kind') == 'infinit' and not (W[:, f] > 0).any():
+                mids[f] = None       # an ensemble this iteration did not have (its interfaces are a subset of the combined set)
         a = len(lams)
         off = np.r_[0, np.cumsum(n)]
+        # t_free: the first frame at which the path has crossed (been on both sides of) the middle interface of every
+        # ensemble it holds weight in, in the lambda and interfaces it was sampled with (column 1 = [0+], middle
+        # lambda_A; column f >= 2 = staple ensemble f, middle lv[f - 1]). Its selection is on those crossings, so
+        # only later crossings have an unconditioned future (dp2.free_frames)
+        omid = [None, lv[0]] + [lv[f - 1] if f - 1 < len(lv) else None for f in range(2, W.shape[1])]
+        t_free = np.zeros(len(n), np.int64)
         for i in range(len(n)):
             if not (W[i].max() > 0 and n[i] >= 2):
                 W[i] = 0.0
             lams.append(lam_new[off[i]:off[i + 1]])
-        groups.append(dict(a=a, b=len(lams), W=W, mids=mids))
+            pn_series.append(int(pnr[i]) if pnr is not None else -1)
+            x = lam_old[off[i]:off[i + 1]]
+            for f in range(1, W.shape[1]):
+                if W[i, f] > 0 and omid[f] is not None and len(x):
+                    below = x < omid[f]
+                    other = np.flatnonzero(~below) if below[0] else np.flatnonzero(below)
+                    t_free[i] = max(t_free[i], int(other[0]) if len(other) else len(x))
+        g = dict(a=a, b=len(lams), W=W, mids=mids, t_free=t_free)
+        if hw:
+            g['rpe'] = [hw.get(int(pnr[i]), []) for i in range(len(n))]
+        groups.append(g)
     for lam, s_, w_ in extra:
         lams.append(np.asarray(lam, float))
+        pn_series.append(-1)
     n_stored = len(lams)
     gate_extra = []
     seen = set()
@@ -2030,7 +2209,34 @@ def build_exit_data(sources, model, cfg, extra=(), extra_long_dirs=(), state_cv=
         for lam, s_, w_ in long_moves(d, model, state_cv=state_cv, min_len=int(cfg.get('duration_min_len', 2000))):
             lams.append(lam)
             gate_extra.append((lam, s_, 1.0))
-    return ExitData(lams, n_stored=n_stored, groups=groups, gate_extra=gate_extra, **kw)
+    ed = ExitData(lams, n_stored=n_stored, groups=groups, gate_extra=gate_extra, **kw)
+    if combo is not None and combo.get('WJ') is not None:
+        ed.wj = np.array([combo['WJ'].get(pn, 0.0) for pn in pn_series] + [0.0] * (len(lams) - len(pn_series)), float)
+    if rpe:
+        _attach_rpe(ed)
+    return ed
+
+
+def _attach_rpe(ed):
+    """ed.rpe_w (per frame of ed.lam: the summed RPE weight of the hops that hold it, 0 elsewhere) and ed.rpe_run (per
+    frame: the index of its run among the groups with weights, -1 elsewhere), from the groups' 'rpe' hop lists."""
+    w = np.zeros(len(ed.lam))
+    run = np.full(len(ed.lam), -1, np.int32)
+    starts = np.r_[0, np.cumsum([len(x) + 1 for x in ed.lams])[:-1]]
+    gi = 0
+    for g in ed.groups:
+        if not g.get('rpe'):
+            continue
+        for j, hops in enumerate(g['rpe']):
+            i = g['a'] + j
+            s0, n_i = starts[i], len(ed.lams[i])
+            for s, e, F in hops:
+                s, e = max(0, s), min(e, n_i)
+                if e > s:
+                    w[s0 + s:s0 + e] += F
+                    run[s0 + s:s0 + e] = gi
+        gi += 1
+    ed.rpe_w, ed.rpe_run, ed.rpe_runs = w, run, gi
 
 
 def duration_splits(model, paths, placed, cfg, mode, log=None, dpaths=None, max_moves=None, n_cand=30):
@@ -2066,6 +2272,15 @@ def duration_splits(model, paths, placed, cfg, mode, log=None, dpaths=None, max_
     gate.update(_place_limits(cfg, margin))
     if cfg.get('method', 'plan') == 'dp':
         gate['c'] = gate['c_low']
+    # duration_gap_waive_min_cross: the gap rule (a stand-in for skips: c x the q95 crossing step) yields to the
+    # skip rate itself where that is measured on at least this many crossings and <= duration_gap_waive_skip (default
+    # the gate's skip_eps). OAH-G5 pass 3 (2026-12-11): a lambda plateau 6e-4 wide with steep walls (q95 crossing
+    # step 2e-3 - 3e-2, so the rule asked for 5e-4 - 6e-3 gaps) took two interfaces 4.5e-4 apart, skip rates <= 10%
+    # on 23000-28000 crossings each, q90 exit 26000 -> 164 frames; the rule refused them
+    wmin = cfg.get('duration_gap_waive_min_cross')
+    if wmin:
+        gate['gap_waive_min_cross'] = int(wmin)
+        gate['gap_waive_skip'] = float(cfg.get('duration_gap_waive_skip', gate.get('skip_eps', 0.01)))
     if isinstance(dpaths, ExitData):
         lam_all = dpaths
         allp = list(paths) + dpaths.gate_extra
@@ -2127,7 +2342,9 @@ def duration_splits(model, paths, placed, cfg, mode, log=None, dpaths=None, max_
             refused.append(f'{lc:.5f}: {why}')
         if not done and sweep and 1 <= k <= len(lv) - 2:
             new_lv, added = _duration_sweep(lam_all, lv, k, budget, qd, allp, steps, gate, mode, n_grid=n_grid,
-                                            w_int=float(cfg.get('duration_interface_cost', 0.1)))
+                                            w_int=float(cfg.get('duration_interface_cost', 0.1)),
+                                            keep_middle=bool(cfg.get('duration_sweep_keep_middle', True)),
+                                            uniform=float(cfg.get('duration_sweep_uniform', 0.0)))
             if added:
                 old = sum(w[e2][0] for e2 in (e - 1, e, e + 1) if e2 in w and np.isfinite(w[e2][0]))
                 w2 = windows(new_lv)
@@ -2162,33 +2379,49 @@ def duration_splits(model, paths, placed, cfg, mode, log=None, dpaths=None, max_
             break
     after = windows(lv)
     if log:
+        f_ = float(cfg.get('frame_ps') or 1.0)                # move durations in ps when frame_ps is known
         desc = []
         for m_ in moves:
             if m_['kind'] == 'swept':
                 continue
             if m_['kind'] == 'sweep':
                 desc.append(f'sweep {[round(v, 5) for v in m_["added"]]} (ens {m_["ensemble"]}: q{int(100 * qd)} '
-                            f'{m_["frames"]:.0f} -> max {m_["after"]:.0f})'
-                            + (' [unsplittable: ' + '; '.join(f'window at {c_:.4f} q{int(100 * qd)} {t_:.0f}, '
+                            f'{m_["frames"] * f_:.0f} -> max {m_["after"] * f_:.0f})'
+                            + (' [unsplittable: ' + '; '.join(f'window at {c_:.4f} q{int(100 * qd)} {t_ * f_:.0f}, '
                                                               f'min gap {g_:.4f}' for c_, t_, g_ in m_['unsplit']) + ']'
                                if m_.get('unsplit') else ''))
                 continue
-            d_ = f'{m_["kind"]} {m_["lam"]:.5f} (ens {m_["ensemble"]}: q{int(100 * qd)} {m_["frames"]:.0f} -> {m_["after"]:.0f})'
+            d_ = (f'{m_["kind"]} {m_["lam"]:.5f} (ens {m_["ensemble"]}: q{int(100 * qd)} {m_["frames"] * f_:.0f} -> '
+                  f'{m_["after"] * f_:.0f})')
             if m_['kind'] == 'skip':
                 d_ += (f' [gate refused {m_["n_refused"]}: ' + '; '.join(m_['refused']) + ']') if m_.get('n_refused') \
                     else ' [no candidate gains]'
             desc.append(d_)
-        common.say(f'placement (move durations, budget {budget:.0f} frames at q{int(100 * qd)}, {len(dpaths)} series): '
+        fps = cfg.get('frame_ps')
+        if fps:                                             # report in simulated time
+            budget_txt = f'{budget * fps:.0f} ps = {budget:.0f} frames'
+            before = {e_: (v[0] * fps,) + tuple(v[1:]) for e_, v in before.items()}
+            after_ps = {e_: (v[0] * fps,) + tuple(v[1:]) for e_, v in after.items()}
+        else:
+            budget_txt, after_ps = f'{budget:.0f} frames', after
+        common.say(f'placement (move durations{" (ps)" if fps else ""}, budget {budget_txt} at q{int(100 * qd)}, {len(dpaths)} series): '
                    f'{desc}; q{int(100 * qd)} exit frames per window before '
                    f'{[None if not np.isfinite(v[0]) else int(v[0]) for v in before.values()]}, after '
-                   f'{[None if not np.isfinite(v[0]) else int(v[0]) for v in after.values()]}', log=log)
-    out = dict(placed, interfaces=lv, check=check(paths, lv, dict(cfg, max_empty=max_empty), mode),
+                   f'{[None if not np.isfinite(v[0]) else int(v[0]) for v in after_ps.values()]}', log=log)
+    fcfg = dict(cfg, max_empty=max_empty)
+    if wmin:
+        fcfg.update(gap_waive_min_cross=gate['gap_waive_min_cross'], gap_waive_skip=gate['gap_waive_skip'])
+    # with the measured-skip waiver the check reads the data the waiver was granted on (stored paths + long moves: a trap
+    # shows up mostly in the long moves; OAH-G5 pass 2 replay, 2026-12-11: on the stored paths alone the final check
+    # failed the gap of the split at 1.87845 and the repair removed it, leaving a 1600 ps window)
+    out = dict(placed, interfaces=lv, check=check(allp if wmin else paths, lv, fcfg, mode),
                exit_frames={int(e): v[0] for e, v in after.items()})
     out['refilled'] = list(placed.get('refilled', [])) + [m_ for m_ in moves if m_['kind'] in ('split', 'swept')]
     return out
 
 
-def _duration_sweep(lam_all, lv, k, budget, qd, allp, steps, gate, mode, n_grid=80, max_redo=10, w_int=0.1):
+def _duration_sweep(lam_all, lv, k, budget, qd, allp, steps, gate, mode, n_grid=80, max_redo=10, w_int=0.1,
+                    keep_middle=True, uniform=0.0):
     """Fallback of duration_splits when no single split of window k (lv[k-1], lv[k+1]) gains. A metastable band (or
     a trap: lambda stuck at one value) that lies inside one pair stays inside the window a single new interface
     creates (that window is the pair), so the greedy test never passes; it takes >= 2 interfaces placed together
@@ -2205,8 +2438,16 @@ def _duration_sweep(lam_all, lv, k, budget, qd, allp, steps, gate, mode, n_grid=
     inside = _frames_inside(lam_all, L, R)
     if len(inside) < 50:
         return lv, []
-    fixed = {L, lv[k], R}
-    grid = sorted({float(g) for g in np.quantile(inside, np.linspace(0.01, 0.99, n_grid)) if L < g < R} | {lv[k]})
+    # keep_middle = False: lv[k] may move or go (OAH-G5 pass 3, 2026-12-11: lv[k] at the centre of a lambda plateau 6e-4
+    # wide forced both neighbours >= 3e-4 away, i.e. onto the plateau's steep walls where the gap rule needs 1e-3-6e-3,
+    # so the only windows the dp could form around it spanned the plateau: q90 11700-12800 frames). uniform: the
+    # fraction of grid points spaced evenly over (L, R) instead of at frame quantiles (a plateau holding 70% of the
+    # frames took 57 of 80 quantile points at 1.7e-5 spacing, none between 1.874 and 1.880)
+    fixed = {L, lv[k], R} if keep_middle else {L, R}
+    n_u = int(round(n_grid * float(uniform)))
+    qs = np.quantile(inside, np.linspace(0.01, 0.99, max(n_grid - n_u, 2)))
+    us = np.linspace(L, R, n_u + 2)[1:-1] if n_u else []
+    grid = sorted({float(g) for g in list(qs) + list(us) if L < g < R} | {lv[k]})
     head = [lv[k - 2]] if k >= 2 else []                    # left neighbour of L (the window centred on L)
     tail = [lv[k + 2]] if k + 2 <= len(lv) - 1 and k + 1 < len(lv) - 1 else []   # right neighbour of R
     banned = set()
@@ -2230,6 +2471,7 @@ def _duration_sweep(lam_all, lv, k, budget, qd, allp, steps, gate, mode, n_grid=
         for v in nodes:
             st_ = crossing_stats(steps, v)
             dmin.append(cg * st_['delta'] if np.isfinite(st_['delta']) else 0.0)
+        skip_ok = _skip_table(steps, nodes, gate) if gate.get('gap_waive_min_cross') else None
         best = {}                                           # (a, b) -> (cost, predecessor state)
         start = (i_l - 1, i_l) if head else (None, i_l)
         best[start] = (0.0, None)
@@ -2245,7 +2487,8 @@ def _duration_sweep(lam_all, lv, k, budget, qd, allp, steps, gate, mode, n_grid=
                 continue
             nxt_m = min(m for m in mand if m > b)
             for c in range(b + 1, nxt_m + 1):
-                if nodes[c] - nodes[b] < max(dmin[b], dmin[c]) and not (nodes[b] in fixed and nodes[c] in fixed):
+                if nodes[c] - nodes[b] < max(dmin[b], dmin[c]) and not (nodes[b] in fixed and nodes[c] in fixed) \
+                        and not (skip_ok is not None and skip_ok(b, c)):
                     continue
                 cost = cost0 + (0.0 if a is None else over(a, c)) + (0.0 if nodes[c] in fixed else w_int * budget)
                 key = (b, c)
@@ -2273,6 +2516,31 @@ def _duration_sweep(lam_all, lv, k, budget, qd, allp, steps, gate, mode, n_grid=
             return new_lv, added
         banned |= set(refused)
     return lv, []
+
+
+def _skip_table(steps, nodes, gate):
+    """ok(b, c) for node indices b < c: the up-crossings of nodes[b] that jump past nodes[c] and the down-crossings of
+    nodes[c] that jump below nodes[b] are each measured on >= gate['gap_waive_min_cross'] crossings and their
+    (weighted) fraction is <= gate['gap_waive_skip'] (crossing_stats' skip_up / skip_dn for that pair)."""
+    a, b_, sb, w = steps
+    nmin, smax = int(gate['gap_waive_min_cross']), float(gate['gap_waive_skip'])
+    up_end, up_cw, dn_end, dn_cw = [], [], [], []
+    for v in nodes:
+        up = (a < v) & (b_ >= v)
+        dn = (a >= v) & (b_ < v)
+        o = np.argsort(b_[up]); up_end.append(b_[up][o]); up_cw.append(np.r_[0.0, np.cumsum(w[up][o])])
+        o = np.argsort(b_[dn]); dn_end.append(b_[dn][o]); dn_cw.append(np.r_[0.0, np.cumsum(w[dn][o])])
+
+    def ok(bi, ci):
+        lo, hi = nodes[bi], nodes[ci]
+        if len(up_end[bi]) < nmin or len(dn_end[ci]) < nmin:
+            return False
+        tu = up_cw[bi][-1]
+        s_up = (tu - up_cw[bi][np.searchsorted(up_end[bi], hi, side='left')]) / tu      # ends >= hi
+        td = dn_cw[ci][-1]
+        s_dn = dn_cw[ci][np.searchsorted(dn_end[ci], lo, side='left')] / td               # ends < lo
+        return s_up <= smax and s_dn <= smax
+    return ok
 
 
 def worst_ratio(model, paths, interfaces, steps=None):

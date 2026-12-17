@@ -91,6 +91,7 @@ def train(view, cfg_loop, seed=0, init_params=None, log=None, specs=None):
     thr = float(st.get('holdout_resid', 0.0))
     if thr > 0 and view.cv.shape[1] >= 2:
         held = label_holdout(view, thr)
+        common.mem('student: label holdout done', log=log, trim=True)
         valid0 = view.valid.copy()
         view.valid[held] = False
         if log:
@@ -111,8 +112,10 @@ def _train(view, cfg_loop, seed=0, init_params=None, log=None, specs=None):
     specs = list(view.cv_names) if specs is None else list(specs)
     if init_params is not None and 'feat_specs' in init_params and list(map(str, init_params['feat_specs'])) != specs:
         init_params = None
+    common.mem('student: start', log=log, trim=True)
     ts = models.TrainSet(view, cfg, specs)
     # calibration frames: evenly spaced training frames; selection frames: validation pieces
+    common.mem('student: TrainSet built', log=log, trim=True)
     tr = np.flatnonzero(view.mask('train') & view.valid)
     cal_idx = tr[np.unique(np.linspace(0, len(tr) - 1, min(len(tr), 500_000)).astype(int))]
     sel_mask = view.take_pieces('val', cfg['eval']['max_pieces_select'], seed=seed)
@@ -120,6 +123,7 @@ def _train(view, cfg_loop, seed=0, init_params=None, log=None, specs=None):
     if not sel_mask.any() or (_min and int((sel_mask & view.valid).sum()) < _min):   # than this: select on training pieces
         sel_mask = view.take_pieces('train', cfg['eval']['max_pieces_select'], seed=seed)
     score_sets = [((ts.feat(view.cv[i]) - ts.mu) / ts.sd).astype(np.float32) for i in (cal_idx, np.flatnonzero(sel_mask))]
+    common.mem('student: score sets built', log=log, trim=True)
     ckpts = []
 
     def on_ckpt(epoch, params, scores):
@@ -136,6 +140,7 @@ def _train(view, cfg_loop, seed=0, init_params=None, log=None, specs=None):
         init_params = None
     m = models.MLP(arch, beta, cfg, seed=seed, init_params=init_params)
     m.fit(ts, on_checkpoint=on_ckpt, score_sets=score_sets)
+    common.mem('student: fit done', log=log, trim=True)
     best = int(np.argmin([c['sdzqs'] for c in ckpts]))
     m.use_checkpoint(best)
     params = m.export()

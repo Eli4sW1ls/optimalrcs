@@ -269,6 +269,27 @@ def run_stored_paths(run_dirs, max_paths=3000, max_scan=5000):
     return out
 
 
+def pool_seed_paths(pool):
+    """Extra seed candidates of a loop whose pool paths carry no frames (pass 0 imported from a finished run whose
+    load/ is gone, e.g. staple1): the paths with frames of the run directories in <loop_dir>/seed_dirs.json
+    ({"dirs": [...], "n_cv": n}, written by controller.import_staple_pass0 from [pass0] seed_dirs), after every pool
+    path. Their lambda is the new one (evaluated on their CVs), their order columns get the state column in front as
+    the pool's do, and their pass index is 1000 + the position of the directory."""
+    f = os.path.join(os.path.dirname(pool.dir), 'seed_dirs.json') if pool is not None else None
+    if not f or not os.path.isfile(f):
+        return []
+    import json
+    with open(f) as fh:
+        c = json.load(fh)
+    out = run_stored_paths(c['dirs'], max_paths=int(c.get('max_paths', 3000)))
+    for p in out:
+        p.pop('lam', None)
+        if p['cv'].shape[1] == int(c['n_cv']):
+            p['cv'] = np.column_stack([p['cv'][:, 0], p['cv']])
+        p['pass_index'] = 1000 + p['pass_index']
+    return out
+
+
 def build_seeds(pool, model, interfaces, mode, out_dir, passes=None, max_paths=3000, max_staple_len=None, log=None,
                 stored=None):
     """One seed path directory per ensemble under out_dir/<i>. Returns (dirs, tainted_inodes, report).
@@ -280,11 +301,14 @@ def build_seeds(pool, model, interfaces, mode, out_dir, passes=None, max_paths=3
     # only paths whose frames can be found (path_source: the load directory, or for a pruned run the archive's
     # traj.txt with frame files still present) can seed; dropped before the cap, or the newest pruned runs fill it
     # (loop_z, 2026-11-20: [0-] found no candidate)
-    paths = []
-    for p in (_stored_paths(pool, passes) if stored is None else stored):
-        p['src'] = path_source(p['workdir'], p['pnr'])
+    paths, n_nosrc, nosrc_dirs = [], 0, set()
+    for p in (_stored_paths(pool, passes) + pool_seed_paths(pool) if stored is None else stored):
+        p['src'] = p.get('src') or path_source(p['workdir'], p['pnr'])
         if p['src'] is not None:
             paths.append(p)
+        else:
+            n_nosrc += 1
+            nosrc_dirs.add(os.path.join(p['workdir'], 'load'))
         if len(paths) >= max_paths:
             break
     # last resort: artificial A -> B paths (loop/artificial_paths.py), all tainted, after every stored path
@@ -338,8 +362,13 @@ def build_seeds(pool, model, interfaces, mode, out_dir, passes=None, max_paths=3
                 break
         if not found:
             name = '[0-]' if e == 0 else ('[%d+]' % (e - 1) if mode == 'retis' else '[%d*]' % (e - 1))
+            why = ''
+            if n_nosrc:
+                # the usual cause after moving a loop between machines: load/ missing or a dangling symlink
+                why = (f'; {n_nosrc} stored paths have no frames (frames not found under '
+                       f'{sorted(nosrc_dirs)[:3]}), {len(paths)} paths with frames were tried')
             raise SeedError(f'ensemble {e} ({name}): no stored path yields a valid path for interfaces '
-                            f'{np.round(interfaces, 4).tolist()}')
+                            f'{np.round(interfaces, 4).tolist()}{why}')
         p, (s, t, info) = found
         used.add((p['pass_index'], p['pnr']))
         chosen[e] = (p, s, t)
@@ -392,5 +421,7 @@ def write_seed(dst, src_dir, start, end, lam, cvs, note=''):
     with open(os.path.join(dst, 'order.txt'), 'w') as f:
         f.write(f'# {note}\n#     Time       Orderp\n')
         for i in range(len(lam)):
-            f.write(f'{i:>10d}' + ''.join(f'{v:>12.6f}' for v in [lam[i]] + list(cvs[i])) + '\n')
+            # lambda at full precision: a frame within 1e-6 of an interface must stay on its side of it (6 decimals
+            # moved a verify_1 seed start across 1.7233589, and infretis then found no start turn)
+            f.write(f'{i:>10d}{lam[i]:>20.12f}' + ''.join(f'{v:>12.6f}' for v in cvs[i]) + '\n')
     return dst

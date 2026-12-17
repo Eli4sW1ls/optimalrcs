@@ -42,6 +42,26 @@ def count_b(data_files, lambda_b):
     return n
 
 
+def finished_iterations(read_toml, steps_per_iter, cstep):
+    """The records of the iterations 0 .. cstep - 1 an earlier, interrupted run of this script finished (resume): from
+    restart_<c + 1>.toml (the iteration's interfaces, path table and MD frame counter; the same files
+    controller.import_pass0 reads) as the loop below records them. Returns (iterations, data_files)."""
+    its, files, prev = [], [], 0
+    for c in range(cstep):
+        f = f'restart_{c + 1}.toml'
+        if not os.path.isfile(f):
+            continue
+        rt = read_toml(f)
+        total = int(rt.get('current', {}).get('tsubcycles', 0))
+        data_file = rt.get('output', {}).get('data_file', 'infretis_data.txt')
+        its.append(dict(cstep=c, steps=int(steps_per_iter[c]), interfaces=list(map(float, rt['simulation']['interfaces'])),
+                        data_file=data_file, saved_frames=total - prev, saved_frames_total=total, resumed=True,
+                        toml=f'infretis_{c + 1}.toml'))
+        files.append(data_file)
+        prev = total
+    return its, files
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--n-b', type=int, default=20, help='stop once this many finished paths reached B')
@@ -88,6 +108,12 @@ def main():
             json.dump({'tainted_inodes': sorted(inodes), 'note': 'zero paths of infinit (load/0..%d)' % nworkers}, f)
 
     data_files = []
+    if iset['cstep'] > 0:                                   # resumed: the iterations an earlier process finished
+        record['iterations'], data_files = finished_iterations(read_toml, iset['steps_per_iter'], iset['cstep'])
+        for it in record['iterations']:
+            it['n_reached_b'] = int(count_b([it['data_file']], lambda_b))
+        print(f'[pass0] resuming at iteration {iset["cstep"]}: {len(data_files)} finished iterations, '
+              f'{count_b(data_files, lambda_b)} paths reached B', flush=True)
     for k, steps in enumerate(iset['steps_per_iter'][iset['cstep']:]):
         t0 = time.time()
         c_before = read_toml('infretis.toml')
