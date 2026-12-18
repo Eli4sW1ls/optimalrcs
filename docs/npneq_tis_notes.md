@@ -1090,6 +1090,9 @@ lag with the last row of the table.
 - **Error bars of short staple chains** (§15.2): the standard error treats paths as independent, but consecutive MC
   paths share segments. A block or chain-autocorrelation correction of the stopped Z_q's standard error is not
   implemented.
+- **Memory index of underdamped staple runs** (§15.4): with an (x, v) coordinate the index of the 1D well is 95–150 %
+  even for the exact committor (arrival overshoot of q at the interfaces). Open: a smoother λ or a smaller time step
+  that brings it down, and whether the index can be corrected for the overshoot.
 
 ---
 
@@ -1747,3 +1750,138 @@ The exact per-frame comparison (the notebook cell with `SHOOT_DIR = .../shoot_ba
 
 Files: `shoot_band*/frames.json` and `settings.json` (the setup), `results_*.jsonl` (one line per shot),
 `summary_frames.csv` (P_hit and the CVs per frame) and `shoot_band2/shoot2_pred.png` (the batch-2 read-off comparison).
+
+### 15.4 1D Langevin well: the memory index of the staple productions, and why even the exact committor is not memoryless (2026-12-17)
+
+**Question.** The tistools memory analysis of a StapleTIS production gives, per target interface k, a noise-corrected
+memory index: the spread of q(i,k) over the starting interfaces i (in % of √(q̄(1−q̄))). It is 0 for a Markov
+interface sequence. For the 1D well with ASE Langevin (`well_lgv`: kT 1, γ 1, dt 0.005, CVs (x, v), A: x ≤ −0.35,
+B: x ≥ 0.35) the productions of `loop_well_lgv` gave indices far above the Brownian controls.
+
+| run | λ | cycles | paths (after 10 % burn-in) | forward index max / mean | backward index max / mean | rate (reference 0.3370) |
+|---|---|---|---|---|---|---|
+| `production` | learned λ₇ (x, v) | 100 000 | 35 829 | 220 / 122 | 51 / 18 | 0.328 ± 2.5 % |
+| `production` (first 20 000 cycles) | learned λ₇ | 20 000 | 7 105 | 185 / 95 | 60 / 25 | 0.340 ± 6 % |
+| `production_seed` | seed λ = x | 100 000 | 52 258 | 57 / 27 | 57 / 26 | 0.339 ± 1.6 % |
+| `production_seed`, trimmed | x | 20 000 | 10 451 | 58 / 30 | 59 / 30 | 0.331 ± 6 % |
+| `loop_well_lgv_exactq/production_exactq` | **exact q(x, v)** | 20 000 | 3 467 | **452** / 156 | 37 / 22 | 0.377 ± 7.3 % |
+| `loop_cc/production` (Brownian) | learned | – | 11 859 rows | 22 / 12 | 17 / 11 | – |
+| `loop_z_dp/production_exactq` (Brownian) | exact q | – | 23 083 rows | 50 / 14 | 19 / 10 | – |
+
+The forward index of the learned λ per target k = 3…7 is 173, 220, 129, 54, 37 (100 000 cycles; 20 000 cycles gave
+185, 76, 142, 34, 37), so more data does not remove it. Values above 100 % occur because k = 3 has only two starting
+interfaces (i = 0, 1): q(0→3) = 0.95 (weight 15 167) against q(1→3) = 0.27 (weight 475, error ≈ 0.02). The rates are
+all within 2σ of the reference.
+
+**What was ruled out (the sampler and the order parameter).**
+- **How infretis computes λ on reversed paths.** The ASE engine stores phase points without `pos` and `vel`
+  (`snapshot_to_system` resets them); `Path.reverse` copies each phase point, toggles `vel_rev` and calls the order
+  function again; `infretis_orderp._ensure_phase_point` then reads the frame from the trajectory file and applies the
+  sign, so a reversed path gets λ(x, −v).
+- **The stored data.** On 987 sampled paths (159 457 frames) of the learned-λ production the recorded λ equals
+  λ₇(x, v) to 5·10⁻⁶ (no frame off by more than 10⁻⁴), and the recorded v correlates with the finite-difference
+  dx/dt at 0.995 on average (minimum 0.951, no path below 0.2) in every path type, including the reverse-orientation
+  types (RML, RMR, nRML0).
+- **The quality of λ₇'s surfaces.** The loop's own diagnostic (spread of the exact logit q over each λ₇ isosurface,
+  pass 7) is 0.02–0.07 for q between 0.045 and 0.95 and 0.6–2.4 only for q ≤ 0.01.
+
+**A check that does not work here: q_exact at the interface crossings.** The exact q at the first frame past each
+interface has a logit spread of 0.3–2.3, strongly different for upward and downward crossings, for the learned λ, for
+the seed λ and also **when the exact q itself is used as λ on the same stored paths** (level 0.01: sd 2.2; level 0.5:
+sd 0.49, mean q_up 0.55 against q_down 0.47). It therefore cannot tell a good λ from a bad one in this system. The
+reason is in the per-step jumps of the exact q along the stored paths:
+
+| q range | 0.001–0.01 | 0.01–0.05 | 0.05–0.2 | 0.2–0.5 | 0.5–0.8 | 0.8–0.95 | 0.95–0.999 |
+|---|---|---|---|---|---|---|---|
+| median abs. step in logit q | 0.51 | 0.33 | 0.21 | 0.023 | 0.037 | 0.20 | 0.38 |
+| 90th percentile | 1.60 | 0.88 | 0.60 | 0.27 | 0.24 | 0.58 | 1.06 |
+| fraction of steps above 1 logit | 0.20 | 0.07 | 0.01 | 0.001 | 0.000 | 0.018 | 0.11 |
+
+**The exact-q production is not memoryless.** Its forward q(i,k) matrix is saturated: most entries are 0.8–1.0, row 0
+(excursions from A) is 1.00, 1.00, 0.998, 0.999, 0.978, 0.908, 0.883 for k = 2…7. For an exact committor and
+continuous crossings one expects q(·,k) = (q_{k−1} − q_{k−2}) / (q_k − q_{k−2}) = 0.186, 0.162, 0.302, 0.364, 0.667,
+0.283 for the interfaces at q = 0.003, 0.0161, 0.084, 0.241, 0.5157, 0.6528. The Brownian exact-q control has
+q(i,k) flat at 0.25–0.30 over all i, as it should.
+
+**Brute-force MD, no path sampling** (`memory_checks_2026-12-17/milestone_md.py`, `milestone_md2.py`). 2000 walkers
+of the same chain (`exact_tools.vec_step_xieta`), 300 000 and 100 000 steps, q from the exact grid. Milestones at fixed
+q levels L; a walker's milestone c changes when q ≥ L_{c+1} or q ≤ L_{c−1}. Counted: the next milestone, given the
+milestone c and the direction it was reached from. For a memoryless chain P(up) does not depend on the arrival
+direction.
+
+| levels | c | q-theory P(up) at q = L_c | P(up), arrived from below | P(up), arrived from above |
+|---|---|---|---|---|
+| 0.003, 0.0161, 0.084, 0.241, 0.5157, 0.6528 | 1 | 0.186 | 0.93 | 0.08 |
+| | 2 | 0.162 | 0.48 | 0.09 |
+| | 3 | 0.302 | 0.60 | 0.21 |
+| | 4 | 0.364 | 0.56 | 0.30 |
+| | 5 | 0.667 | 0.74 | 0.52 |
+| | 6 | 0.283 | 0.43 | 0.21 |
+| 0.1, 0.3, 0.5, 0.7, 0.9 | 1 | 0.333 | 0.81 | 0.23 |
+| | 2 | 0.500 | 0.64 | 0.40 |
+| | 3 | 0.500 | 0.61 | 0.39 |
+| | 4 | 0.500 | 0.60 | 0.36 |
+| | 5 | 0.667 | 0.77 | 0.18 |
+
+**Why: arrival overshoot.** The exact q is a martingale of the chain, but it is not continuous at the scale of the
+interface spacing. A thermal velocity kick of about 0.1 per step times a steep ∂q/∂v moves q by about ±0.04 at q = 0.5
+and by ±0.8 in logit at q = 0.1. The first frame past a level therefore lies beyond it, on the side the walker came
+from (mean overshoot in logit q: +0.17 from below and −0.17 from above at level 0.5; +0.27 / −0.23 at 0.3; +0.80 /
+−0.31 at 0.1). The probability to reach the upper neighbour next is the martingale value of the *arrival* point,
+P(up) = (q_arrival − L_{c−1}) / (L_{c+1} − L_{c−1}). With the measured mean overshoot this gives 0.65 / 0.39 at level
+0.3 (observed 0.64 / 0.40) and 0.60 / 0.40 at level 0.5 (observed 0.61 / 0.39). The memory index of the staple
+analysis measures this direction dependence.
+
+**Conditioning on the arrival point (2026-12-18; `milestone_md3.py`, `mil3_an.py`, logs `milestone_conditional_on_qarrival.out`,
+`milestone_sparse_conditional.out`).** Recording the q of the first frame past each level, the next milestone depends
+on the *arrival side* only through that q: in 8 bins of q_arrival the observed P(up) follows
+(q_arrival − L_{c−1}) / (L_{c+1} − L_{c−1}) within about 0.02 at every interior level (levels 0.3, 0.5, 0.7; levels
+0.1 and 0.9 deviate by 0.05–0.15 because the lower end of the window is the A / B plateau, where q jumps). The
+only bins reached from both sides (q_arr within 0.005 of the level) give the same P(up) (0.488 / 0.496 at level
+0.3, 0.503 / 0.492 at level 0.7). Arrivals from below have q_arr > L and from above q_arr < L, and q_arr is the only
+thing that carries the direction. The arrival jumps are far larger than the typical per-step jump, because a crossing
+selects the large steps: for arrivals at q = 0.5 from the milestone below, |Δq| over the crossing step has median 0.083
+and 90th percentile 0.30 (the 100 k-step median over all steps is 0.006). Widening the levels does **not** reduce
+the effect (levels 0.1 / 0.5 / 0.9: P(up) 0.68 from below, 0.32 from above at level 0.5, difference 0.365 against
+0.222 for the 0.2-spaced levels). Split by the previous milestone (`milestone_sparse_by_previous.out`), arrivals at
+level 0.5 have q_arr median 0.53 (5–95 %: 0.50–0.72, P(up) 0.56) from the milestone at 0.1, but 0.725 (0.53–0.88, P(up)
+0.77) from the A plateau (q ≡ 0, x ≤ A), and 0.47 / 0.274 (P(up) 0.44 / 0.23) from the milestone at 0.9 / the B plateau:
+a walker leaving A or B carries a large velocity and lands far past the level. So the answer to "are the turns at the same interface
+different" is yes: the states at which a path reaches interface i are different depending on where it came from, and
+q differs between them by much more than the interface spacing allows for.
+
+**Consequences.**
+- The index of 95–122 % of the learned λ is **not** a defect of λ₇ and **not** of the sampler or of the path
+  reversal: the exact λ is just as bad, and plain MD without path sampling shows the effect.
+- A memory index of 0 requires that λ changes by much less than the interface spacing per step. That holds for the
+  overdamped Brownian runs (the index of the exact-q Z run is 3–18 % except at the last two interfaces: 26 and 50 %) and not for the
+  underdamped chain at dt = 0.005 with an (x, v) coordinate. The seed λ = x has small jumps (dx = v·dt ≈ 0.005 against
+  an interface spacing of 0.1), which is why its index (27 %) is lower although x is the worse coordinate.
+- The rates in the table agree with 0.3370 within 2σ (the exact-q run is +12 %, with 3 467 paths and a 7 % error).
+  Whether the overshoot biases the rate was not tested.
+- Not tried: a smoother λ (q on velocity-averaged or coarse-grained coordinates), a much smaller time step (the
+  jumps scale as √dt), or interfaces only in q = 0.2–0.8 with wider spacing (the effect is still 0.2–0.24 in P(up) at
+  spacing 0.2).
+
+**Caveats.**
+- The exact-q production has only 3 467 paths (20 000 cycles, error of the rate 7 %); its matrix entries with weights
+  below ~500 are noisy and the 452 % at k = 3 rests on two starting interfaces.
+- The milestone chain of the MD test is not identical to the staple q(i,k) (no ensembles, no path weights); it tests
+  the property that makes the index zero, not the index itself.
+- `mean |q − q_diffusive|` printed during this investigation (0.39 learned, 0.38 trimmed seed, 0.44 full seed) is not
+  the memory index: the diffusive reference of the script is a crude free-energy and spacing estimate, and a Markov
+  chain that is not diffusive differs from it too.
+- The first 20 000 cycles of the learned production cost 1.67 M MD steps (84 per cycle; seed λ 117 per cycle; exact-q
+  λ 34 per cycle, 0.68 M for 20 000 cycles), from `rates.json` / `restart.toml` (`tsubcycles`). The MD-step axis of the
+  convergence plots used accepted paths times the mean MD steps per path of the run.
+
+**Code and files.**
+- `examples/param_lambda/loop/exact_lambda_lgv.py` builds the exact q(x, v) of the ASE chain as an `ExactLambda` grid
+  (`infretis_orderp.ExactLambda` is now velocity-aware); config `configs/loop_well_lgv_exactq.toml`; run in
+  `op_loop/loop_well_lgv_exactq/production_exactq`, prepared with the same six q levels as λ₇'s interfaces.
+- `examples/figures_by_potential/1d_cos_well/memory_checks_2026-12-17/` holds the scripts and logs of this section:
+  `milestone_md*.py` (the brute-force test), `mem_idx.py` (the noise-corrected index of any production directory),
+  `well_vsign.py` (λ and v-sign check of stored paths), `well_step.py` (per-step jumps of the exact q),
+  `well_cross*.py` (crossing checks), `qmat_*.py` (printing q(i,k) and its weights).
+- The memory and convergence plots of the three well productions: `memory_analysis/` of each production directory and
+  `loop_well_lgv/figures/convergence_100k/`, `convergence_seed_20k/`.
