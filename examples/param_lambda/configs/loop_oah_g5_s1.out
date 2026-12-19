@@ -1,0 +1,1471 @@
+== loop loop_oah_g5_s1 (oah_g5, infretis) in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1
+loop inputs (section.key = value  [source]):
+  teacher.history_lags         = [] (off)               [config]  loop histories: CVs at t - lag (frames) as extra teacher inputs; none = off
+  teacher.history_delta_t      = [0, 1]                 [default]  NPNEq library histories: delta_t values (frames) drawn per iteration (0 = the plain (r, y) pair); none = off
+  teacher.history_type         = r(t-d),y(t-d)          [default]  library history type, e.g. 'r(t-d),y(t-d)', 'y(t-d),r(t-d)' or 'y(t-d),y(t)'; none = library default
+  teacher.history_shift_type   = r(t0)                  [default]  library history shift where t - d leaves the trajectory, e.g. 'r(t0)' (the first frame); none = library default
+  teacher.seeds                = 3                      [default]  trial fits with different random streams before the final fit (1 = off)
+  teacher.seed_iters           = 1000                   [default]  iterations of each trial fit; the best trial (max_z_zq_stopped) is continued for the rest of the budget
+  teacher.gamma                = 0.1                    [config]  NPNEq regularization gamma
+  teacher.ny                   = 6                      [config]  polynomial degree of the NPNEq basis
+  teacher.envelope             = sigmoid                [default]  basis envelope: sigmoid (library) or none (uniform)
+  teacher.envelope_scale       = 0.01                   [default]  sigmoid envelope width (fraction of the range of r)
+  teacher.envelope_warmup      = 0                      [default]  iterations without envelope before the sigmoid starts
+  teacher.max_iter             = 10000                  [config]  NPNEq iterations (used when iters_per_cv is none)
+  teacher.iters_per_cv         = 500                    [config]  iterations per input CV (overrides max_iter); none = use max_iter
+  pass0.steps_first            = none                   [default]  infinit: cycles of the first iteration; none = steps_per_iter
+  pass0.steps_per_iter         = 200                    [config]  infinit: cycles per iteration
+  pass0.max_iter               = 12                     [config]  infinit: maximum iterations
+  pass0.n_b                    = 20                     [config]  infinit: stop once this many paths reached B
+  run.workers                  = 8                      [config]  infretis workers (passes, pass 0 and production)
+  run.cycles_per_ensemble      = 200                    [config]  cycles per pass per ensemble; none = cycles_per_pass
+  run.cycles_per_pass          = 2000                   [config]  cycles per pass (when cycles_per_ensemble is none)
+  stop.max_passes              = 1                      [config]  learning passes before the freeze
+  stop.stability_min_n         = 100                    [default]  stability check: ignore committor slabs with fewer frames than this
+  production.cycles            = 20000                  [config]  production run cycles
+pass 0: 1 iterations, reached B: True, 5936524 saved frames, final interfaces [0.05, 0.075, 0.1, 0.135, 0.185, 0.245, 0.31, 0.37, 0.45, 0.545, 0.61, 0.68, 0.78, 0.9, 1.02, 1.2, 1.45, 2.0]
+stop: pass or MD-step budget reached (1 passes, 342595050 MD steps)
+freeze: round 1 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1 with its own set (17 interfaces)
+run: resuming /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run at cycle 1322 of 3000
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run: mode staple, infinite swap True, 17 ensembles, 1860 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run/infretis_data.txt
+Interfaces: [0.05, 0.27639014250632515, 0.38392335697765884, 0.5253309455774359, 0.672470896417326, 0.8361051646328841, 0.9466049837295872, 1.1216655439235426, 1.2963615043540664, 1.493845365934434, 1.6825669868194424, 1.8490972967292285, 1.9686847919747887, 1.9692710104525024, 1.989893320641176, 1.99728553379886, 2.0]
+  path_w != 1 for 1264 (path, ensemble) pairs, 40.7% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.27639014250632515
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.38392335697765884
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.5253309455774359
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.672470896417326
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8361051646328841
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9466049837295872
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.1216655439235426
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.2963615043540664
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.493845365934434
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6825669868194424
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8490972967292285
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9686847919747887
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9692710104525024
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.989893320641176
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.99728553379886
+Loaded 0 pieces, 0 frames total
+verification 1 local p (measured): [0+] 0.231 (354 paths); window m forward/backward: 1: 0.294/0.667, 2: 0.125/0.957, 3: 0.807/0.907, 4: 0.909/0.952, 5: 1/0.978, 6: 0.144/0.953, 7: 0/0.906, 8: 0.18/0.944, 9: 0.794/0.55, 10: nan/0, 11: 0/nan, 12: 1/0.0142, 13: 0.121/1, 14: nan/0.305, 15: 0.487/0.587 [floor 0.1]
+verification 1 local p below the floor 0.1: p_bw_low 12: 0.0142 (upper 0.95 bound 0.0346); confidently below: [('p_bw_low', 12)]
+verification 1 move durations: q90 exit ps per window (ensembles 2..) [1, 0, 0, 0, 0, 1, 1, 1, 2, 1776, 578, 339, 17, 50, 39] (5 long unfinished moves); limit 1000 ps
+verification 1 frame spacing (ps, first two frames of 155 trajectory files): {0.1: 155}; expected 0.1
+verification 1 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_bw_low', 12, 0.014168369812100266), ('duration', 11, 17767.200000000004)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2764 | 875 / 889 | 0.109 | 0.159 | 0.001 | – | 0.32 | 0.3 | – |  |
+| 2 | 0.3839 | 744 / 737 | 0.074 | 0.139 | 0.000 | 0.063 | 0.42 | – | – |  |
+| 3 | 0.5253 | 607 / 616 | 0.100 | 0.060 | 0.000 | 0.002 | 0.56 | – | – |  |
+| 4 | 0.6725 | 596 / 606 | 0.031 | 0.096 | 0.000 | 0.002 | 0.62 | – | – |  |
+| 5 | 0.8361 | 562 / 549 | 0.023 | 0.074 | 0.000 | 0.000 | 0.61 | – | – |  |
+| 6 | 0.9466 | 429 / 433 | 0.000 | 0.020 | 0.000 | 0.000 | 1.22 | – | – |  |
+| 7 | 1.1217 | 243 / 241 | 0.063 | 0.000 | 0.000 | 0.000 | 0.75 | – | – |  |
+| 8 | 1.2964 | 196 / 196 | 0.019 | 0.035 | 0.000 | 0.000 | 0.77 | – | – |  |
+| 9 | 1.4938 | 110 / 107 | 0.000 | 0.012 | 0.000 | 0.000 | 1.07 | – | – |  |
+| 10 | 1.6826 | 119 / 116 | 0.000 | 0.000 | 0.000 | 0.000 | 1.95 | – | – |  |
+| 11 | 1.8491 | 298 / 297 | 0.000 | 0.000 | 0.000 | 0.000 | 12.21 | – | – |  |
+| 12 | 1.9687 | 1956 / 1967 | 0.086 | 0.000 | 0.000 | 0.000 | 0.29 | – | – |  |
+| 13 | 1.9693 | 305 / 312 | 0.000 | 0.488 | 0.000 | 0.000 | 5.62 | – | – |  |
+| 14 | 1.9899 | 659 / 663 | 0.000 | 0.000 | 0.000 | 0.000 | 3.28 | – | – |  |
+| 15 | 1.9973 | 751 / 755 | 0.000 | 0.000 | – | 0.000 | 2.90 | – | 6.6 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2764) | 1665 | 0.218 | 0 |
+| 2 | (0.0500, 0.2764, 0.3839) | 1005 | 0.097 | 0 |
+| 3 | (0.2764, 0.3839, 0.5253) | 974 | 0.002 | 1 |
+| 4 | (0.3839, 0.5253, 0.6725) | 861 | 0.001 | 1 |
+| 5 | (0.5253, 0.6725, 0.8361) | 841 | 0.000 | 1 |
+| 6 | (0.6725, 0.8361, 0.9466) | 786 | 0.000 | 2 |
+| 7 | (0.8361, 0.9466, 1.1217) | 508 | 0.000 | 2 |
+| 8 | (0.9466, 1.1217, 1.2964) | 306 | 0.000 | 2 |
+| 9 | (1.1217, 1.2964, 1.4938) | 222 | 0.000 | 2 |
+| 10 | (1.2964, 1.4938, 1.6826) | 100 | 0.000 | 3 |
+| 11 | (1.4938, 1.6826, 1.8491) | 35 | 0.000 | 5 |
+| 12 | (1.6826, 1.8491, 1.9687) | 22 | 0.000 | 77 |
+| 13 | (1.8491, 1.9687, 1.9693) | 283 | 0.000 | 1 |
+| 14 | (1.9687, 1.9693, 1.9899) | 367 | 0.000 | 1 |
+| 15 | (1.9693, 1.9899, 1.9973) | 208 | 0.000 | 13 |
+| 16 | (1.9899, 1.9973, 2.0000) | 221 | 0.000 | 14 |
+
+single-step turns: 0.108 of 61597; bandwidth (90% of paths span <= this many ensembles): 8; failures: [('p_bw_low', 12, 0.014168369812100266), ('duration', 11, 17767.200000000004)]; reported only: [('gap_low', 1, 0.6725556743230895), ('dist_a', 1, 0.34339651747233857), ('skip2_dn', 2, 0.06305320275463099), ('skip_dn', 13, 0.4878070990570328), ('region_frames', 2, 0.0)]
+verification 1 CHECK SUMMARY: 2 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_bw_low @ backward local probability of window 12: of the paths that cross the middle interface of ensemble 12 downward, only 0.0142 reach the previous interface before turning back (limit 0.1): the window is too wide in the downhill direction.
+   FAILURE  duration @ move duration of ensemble 11: the 90% quantile of the time to leave the window of ensemble 11 is 17767 frames, above the limit 10000 frames (2 x the duration budget 5000): moves there are too long, typically a metastable region (trap). The next pass splits the window.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (5 items, not failures):
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.673
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.343
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.0631
+      skip_dn (downward crossings that jump over the next interface) at 13: 0.488
+      region_frames (few frames in the shooting region) at 2: 0
+levels (measured, dp2_verify_1/run; ratio (no B reached; scale: model q 0.347 at 1.8491)): 0.0500: model q 1.58e-06 -> measured 2.47e-06, 0.2764: model q 4.75e-06 -> measured 1.07e-05, 0.3839: model q 1.07e-05 -> measured 3.63e-05, 0.5253: model q 4.54e-05 -> measured 0.000181, 0.6725: model q 0.000134 -> measured 0.000367, 0.8361: model q 0.000283 -> measured 0.000669, 0.9466: model q 0.000721 -> measured 0.00141, 1.1217: model q 0.00274 -> measured 0.00615, 1.2964: model q 0.00885 -> measured 0.017, 1.4938: model q 0.0319 -> measured 0.0513, 1.6826: model q 0.116 -> measured 0.269, 1.8491: model q 0.347 -> measured 0.347
+placement: duration data of 3 earlier pool entries (pass-0 iterations + staple passes; 64154 series, 11 long moves)
+placement (dp2): 22 interfaces [0.05, 0.26712, 0.36482, 0.49742, 0.66617, 0.83355, 0.94112, 1.07004, 1.22384, 1.40287, 1.55451, 1.68728, 1.70514, 1.84938, 1.92088, 1.96849, 1.96906, 1.97373, 1.98904, 1.99631, 1.99878, 2.0]; window fw [0.47, 0.26, 0.25, 0.34, 0.23, 0.33, 0.55, 0.24, 0.34, 0.41, 0.9, 0.34, 0.25, 0.5, 1.0, 0.31, 0.34, 0.66, 0.47, 0.45], bw [0.86, 0.91, 0.71, 0.88, 0.83, 0.6, 0.87, 0.86, 0.78, 0.78, 0.35, 0.77, 0.75, 0.5, 0.21, 0.94, 0.67, 0.42, 0.32, 0.33] (measured: mmmmmmmmmmm...mmmmm.); q90 exit ps [2.1, 0.9, 0.9, 0.9, 1.0, 1.2, 1.2, 1.6, 1.9, 2.5, 211.4, 295.7, 123.8, 202.5, 141.4, 85.0, 124.4, 44.4, 16.6, 15.5]; below the floor [3, 5, 8, 13, 15], below p_min []; skips charged at pairs []; empty regions accepted (p_min first) []; 165 levels, 1 round(s), 246s
+run: 22 interfaces, 3000 cycles in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run: mode staple, infinite swap True, 22 ensembles, 1753 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run/infretis_data.txt
+Interfaces: [0.05, 0.267118076577312, 0.3648200632417305, 0.49742036724644617, 0.6661741047405894, 0.8335526223265365, 0.9411188756174632, 1.0700424953578247, 1.2238359089807869, 1.4028696077374554, 1.5545104129527423, 1.6872795828133553, 1.7051375880070334, 1.8493807601985095, 1.9208841978256774, 1.9684850010175607, 1.969056773288214, 1.9737270931932187, 1.989036753616081, 1.9963114146238747, 1.9987801653140753, 2.0]
+  path_w != 1 for 1579 (path, ensemble) pairs, 38.4% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.267118076577312
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.3648200632417305
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.49742036724644617
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.6661741047405894
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8335526223265365
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9411188756174632
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.0700424953578247
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.2238359089807869
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.4028696077374554
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.5545104129527423
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6872795828133553
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.7051375880070334
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8493807601985095
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9208841978256774
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9684850010175607
+  ensemble 017: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.969056773288214
+  ensemble 018: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9737270931932187
+  ensemble 019: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.989036753616081
+  ensemble 020: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9963114146238747
+  ensemble 021: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9987801653140753
+Loaded 0 pieces, 0 frames total
+verification 2 local p (measured): [0+] 0.425 (287 paths); window m forward/backward: 1: 0.332/0.94, 2: 1/0.97, 3: 0.636/0.631, 4: 0.659/0.886, 5: 0.284/0.919, 6: 0.37/0.915, 7: 0.347/0.918, 8: 0.85/0.941, 9: 1/0.952, 10: 0.152/0.446, 11: 1/0.237, 12: 0.141/0.553, 13: 1/0.364, 14: 1/nan, 15: 1/0.00905, 16: 0.524/0.885, 17: 0.0589/0.268, 18: 0.963/0.523, 19: 0.694/0.341, 20: 0.473/0.561 [floor 0.1]
+verification 2 local p below the floor 0.1: p_bw_low 15: 0.00905 (upper 0.95 bound 0.0294); confidently below: [('p_bw_low', 15)]
+verification 2 move durations: q90 exit ps per window (ensembles 2..) [1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 227, 238, 123, 248, 119, 72, 132, 42, 14, 24] (3 long unfinished moves); limit 1000 ps
+verification 2 frame spacing (ps, first two frames of 207 trajectory files): {0.1: 207}; expected 0.1
+verification 2 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_bw_low', 15, 0.00905059174917049)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2671 | 609 / 592 | 0.189 | 0.393 | 0.004 | – | 0.27 | 0.2 | – |  |
+| 2 | 0.3648 | 531 / 534 | 0.051 | 0.226 | 0.000 | 0.140 | 0.36 | – | – |  |
+| 3 | 0.4974 | 496 / 496 | 0.069 | 0.026 | 0.008 | 0.000 | 0.62 | – | – |  |
+| 4 | 0.6662 | 509 / 483 | 0.073 | 0.083 | 0.000 | 0.001 | 0.60 | – | – |  |
+| 5 | 0.8336 | 502 / 497 | 0.028 | 0.060 | 0.000 | 0.005 | 0.53 | – | – |  |
+| 6 | 0.9411 | 440 / 450 | 0.013 | 0.022 | 0.000 | 0.000 | 0.81 | – | – |  |
+| 7 | 1.0700 | 371 / 377 | 0.135 | 0.039 | 0.043 | 0.000 | 0.64 | – | – |  |
+| 8 | 1.2238 | 307 / 321 | 0.125 | 0.109 | 0.024 | 0.000 | 0.55 | – | – |  |
+| 9 | 1.4029 | 226 / 231 | 0.101 | 0.117 | 0.000 | 0.002 | 0.43 | – | – |  |
+| 10 | 1.5545 | 166 / 179 | 0.044 | 0.138 | 0.000 | 0.004 | 0.51 | – | – |  |
+| 11 | 1.6873 | 235 / 227 | 0.092 | 0.021 | 0.000 | 0.000 | 0.25 | – | – |  |
+| 12 | 1.7051 | 2057 / 2049 | 0.000 | 0.016 | 0.000 | 0.000 | 30.15 | – | – |  |
+| 13 | 1.8494 | 603 / 600 | 0.000 | 0.000 | 0.000 | 0.000 | 7.33 | – | – |  |
+| 14 | 1.9209 | 592 / 587 | 0.000 | 0.000 | 0.000 | 0.000 | 8.66 | – | – |  |
+| 15 | 1.9685 | 646 / 646 | 0.319 | 0.000 | 0.000 | 0.000 | 0.17 | – | – |  |
+| 16 | 1.9691 | 438 / 441 | 0.000 | 0.343 | 0.000 | 0.000 | 1.27 | – | – |  |
+| 17 | 1.9737 | 472 / 473 | 0.000 | 0.000 | 0.000 | 0.000 | 3.48 | – | – |  |
+| 18 | 1.9890 | 626 / 617 | 0.000 | 0.000 | 0.000 | 0.000 | 3.22 | – | – |  |
+| 19 | 1.9963 | 542 / 521 | 0.000 | 0.000 | 0.000 | 0.000 | 2.26 | – | – |  |
+| 20 | 1.9988 | 477 / 464 | 0.000 | 0.000 | – | 0.000 | 2.46 | – | 4.3 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2671) | 1236 | 0.454 | 0 |
+| 2 | (0.0500, 0.2671, 0.3648) | 801 | 0.195 | 0 |
+| 3 | (0.2671, 0.3648, 0.4974) | 664 | 0.003 | 1 |
+| 4 | (0.3648, 0.4974, 0.6662) | 605 | 0.001 | 1 |
+| 5 | (0.4974, 0.6662, 0.8336) | 687 | 0.010 | 1 |
+| 6 | (0.6662, 0.8336, 0.9411) | 637 | 0.000 | 1 |
+| 7 | (0.8336, 0.9411, 1.0700) | 567 | 0.000 | 2 |
+| 8 | (0.9411, 1.0700, 1.2238) | 510 | 0.000 | 1 |
+| 9 | (1.0700, 1.2238, 1.4029) | 408 | 0.038 | 1 |
+| 10 | (1.2238, 1.4029, 1.5545) | 300 | 0.022 | 1 |
+| 11 | (1.4029, 1.5545, 1.6873) | 190 | 0.000 | 1 |
+| 12 | (1.5545, 1.6873, 1.7051) | 236 | 0.000 | 1 |
+| 13 | (1.6873, 1.7051, 1.8494) | 175 | 0.000 | 2 |
+| 14 | (1.7051, 1.8494, 1.9209) | 63 | 0.000 | 117 |
+| 15 | (1.8494, 1.9209, 1.9685) | 54 | 0.000 | 163 |
+| 16 | (1.9209, 1.9685, 1.9691) | 372 | 0.000 | 1 |
+| 17 | (1.9685, 1.9691, 1.9737) | 563 | 0.000 | 1 |
+| 18 | (1.9691, 1.9737, 1.9890) | 253 | 0.000 | 6 |
+| 19 | (1.9737, 1.9890, 1.9963) | 238 | 0.000 | 9 |
+| 20 | (1.9890, 1.9963, 1.9988) | 312 | 0.000 | 6 |
+| 21 | (1.9963, 1.9988, 2.0000) | 204 | 0.000 | 7 |
+
+single-step turns: 0.139 of 82964; bandwidth (90% of paths span <= this many ensembles): 7; failures: [('p_bw_low', 15, 0.00905059174917049)]; reported only: [('skip_dn', 1, 0.3931102239181049), ('gap_low', 1, 0.6021106132290022), ('dist_a', 1, 0.21263798492528796), ('skip2_dn', 2, 0.13988184888578392), ('skip_up', 15, 0.3186339248342323), ('skip_dn', 16, 0.3430779305114945), ('region_frames', 2, 0.0)]
+verification 2 CHECK SUMMARY: 1 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_bw_low @ backward local probability of window 15: of the paths that cross the middle interface of ensemble 15 downward, only 0.00905 reach the previous interface before turning back (limit 0.1): the window is too wide in the downhill direction.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (7 items, not failures):
+      skip_dn (downward crossings that jump over the next interface) at 1: 0.393, 16: 0.343
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.602
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.213
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.14
+      skip_up (upward crossings that jump over the next interface (efficiency loss, not an error)) at 15: 0.319
+      region_frames (few frames in the shooting region) at 2: 0
+levels (measured, dp2_verify_2/run): 0.0500: model q 2.73e-06 -> measured 3.62e-05, 0.2671: model q 5.02e-06 -> measured 8.52e-05, 0.3648: model q 1.02e-05 -> measured 0.000257, 0.4974: model q 4.04e-05 -> measured 0.00146, 0.6662: model q 0.000135 -> measured 0.00448, 0.8336: model q 0.000277 -> measured 0.00712, 0.9411: model q 0.000698 -> measured 0.0127, 1.0700: model q 0.00142 -> measured 0.0251, 1.2238: model q 0.00604 -> measured 0.0434, 1.4029: model q 0.0189 -> measured 0.0977, 1.5545: model q 0.0543 -> measured 0.16, 1.6873: model q 0.117 -> measured 0.229, 1.7051: model q 0.124 -> measured 0.238, 1.8494: model q 0.348 -> measured 0.505, 1.9209: model q 0.575 -> measured 0.713, 1.9685: model q 0.801 -> measured 0.873, 1.9691: model q 0.806 -> measured 0.873, 1.9737: model q 0.835 -> measured 0.875, 1.9890: model q 0.928 -> measured 0.888, 1.9963: model q 0.976 -> measured 0.892, 1.9988: model q 0.992 -> measured 0.981
+[2026-12-18 17:57:02] supervisor: start 1 of 5
+== loop loop_oah_g5_s1 (oah_g5, infretis) in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1
+loop inputs (section.key = value  [source]):
+  teacher.history_lags         = [] (off)               [config]  loop histories: CVs at t - lag (frames) as extra teacher inputs; none = off
+  teacher.history_delta_t      = [0, 1]                 [default]  NPNEq library histories: delta_t values (frames) drawn per iteration (0 = the plain (r, y) pair); none = off
+  teacher.history_type         = r(t-d),y(t-d)          [default]  library history type, e.g. 'r(t-d),y(t-d)', 'y(t-d),r(t-d)' or 'y(t-d),y(t)'; none = library default
+  teacher.history_shift_type   = r(t0)                  [default]  library history shift where t - d leaves the trajectory, e.g. 'r(t0)' (the first frame); none = library default
+  teacher.seeds                = 3                      [default]  trial fits with different random streams before the final fit (1 = off)
+  teacher.seed_iters           = 1000                   [default]  iterations of each trial fit; the best trial (max_z_zq_stopped) is continued for the rest of the budget
+  teacher.gamma                = 0.1                    [config]  NPNEq regularization gamma
+  teacher.ny                   = 6                      [config]  polynomial degree of the NPNEq basis
+  teacher.envelope             = sigmoid                [default]  basis envelope: sigmoid (library) or none (uniform)
+  teacher.envelope_scale       = 0.01                   [default]  sigmoid envelope width (fraction of the range of r)
+  teacher.envelope_warmup      = 0                      [default]  iterations without envelope before the sigmoid starts
+  teacher.max_iter             = 10000                  [config]  NPNEq iterations (used when iters_per_cv is none)
+  teacher.iters_per_cv         = 500                    [config]  iterations per input CV (overrides max_iter); none = use max_iter
+  pass0.steps_first            = none                   [default]  infinit: cycles of the first iteration; none = steps_per_iter
+  pass0.steps_per_iter         = 200                    [config]  infinit: cycles per iteration
+  pass0.max_iter               = 12                     [config]  infinit: maximum iterations
+  pass0.n_b                    = 20                     [config]  infinit: stop once this many paths reached B
+  run.workers                  = 8                      [config]  infretis workers (passes, pass 0 and production)
+  run.cycles_per_ensemble      = 200                    [config]  cycles per pass per ensemble; none = cycles_per_pass
+  run.cycles_per_pass          = 2000                   [config]  cycles per pass (when cycles_per_ensemble is none)
+  stop.max_passes              = 1                      [config]  learning passes before the freeze
+  stop.stability_min_n         = 100                    [default]  stability check: ignore committor slabs with fewer frames than this
+  production.cycles            = 20000                  [config]  production run cycles
+pass 0: 1 iterations, reached B: True, 5936524 saved frames, final interfaces [0.05, 0.075, 0.1, 0.135, 0.185, 0.245, 0.31, 0.37, 0.45, 0.545, 0.61, 0.68, 0.78, 0.9, 1.02, 1.2, 1.45, 2.0]
+stop: pass or MD-step budget reached (1 passes, 342595050 MD steps)
+freeze: round 1 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1 with its own set (17 interfaces)
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run: mode staple, infinite swap True, 17 ensembles, 1860 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run/infretis_data.txt
+Interfaces: [0.05, 0.27639014250632515, 0.38392335697765884, 0.5253309455774359, 0.672470896417326, 0.8361051646328841, 0.9466049837295872, 1.1216655439235426, 1.2963615043540664, 1.493845365934434, 1.6825669868194424, 1.8490972967292285, 1.9686847919747887, 1.9692710104525024, 1.989893320641176, 1.99728553379886, 2.0]
+  path_w != 1 for 1264 (path, ensemble) pairs, 40.7% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.27639014250632515
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.38392335697765884
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.5253309455774359
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.672470896417326
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8361051646328841
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9466049837295872
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.1216655439235426
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.2963615043540664
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.493845365934434
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6825669868194424
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8490972967292285
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9686847919747887
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9692710104525024
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.989893320641176
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.99728553379886
+Loaded 0 pieces, 0 frames total
+verification 1 local p (measured): [0+] 0.231 (354 paths); window m forward/backward: 1: 0.294/0.667, 2: 0.125/0.957, 3: 0.807/0.907, 4: 0.909/0.952, 5: 1/0.978, 6: 0.144/0.953, 7: 0/0.906, 8: 0.18/0.944, 9: 0.794/0.55, 10: nan/0, 11: 0/nan, 12: 1/0.0142, 13: 0.121/1, 14: nan/0.305, 15: 0.487/0.587 [floor 0.1]
+verification 1 local p below the floor 0.1: p_bw_low 12: 0.0142 (upper 0.95 bound 0.0346); confidently below: [('p_bw_low', 12)]
+verification 1 move durations: q90 exit ps per window (ensembles 2..) [1, 0, 0, 0, 0, 1, 1, 1, 2, 1776, 578, 339, 17, 50, 39] (5 long unfinished moves); limit 1000 ps
+verification 1 frame spacing (ps, first two frames of 155 trajectory files): {0.1: 155}; expected 0.1
+verification 1 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_bw_low', 12, 0.014168369812100266), ('duration', 11, 17767.200000000004)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2764 | 875 / 889 | 0.109 | 0.159 | 0.001 | – | 0.32 | 0.3 | – |  |
+| 2 | 0.3839 | 744 / 737 | 0.074 | 0.139 | 0.000 | 0.063 | 0.42 | – | – |  |
+| 3 | 0.5253 | 607 / 616 | 0.100 | 0.060 | 0.000 | 0.002 | 0.56 | – | – |  |
+| 4 | 0.6725 | 596 / 606 | 0.031 | 0.096 | 0.000 | 0.002 | 0.62 | – | – |  |
+| 5 | 0.8361 | 562 / 549 | 0.023 | 0.074 | 0.000 | 0.000 | 0.61 | – | – |  |
+| 6 | 0.9466 | 429 / 433 | 0.000 | 0.020 | 0.000 | 0.000 | 1.22 | – | – |  |
+| 7 | 1.1217 | 243 / 241 | 0.063 | 0.000 | 0.000 | 0.000 | 0.75 | – | – |  |
+| 8 | 1.2964 | 196 / 196 | 0.019 | 0.035 | 0.000 | 0.000 | 0.77 | – | – |  |
+| 9 | 1.4938 | 110 / 107 | 0.000 | 0.012 | 0.000 | 0.000 | 1.07 | – | – |  |
+| 10 | 1.6826 | 119 / 116 | 0.000 | 0.000 | 0.000 | 0.000 | 1.95 | – | – |  |
+| 11 | 1.8491 | 298 / 297 | 0.000 | 0.000 | 0.000 | 0.000 | 12.21 | – | – |  |
+| 12 | 1.9687 | 1956 / 1967 | 0.086 | 0.000 | 0.000 | 0.000 | 0.29 | – | – |  |
+| 13 | 1.9693 | 305 / 312 | 0.000 | 0.488 | 0.000 | 0.000 | 5.62 | – | – |  |
+| 14 | 1.9899 | 659 / 663 | 0.000 | 0.000 | 0.000 | 0.000 | 3.28 | – | – |  |
+| 15 | 1.9973 | 751 / 755 | 0.000 | 0.000 | – | 0.000 | 2.90 | – | 6.6 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2764) | 1665 | 0.218 | 0 |
+| 2 | (0.0500, 0.2764, 0.3839) | 1005 | 0.097 | 0 |
+| 3 | (0.2764, 0.3839, 0.5253) | 974 | 0.002 | 1 |
+| 4 | (0.3839, 0.5253, 0.6725) | 861 | 0.001 | 1 |
+| 5 | (0.5253, 0.6725, 0.8361) | 841 | 0.000 | 1 |
+| 6 | (0.6725, 0.8361, 0.9466) | 786 | 0.000 | 2 |
+| 7 | (0.8361, 0.9466, 1.1217) | 508 | 0.000 | 2 |
+| 8 | (0.9466, 1.1217, 1.2964) | 306 | 0.000 | 2 |
+| 9 | (1.1217, 1.2964, 1.4938) | 222 | 0.000 | 2 |
+| 10 | (1.2964, 1.4938, 1.6826) | 100 | 0.000 | 3 |
+| 11 | (1.4938, 1.6826, 1.8491) | 35 | 0.000 | 5 |
+| 12 | (1.6826, 1.8491, 1.9687) | 22 | 0.000 | 77 |
+| 13 | (1.8491, 1.9687, 1.9693) | 283 | 0.000 | 1 |
+| 14 | (1.9687, 1.9693, 1.9899) | 367 | 0.000 | 1 |
+| 15 | (1.9693, 1.9899, 1.9973) | 208 | 0.000 | 13 |
+| 16 | (1.9899, 1.9973, 2.0000) | 221 | 0.000 | 14 |
+
+single-step turns: 0.108 of 61597; bandwidth (90% of paths span <= this many ensembles): 8; failures: [('p_bw_low', 12, 0.014168369812100266), ('duration', 11, 17767.200000000004)]; reported only: [('gap_low', 1, 0.6725556743230895), ('dist_a', 1, 0.34339651747233857), ('skip2_dn', 2, 0.06305320275463099), ('skip_dn', 13, 0.4878070990570328), ('region_frames', 2, 0.0)]
+verification 1 CHECK SUMMARY: 2 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_bw_low @ backward local probability of window 12: of the paths that cross the middle interface of ensemble 12 downward, only 0.0142 reach the previous interface before turning back (limit 0.1): the window is too wide in the downhill direction.
+   FAILURE  duration @ move duration of ensemble 11: the 90% quantile of the time to leave the window of ensemble 11 is 17767 frames, above the limit 10000 frames (2 x the duration budget 5000): moves there are too long, typically a metastable region (trap). The next pass splits the window.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (5 items, not failures):
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.673
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.343
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.0631
+      skip_dn (downward crossings that jump over the next interface) at 13: 0.488
+      region_frames (few frames in the shooting region) at 2: 0
+freeze: round 2 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2 with its own set (22 interfaces)
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run: mode staple, infinite swap True, 22 ensembles, 1753 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run/infretis_data.txt
+Interfaces: [0.05, 0.267118076577312, 0.3648200632417305, 0.49742036724644617, 0.6661741047405894, 0.8335526223265365, 0.9411188756174632, 1.0700424953578247, 1.2238359089807869, 1.4028696077374554, 1.5545104129527423, 1.6872795828133553, 1.7051375880070334, 1.8493807601985095, 1.9208841978256774, 1.9684850010175607, 1.969056773288214, 1.9737270931932187, 1.989036753616081, 1.9963114146238747, 1.9987801653140753, 2.0]
+  path_w != 1 for 1579 (path, ensemble) pairs, 38.4% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.267118076577312
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.3648200632417305
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.49742036724644617
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.6661741047405894
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8335526223265365
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9411188756174632
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.0700424953578247
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.2238359089807869
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.4028696077374554
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.5545104129527423
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6872795828133553
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.7051375880070334
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8493807601985095
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9208841978256774
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9684850010175607
+  ensemble 017: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.969056773288214
+  ensemble 018: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9737270931932187
+  ensemble 019: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.989036753616081
+  ensemble 020: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9963114146238747
+  ensemble 021: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9987801653140753
+Loaded 0 pieces, 0 frames total
+verification 2 local p (measured): [0+] 0.425 (287 paths); window m forward/backward: 1: 0.332/0.94, 2: 1/0.97, 3: 0.636/0.631, 4: 0.659/0.886, 5: 0.284/0.919, 6: 0.37/0.915, 7: 0.347/0.918, 8: 0.85/0.941, 9: 1/0.952, 10: 0.152/0.446, 11: 1/0.237, 12: 0.141/0.553, 13: 1/0.364, 14: 1/nan, 15: 1/0.00905, 16: 0.524/0.885, 17: 0.0589/0.268, 18: 0.963/0.523, 19: 0.694/0.341, 20: 0.473/0.561 [floor 0.1]
+verification 2 local p below the floor 0.1: p_bw_low 15: 0.00905 (upper 0.95 bound 0.0294); confidently below: [('p_bw_low', 15)]
+verification 2 move durations: q90 exit ps per window (ensembles 2..) [1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 227, 238, 123, 248, 119, 72, 132, 42, 14, 24] (3 long unfinished moves); limit 1000 ps
+verification 2 frame spacing (ps, first two frames of 207 trajectory files): {0.1: 207}; expected 0.1
+verification 2 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_bw_low', 15, 0.00905059174917049)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2671 | 609 / 592 | 0.189 | 0.393 | 0.004 | – | 0.27 | 0.2 | – |  |
+| 2 | 0.3648 | 531 / 534 | 0.051 | 0.226 | 0.000 | 0.140 | 0.36 | – | – |  |
+| 3 | 0.4974 | 496 / 496 | 0.069 | 0.026 | 0.008 | 0.000 | 0.62 | – | – |  |
+| 4 | 0.6662 | 509 / 483 | 0.073 | 0.083 | 0.000 | 0.001 | 0.60 | – | – |  |
+| 5 | 0.8336 | 502 / 497 | 0.028 | 0.060 | 0.000 | 0.005 | 0.53 | – | – |  |
+| 6 | 0.9411 | 440 / 450 | 0.013 | 0.022 | 0.000 | 0.000 | 0.81 | – | – |  |
+| 7 | 1.0700 | 371 / 377 | 0.135 | 0.039 | 0.043 | 0.000 | 0.64 | – | – |  |
+| 8 | 1.2238 | 307 / 321 | 0.125 | 0.109 | 0.024 | 0.000 | 0.55 | – | – |  |
+| 9 | 1.4029 | 226 / 231 | 0.101 | 0.117 | 0.000 | 0.002 | 0.43 | – | – |  |
+| 10 | 1.5545 | 166 / 179 | 0.044 | 0.138 | 0.000 | 0.004 | 0.51 | – | – |  |
+| 11 | 1.6873 | 235 / 227 | 0.092 | 0.021 | 0.000 | 0.000 | 0.25 | – | – |  |
+| 12 | 1.7051 | 2057 / 2049 | 0.000 | 0.016 | 0.000 | 0.000 | 30.15 | – | – |  |
+| 13 | 1.8494 | 603 / 600 | 0.000 | 0.000 | 0.000 | 0.000 | 7.33 | – | – |  |
+| 14 | 1.9209 | 592 / 587 | 0.000 | 0.000 | 0.000 | 0.000 | 8.66 | – | – |  |
+| 15 | 1.9685 | 646 / 646 | 0.319 | 0.000 | 0.000 | 0.000 | 0.17 | – | – |  |
+| 16 | 1.9691 | 438 / 441 | 0.000 | 0.343 | 0.000 | 0.000 | 1.27 | – | – |  |
+| 17 | 1.9737 | 472 / 473 | 0.000 | 0.000 | 0.000 | 0.000 | 3.48 | – | – |  |
+| 18 | 1.9890 | 626 / 617 | 0.000 | 0.000 | 0.000 | 0.000 | 3.22 | – | – |  |
+| 19 | 1.9963 | 542 / 521 | 0.000 | 0.000 | 0.000 | 0.000 | 2.26 | – | – |  |
+| 20 | 1.9988 | 477 / 464 | 0.000 | 0.000 | – | 0.000 | 2.46 | – | 4.3 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2671) | 1236 | 0.454 | 0 |
+| 2 | (0.0500, 0.2671, 0.3648) | 801 | 0.195 | 0 |
+| 3 | (0.2671, 0.3648, 0.4974) | 664 | 0.003 | 1 |
+| 4 | (0.3648, 0.4974, 0.6662) | 605 | 0.001 | 1 |
+| 5 | (0.4974, 0.6662, 0.8336) | 687 | 0.010 | 1 |
+| 6 | (0.6662, 0.8336, 0.9411) | 637 | 0.000 | 1 |
+| 7 | (0.8336, 0.9411, 1.0700) | 567 | 0.000 | 2 |
+| 8 | (0.9411, 1.0700, 1.2238) | 510 | 0.000 | 1 |
+| 9 | (1.0700, 1.2238, 1.4029) | 408 | 0.038 | 1 |
+| 10 | (1.2238, 1.4029, 1.5545) | 300 | 0.022 | 1 |
+| 11 | (1.4029, 1.5545, 1.6873) | 190 | 0.000 | 1 |
+| 12 | (1.5545, 1.6873, 1.7051) | 236 | 0.000 | 1 |
+| 13 | (1.6873, 1.7051, 1.8494) | 175 | 0.000 | 2 |
+| 14 | (1.7051, 1.8494, 1.9209) | 63 | 0.000 | 117 |
+| 15 | (1.8494, 1.9209, 1.9685) | 54 | 0.000 | 163 |
+| 16 | (1.9209, 1.9685, 1.9691) | 372 | 0.000 | 1 |
+| 17 | (1.9685, 1.9691, 1.9737) | 563 | 0.000 | 1 |
+| 18 | (1.9691, 1.9737, 1.9890) | 253 | 0.000 | 6 |
+| 19 | (1.9737, 1.9890, 1.9963) | 238 | 0.000 | 9 |
+| 20 | (1.9890, 1.9963, 1.9988) | 312 | 0.000 | 6 |
+| 21 | (1.9963, 1.9988, 2.0000) | 204 | 0.000 | 7 |
+
+single-step turns: 0.139 of 82964; bandwidth (90% of paths span <= this many ensembles): 7; failures: [('p_bw_low', 15, 0.00905059174917049)]; reported only: [('skip_dn', 1, 0.3931102239181049), ('gap_low', 1, 0.6021106132290022), ('dist_a', 1, 0.21263798492528796), ('skip2_dn', 2, 0.13988184888578392), ('skip_up', 15, 0.3186339248342323), ('skip_dn', 16, 0.3430779305114945), ('region_frames', 2, 0.0)]
+verification 2 CHECK SUMMARY: 1 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_bw_low @ backward local probability of window 15: of the paths that cross the middle interface of ensemble 15 downward, only 0.00905 reach the previous interface before turning back (limit 0.1): the window is too wide in the downhill direction.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (7 items, not failures):
+      skip_dn (downward crossings that jump over the next interface) at 1: 0.393, 16: 0.343
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.602
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.213
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.14
+      skip_up (upward crossings that jump over the next interface (efficiency loss, not an error)) at 15: 0.319
+      region_frames (few frames in the shooting region) at 2: 0
+levels (measured, dp2_verify_2/run): 0.0500: model q 2.73e-06 -> measured 3.62e-05, 0.2671: model q 5.02e-06 -> measured 8.52e-05, 0.3648: model q 1.02e-05 -> measured 0.000257, 0.4974: model q 4.04e-05 -> measured 0.00146, 0.6662: model q 0.000135 -> measured 0.00448, 0.8336: model q 0.000277 -> measured 0.00712, 0.9411: model q 0.000698 -> measured 0.0127, 1.0700: model q 0.00142 -> measured 0.0251, 1.2238: model q 0.00604 -> measured 0.0434, 1.4029: model q 0.0189 -> measured 0.0977, 1.5545: model q 0.0543 -> measured 0.16, 1.6873: model q 0.117 -> measured 0.229, 1.7051: model q 0.124 -> measured 0.238, 1.8494: model q 0.348 -> measured 0.505, 1.9209: model q 0.575 -> measured 0.713, 1.9685: model q 0.801 -> measured 0.873, 1.9691: model q 0.806 -> measured 0.873, 1.9737: model q 0.835 -> measured 0.875, 1.9890: model q 0.928 -> measured 0.888, 1.9963: model q 0.976 -> measured 0.892, 1.9988: model q 0.992 -> measured 0.981
+placement: duration data of 4 earlier pool entries (pass-0 iterations + staple passes; 65910 series, 14 long moves)
+placement (dp2): 20 interfaces [0.05, 0.28315, 0.38028, 0.47301, 0.61595, 0.79108, 0.92523, 1.03092, 1.18581, 1.37265, 1.54545, 1.69233, 1.7105, 1.83902, 1.95286, 1.96869, 1.96904, 1.9874, 1.99878, 2.0]; window fw [0.4, 0.25, 0.36, 0.25, 0.24, 0.38, 0.25, 0.29, 0.34, 0.41, 0.83, 0.25, 0.41, 0.86, 1.0, 0.22, 0.37, 0.93], bw [0.7, 0.85, 0.73, 0.82, 0.77, 0.75, 0.56, 0.76, 0.79, 0.65, 0.31, 0.93, 0.59, 0.23, 0.16, 0.99, 0.9, 0.19] (measured: mmmmmmmmmmm...mmm.); q90 exit ps [2.2, 0.8, 0.7, 0.8, 1.1, 1.1, 1.2, 1.5, 2.0, 2.6, 495.8, 123.4, 177.9, 179.6, 140.9, 85.4, 167.7, 42.5]; below the floor [2, 5, 14, 15, 16, 18], below p_min []; skips charged at pairs []; empty regions accepted (p_min first) []; 166 levels, 1 round(s), 242s
+run: 20 interfaces, 3000 cycles in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run
+Traceback (most recent call last):
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/run.py", line 90, in <module>
+    main()
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/run.py", line 77, in main
+    controller.cmd_loop(controller.load_loop_config(name), args)
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/controller.py", line 347, in cmd_loop
+    passes.run_passes(cfg, state, pool, log=log, max_passes=getattr(args, 'max_passes', None))
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/passes.py", line 229, in run_passes
+    freeze(cfg, state, pool, log)
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/passes.py", line 881, in freeze
+    cost, raw, rc = run_and_check(cfg, pool, vdir, model, last['model'], intfs, mode,
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/passes.py", line 1053, in run_and_check
+    cost = be.run(run_dir)
+           ^^^^^^^^^^^^^^^
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/loop/backends/infretis_backend.py", line 203, in run
+    proc = subprocess.run([env.INFRETISRUN, '-i', 'infretis.toml'], cwd=workdir, env=_run_env(workdir),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/elias/anaconda3/envs/test/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/elias/anaconda3/envs/test/lib/python3.12/subprocess.py", line 1201, in communicate
+    self.wait()
+  File "/home/elias/anaconda3/envs/test/lib/python3.12/subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/elias/anaconda3/envs/test/lib/python3.12/subprocess.py", line 2053, in _wait
+    (pid, sts) = self._try_wait(0)
+                 ^^^^^^^^^^^^^^^^^
+  File "/home/elias/anaconda3/envs/test/lib/python3.12/subprocess.py", line 2011, in _try_wait
+    (pid, sts) = os.waitpid(self.pid, wait_flags)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+[2026-12-18 18:53:24] start (cap 14G)
+== loop loop_oah_g5_s1 (oah_g5, infretis) in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1
+loop inputs (section.key = value  [source]):
+  teacher.history_lags         = [] (off)               [config]  loop histories: CVs at t - lag (frames) as extra teacher inputs; none = off
+  teacher.history_delta_t      = [0, 1]                 [default]  NPNEq library histories: delta_t values (frames) drawn per iteration (0 = the plain (r, y) pair); none = off
+  teacher.history_type         = r(t-d),y(t-d)          [default]  library history type, e.g. 'r(t-d),y(t-d)', 'y(t-d),r(t-d)' or 'y(t-d),y(t)'; none = library default
+  teacher.history_shift_type   = r(t0)                  [default]  library history shift where t - d leaves the trajectory, e.g. 'r(t0)' (the first frame); none = library default
+  teacher.seeds                = 3                      [default]  trial fits with different random streams before the final fit (1 = off)
+  teacher.seed_iters           = 1000                   [default]  iterations of each trial fit; the best trial (max_z_zq_stopped) is continued for the rest of the budget
+  teacher.gamma                = 0.1                    [config]  NPNEq regularization gamma
+  teacher.ny                   = 6                      [config]  polynomial degree of the NPNEq basis
+  teacher.envelope             = sigmoid                [default]  basis envelope: sigmoid (library) or none (uniform)
+  teacher.envelope_scale       = 0.01                   [default]  sigmoid envelope width (fraction of the range of r)
+  teacher.envelope_warmup      = 0                      [default]  iterations without envelope before the sigmoid starts
+  teacher.max_iter             = 10000                  [config]  NPNEq iterations (used when iters_per_cv is none)
+  teacher.iters_per_cv         = 500                    [config]  iterations per input CV (overrides max_iter); none = use max_iter
+  pass0.steps_first            = none                   [default]  infinit: cycles of the first iteration; none = steps_per_iter
+  pass0.steps_per_iter         = 200                    [config]  infinit: cycles per iteration
+  pass0.max_iter               = 12                     [config]  infinit: maximum iterations
+  pass0.n_b                    = 20                     [config]  infinit: stop once this many paths reached B
+  run.workers                  = 8                      [config]  infretis workers (passes, pass 0 and production)
+  run.cycles_per_ensemble      = 200                    [config]  cycles per pass per ensemble; none = cycles_per_pass
+  run.cycles_per_pass          = 2000                   [config]  cycles per pass (when cycles_per_ensemble is none)
+  stop.max_passes              = 1                      [config]  learning passes before the freeze
+  stop.stability_min_n         = 100                    [default]  stability check: ignore committor slabs with fewer frames than this
+  production.cycles            = 20000                  [config]  production run cycles
+pass 0: 1 iterations, reached B: True, 5936524 saved frames, final interfaces [0.05, 0.075, 0.1, 0.135, 0.185, 0.245, 0.31, 0.37, 0.45, 0.545, 0.61, 0.68, 0.78, 0.9, 1.02, 1.2, 1.45, 2.0]
+stop: pass or MD-step budget reached (1 passes, 342595050 MD steps)
+[2026-12-18 18:53:52] start (cap 14G)
+== loop loop_oah_g5_s1 (oah_g5, infretis) in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1
+loop inputs (section.key = value  [source]):
+  teacher.history_lags         = [] (off)               [config]  loop histories: CVs at t - lag (frames) as extra teacher inputs; none = off
+  teacher.history_delta_t      = [0, 1]                 [default]  NPNEq library histories: delta_t values (frames) drawn per iteration (0 = the plain (r, y) pair); none = off
+  teacher.history_type         = r(t-d),y(t-d)          [default]  library history type, e.g. 'r(t-d),y(t-d)', 'y(t-d),r(t-d)' or 'y(t-d),y(t)'; none = library default
+  teacher.history_shift_type   = r(t0)                  [default]  library history shift where t - d leaves the trajectory, e.g. 'r(t0)' (the first frame); none = library default
+  teacher.seeds                = 3                      [default]  trial fits with different random streams before the final fit (1 = off)
+  teacher.seed_iters           = 1000                   [default]  iterations of each trial fit; the best trial (max_z_zq_stopped) is continued for the rest of the budget
+  teacher.gamma                = 0.1                    [config]  NPNEq regularization gamma
+  teacher.ny                   = 6                      [config]  polynomial degree of the NPNEq basis
+  teacher.envelope             = sigmoid                [default]  basis envelope: sigmoid (library) or none (uniform)
+  teacher.envelope_scale       = 0.01                   [default]  sigmoid envelope width (fraction of the range of r)
+  teacher.envelope_warmup      = 0                      [default]  iterations without envelope before the sigmoid starts
+  teacher.max_iter             = 10000                  [config]  NPNEq iterations (used when iters_per_cv is none)
+  teacher.iters_per_cv         = 500                    [config]  iterations per input CV (overrides max_iter); none = use max_iter
+  pass0.steps_first            = none                   [default]  infinit: cycles of the first iteration; none = steps_per_iter
+  pass0.steps_per_iter         = 200                    [config]  infinit: cycles per iteration
+  pass0.max_iter               = 12                     [config]  infinit: maximum iterations
+  pass0.n_b                    = 20                     [config]  infinit: stop once this many paths reached B
+  run.workers                  = 8                      [config]  infretis workers (passes, pass 0 and production)
+  run.cycles_per_ensemble      = 200                    [config]  cycles per pass per ensemble; none = cycles_per_pass
+  run.cycles_per_pass          = 2000                   [config]  cycles per pass (when cycles_per_ensemble is none)
+  stop.max_passes              = 1                      [config]  learning passes before the freeze
+  stop.stability_min_n         = 100                    [default]  stability check: ignore committor slabs with fewer frames than this
+  production.cycles            = 20000                  [config]  production run cycles
+pass 0: 1 iterations, reached B: True, 5936524 saved frames, final interfaces [0.05, 0.075, 0.1, 0.135, 0.185, 0.245, 0.31, 0.37, 0.45, 0.545, 0.61, 0.68, 0.78, 0.9, 1.02, 1.2, 1.45, 2.0]
+stop: pass or MD-step budget reached (1 passes, 342595050 MD steps)
+freeze: round 1 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1 with its own set (17 interfaces)
+/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/tistools/lib/__init__.py:24: UserWarning: tistools.tica unavailable, TICA features disabled: /home/elias/anaconda3/envs/test/lib/python3.12/site-packages/torch/lib/../../nvidia/cusparse/lib/libcusparse.so.12: undefined symbol: __nvJitLinkGetErrorLogSize_12_9, version libnvJitLink.so.12
+  warnings.warn(f"tistools.tica unavailable, TICA features disabled: {e}")
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run: mode staple, infinite swap True, 17 ensembles, 1860 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run/infretis_data.txt
+Interfaces: [0.05, 0.27639014250632515, 0.38392335697765884, 0.5253309455774359, 0.672470896417326, 0.8361051646328841, 0.9466049837295872, 1.1216655439235426, 1.2963615043540664, 1.493845365934434, 1.6825669868194424, 1.8490972967292285, 1.9686847919747887, 1.9692710104525024, 1.989893320641176, 1.99728553379886, 2.0]
+  path_w != 1 for 1264 (path, ensemble) pairs, 40.7% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.27639014250632515
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.38392335697765884
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.5253309455774359
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.672470896417326
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8361051646328841
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9466049837295872
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.1216655439235426
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.2963615043540664
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.493845365934434
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6825669868194424
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8490972967292285
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9686847919747887
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9692710104525024
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.989893320641176
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.99728553379886
+Loaded 0 pieces, 0 frames total
+verification 1 local p (measured): [0+] 0.231 (354 paths); window m forward/backward: 1: 0.294/0.667, 2: 0.125/0.957, 3: 0.807/0.907, 4: 0.909/0.952, 5: 1/0.978, 6: 0.144/0.953, 7: 0/0.906, 8: 0.18/0.944, 9: 0.794/0.55, 10: nan/0, 11: 0/nan, 12: 1/0.0142, 13: 0.121/1, 14: nan/0.305, 15: 0.487/0.587 [floor 0.1]
+verification 1 local p below the floor 0.1: p_bw_low 12: 0.0142 (upper 0.95 bound 0.0346); confidently below: [('p_bw_low', 12)]
+verification 1 move durations: q90 exit ps per window (ensembles 2..) [1, 0, 0, 0, 0, 1, 1, 1, 2, 1776, 578, 339, 17, 50, 39] (5 long unfinished moves); limit 1000 ps
+verification 1 frame spacing (ps, first two frames of 155 trajectory files): {0.1: 155}; expected 0.1
+verification 1 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_bw_low', 12, 0.014168369812100266), ('duration', 11, 17767.200000000004)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2764 | 875 / 889 | 0.109 | 0.159 | 0.001 | – | 0.32 | 0.3 | – |  |
+| 2 | 0.3839 | 744 / 737 | 0.074 | 0.139 | 0.000 | 0.063 | 0.42 | – | – |  |
+| 3 | 0.5253 | 607 / 616 | 0.100 | 0.060 | 0.000 | 0.002 | 0.56 | – | – |  |
+| 4 | 0.6725 | 596 / 606 | 0.031 | 0.096 | 0.000 | 0.002 | 0.62 | – | – |  |
+| 5 | 0.8361 | 562 / 549 | 0.023 | 0.074 | 0.000 | 0.000 | 0.61 | – | – |  |
+| 6 | 0.9466 | 429 / 433 | 0.000 | 0.020 | 0.000 | 0.000 | 1.22 | – | – |  |
+| 7 | 1.1217 | 243 / 241 | 0.063 | 0.000 | 0.000 | 0.000 | 0.75 | – | – |  |
+| 8 | 1.2964 | 196 / 196 | 0.019 | 0.035 | 0.000 | 0.000 | 0.77 | – | – |  |
+| 9 | 1.4938 | 110 / 107 | 0.000 | 0.012 | 0.000 | 0.000 | 1.07 | – | – |  |
+| 10 | 1.6826 | 119 / 116 | 0.000 | 0.000 | 0.000 | 0.000 | 1.95 | – | – |  |
+| 11 | 1.8491 | 298 / 297 | 0.000 | 0.000 | 0.000 | 0.000 | 12.21 | – | – |  |
+| 12 | 1.9687 | 1956 / 1967 | 0.086 | 0.000 | 0.000 | 0.000 | 0.29 | – | – |  |
+| 13 | 1.9693 | 305 / 312 | 0.000 | 0.488 | 0.000 | 0.000 | 5.62 | – | – |  |
+| 14 | 1.9899 | 659 / 663 | 0.000 | 0.000 | 0.000 | 0.000 | 3.28 | – | – |  |
+| 15 | 1.9973 | 751 / 755 | 0.000 | 0.000 | – | 0.000 | 2.90 | – | 6.6 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2764) | 1665 | 0.218 | 0 |
+| 2 | (0.0500, 0.2764, 0.3839) | 1005 | 0.097 | 0 |
+| 3 | (0.2764, 0.3839, 0.5253) | 974 | 0.002 | 1 |
+| 4 | (0.3839, 0.5253, 0.6725) | 861 | 0.001 | 1 |
+| 5 | (0.5253, 0.6725, 0.8361) | 841 | 0.000 | 1 |
+| 6 | (0.6725, 0.8361, 0.9466) | 786 | 0.000 | 2 |
+| 7 | (0.8361, 0.9466, 1.1217) | 508 | 0.000 | 2 |
+| 8 | (0.9466, 1.1217, 1.2964) | 306 | 0.000 | 2 |
+| 9 | (1.1217, 1.2964, 1.4938) | 222 | 0.000 | 2 |
+| 10 | (1.2964, 1.4938, 1.6826) | 100 | 0.000 | 3 |
+| 11 | (1.4938, 1.6826, 1.8491) | 35 | 0.000 | 5 |
+| 12 | (1.6826, 1.8491, 1.9687) | 22 | 0.000 | 77 |
+| 13 | (1.8491, 1.9687, 1.9693) | 283 | 0.000 | 1 |
+| 14 | (1.9687, 1.9693, 1.9899) | 367 | 0.000 | 1 |
+| 15 | (1.9693, 1.9899, 1.9973) | 208 | 0.000 | 13 |
+| 16 | (1.9899, 1.9973, 2.0000) | 221 | 0.000 | 14 |
+
+single-step turns: 0.108 of 61597; bandwidth (90% of paths span <= this many ensembles): 8; failures: [('p_bw_low', 12, 0.014168369812100266), ('duration', 11, 17767.200000000004)]; reported only: [('gap_low', 1, 0.6725556743230895), ('dist_a', 1, 0.34339651747233857), ('skip2_dn', 2, 0.06305320275463099), ('skip_dn', 13, 0.4878070990570328), ('region_frames', 2, 0.0)]
+verification 1 CHECK SUMMARY: 2 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_bw_low @ backward local probability of window 12: of the paths that cross the middle interface of ensemble 12 downward, only 0.0142 reach the previous interface before turning back (limit 0.1): the window is too wide in the downhill direction.
+   FAILURE  duration @ move duration of ensemble 11: the 90% quantile of the time to leave the window of ensemble 11 is 17767 frames, above the limit 10000 frames (2 x the duration budget 5000): moves there are too long, typically a metastable region (trap). The next pass splits the window.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (5 items, not failures):
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.673
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.343
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.0631
+      skip_dn (downward crossings that jump over the next interface) at 13: 0.488
+      region_frames (few frames in the shooting region) at 2: 0
+freeze: round 2 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2 with its own set (22 interfaces)
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run: mode staple, infinite swap True, 22 ensembles, 1753 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run/infretis_data.txt
+Interfaces: [0.05, 0.267118076577312, 0.3648200632417305, 0.49742036724644617, 0.6661741047405894, 0.8335526223265365, 0.9411188756174632, 1.0700424953578247, 1.2238359089807869, 1.4028696077374554, 1.5545104129527423, 1.6872795828133553, 1.7051375880070334, 1.8493807601985095, 1.9208841978256774, 1.9684850010175607, 1.969056773288214, 1.9737270931932187, 1.989036753616081, 1.9963114146238747, 1.9987801653140753, 2.0]
+  path_w != 1 for 1579 (path, ensemble) pairs, 38.4% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.267118076577312
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.3648200632417305
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.49742036724644617
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.6661741047405894
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8335526223265365
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9411188756174632
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.0700424953578247
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.2238359089807869
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.4028696077374554
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.5545104129527423
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6872795828133553
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.7051375880070334
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8493807601985095
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9208841978256774
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9684850010175607
+  ensemble 017: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.969056773288214
+  ensemble 018: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9737270931932187
+  ensemble 019: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.989036753616081
+  ensemble 020: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9963114146238747
+  ensemble 021: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9987801653140753
+Loaded 0 pieces, 0 frames total
+verification 2 local p (measured): [0+] 0.425 (287 paths); window m forward/backward: 1: 0.332/0.94, 2: 1/0.97, 3: 0.636/0.631, 4: 0.659/0.886, 5: 0.284/0.919, 6: 0.37/0.915, 7: 0.347/0.918, 8: 0.85/0.941, 9: 1/0.952, 10: 0.152/0.446, 11: 1/0.237, 12: 0.141/0.553, 13: 1/0.364, 14: 1/nan, 15: 1/0.00905, 16: 0.524/0.885, 17: 0.0589/0.268, 18: 0.963/0.523, 19: 0.694/0.341, 20: 0.473/0.561 [floor 0.1]
+verification 2 local p below the floor 0.1: p_bw_low 15: 0.00905 (upper 0.95 bound 0.0294); confidently below: [('p_bw_low', 15)]
+verification 2 move durations: q90 exit ps per window (ensembles 2..) [1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 227, 238, 123, 248, 119, 72, 132, 42, 14, 24] (3 long unfinished moves); limit 1000 ps
+verification 2 frame spacing (ps, first two frames of 207 trajectory files): {0.1: 207}; expected 0.1
+verification 2 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_bw_low', 15, 0.00905059174917049)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2671 | 609 / 592 | 0.189 | 0.393 | 0.004 | – | 0.27 | 0.2 | – |  |
+| 2 | 0.3648 | 531 / 534 | 0.051 | 0.226 | 0.000 | 0.140 | 0.36 | – | – |  |
+| 3 | 0.4974 | 496 / 496 | 0.069 | 0.026 | 0.008 | 0.000 | 0.62 | – | – |  |
+| 4 | 0.6662 | 509 / 483 | 0.073 | 0.083 | 0.000 | 0.001 | 0.60 | – | – |  |
+| 5 | 0.8336 | 502 / 497 | 0.028 | 0.060 | 0.000 | 0.005 | 0.53 | – | – |  |
+| 6 | 0.9411 | 440 / 450 | 0.013 | 0.022 | 0.000 | 0.000 | 0.81 | – | – |  |
+| 7 | 1.0700 | 371 / 377 | 0.135 | 0.039 | 0.043 | 0.000 | 0.64 | – | – |  |
+| 8 | 1.2238 | 307 / 321 | 0.125 | 0.109 | 0.024 | 0.000 | 0.55 | – | – |  |
+| 9 | 1.4029 | 226 / 231 | 0.101 | 0.117 | 0.000 | 0.002 | 0.43 | – | – |  |
+| 10 | 1.5545 | 166 / 179 | 0.044 | 0.138 | 0.000 | 0.004 | 0.51 | – | – |  |
+| 11 | 1.6873 | 235 / 227 | 0.092 | 0.021 | 0.000 | 0.000 | 0.25 | – | – |  |
+| 12 | 1.7051 | 2057 / 2049 | 0.000 | 0.016 | 0.000 | 0.000 | 30.15 | – | – |  |
+| 13 | 1.8494 | 603 / 600 | 0.000 | 0.000 | 0.000 | 0.000 | 7.33 | – | – |  |
+| 14 | 1.9209 | 592 / 587 | 0.000 | 0.000 | 0.000 | 0.000 | 8.66 | – | – |  |
+| 15 | 1.9685 | 646 / 646 | 0.319 | 0.000 | 0.000 | 0.000 | 0.17 | – | – |  |
+| 16 | 1.9691 | 438 / 441 | 0.000 | 0.343 | 0.000 | 0.000 | 1.27 | – | – |  |
+| 17 | 1.9737 | 472 / 473 | 0.000 | 0.000 | 0.000 | 0.000 | 3.48 | – | – |  |
+| 18 | 1.9890 | 626 / 617 | 0.000 | 0.000 | 0.000 | 0.000 | 3.22 | – | – |  |
+| 19 | 1.9963 | 542 / 521 | 0.000 | 0.000 | 0.000 | 0.000 | 2.26 | – | – |  |
+| 20 | 1.9988 | 477 / 464 | 0.000 | 0.000 | – | 0.000 | 2.46 | – | 4.3 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2671) | 1236 | 0.454 | 0 |
+| 2 | (0.0500, 0.2671, 0.3648) | 801 | 0.195 | 0 |
+| 3 | (0.2671, 0.3648, 0.4974) | 664 | 0.003 | 1 |
+| 4 | (0.3648, 0.4974, 0.6662) | 605 | 0.001 | 1 |
+| 5 | (0.4974, 0.6662, 0.8336) | 687 | 0.010 | 1 |
+| 6 | (0.6662, 0.8336, 0.9411) | 637 | 0.000 | 1 |
+| 7 | (0.8336, 0.9411, 1.0700) | 567 | 0.000 | 2 |
+| 8 | (0.9411, 1.0700, 1.2238) | 510 | 0.000 | 1 |
+| 9 | (1.0700, 1.2238, 1.4029) | 408 | 0.038 | 1 |
+| 10 | (1.2238, 1.4029, 1.5545) | 300 | 0.022 | 1 |
+| 11 | (1.4029, 1.5545, 1.6873) | 190 | 0.000 | 1 |
+| 12 | (1.5545, 1.6873, 1.7051) | 236 | 0.000 | 1 |
+| 13 | (1.6873, 1.7051, 1.8494) | 175 | 0.000 | 2 |
+| 14 | (1.7051, 1.8494, 1.9209) | 63 | 0.000 | 117 |
+| 15 | (1.8494, 1.9209, 1.9685) | 54 | 0.000 | 163 |
+| 16 | (1.9209, 1.9685, 1.9691) | 372 | 0.000 | 1 |
+| 17 | (1.9685, 1.9691, 1.9737) | 563 | 0.000 | 1 |
+| 18 | (1.9691, 1.9737, 1.9890) | 253 | 0.000 | 6 |
+| 19 | (1.9737, 1.9890, 1.9963) | 238 | 0.000 | 9 |
+| 20 | (1.9890, 1.9963, 1.9988) | 312 | 0.000 | 6 |
+| 21 | (1.9963, 1.9988, 2.0000) | 204 | 0.000 | 7 |
+
+single-step turns: 0.139 of 82964; bandwidth (90% of paths span <= this many ensembles): 7; failures: [('p_bw_low', 15, 0.00905059174917049)]; reported only: [('skip_dn', 1, 0.3931102239181049), ('gap_low', 1, 0.6021106132290022), ('dist_a', 1, 0.21263798492528796), ('skip2_dn', 2, 0.13988184888578392), ('skip_up', 15, 0.3186339248342323), ('skip_dn', 16, 0.3430779305114945), ('region_frames', 2, 0.0)]
+verification 2 CHECK SUMMARY: 1 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_bw_low @ backward local probability of window 15: of the paths that cross the middle interface of ensemble 15 downward, only 0.00905 reach the previous interface before turning back (limit 0.1): the window is too wide in the downhill direction.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (7 items, not failures):
+      skip_dn (downward crossings that jump over the next interface) at 1: 0.393, 16: 0.343
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.602
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.213
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.14
+      skip_up (upward crossings that jump over the next interface (efficiency loss, not an error)) at 15: 0.319
+      region_frames (few frames in the shooting region) at 2: 0
+freeze: round 3 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3 with its own set (20 interfaces)
+run: resuming /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run at cycle 16 of 3000
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run: mode staple, infinite swap True, 20 ensembles, 1824 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run/infretis_data.txt
+Interfaces: [0.05, 0.2831485480621729, 0.380275095650962, 0.4730146766738436, 0.6159487421836792, 0.7910768742706099, 0.9252297444054667, 1.0309151717071645, 1.1858080715397536, 1.3726539315234814, 1.5454490170517194, 1.6923328799608974, 1.710496170553685, 1.8390154305412274, 1.9528612752528773, 1.9686941461530172, 1.9690434710412377, 1.9874046234484437, 1.9987809849028133, 2.0]
+  path_w != 1 for 1356 (path, ensemble) pairs, 38.3% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.2831485480621729
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.380275095650962
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.4730146766738436
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.6159487421836792
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.7910768742706099
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9252297444054667
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.0309151717071645
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.1858080715397536
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.3726539315234814
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.5454490170517194
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6923328799608974
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.710496170553685
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8390154305412274
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9528612752528773
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9686941461530172
+  ensemble 017: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9690434710412377
+  ensemble 018: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9874046234484437
+  ensemble 019: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9987809849028133
+Loaded 0 pieces, 0 frames total
+verification 3 local p (measured): [0+] 0.353 (292 paths); window m forward/backward: 1: 0.173/0.976, 2: 0.938/0.785, 3: 0.813/0.91, 4: 0.485/0.966, 5: 0.227/0.819, 6: 0.418/0.931, 7: 0.53/0.907, 8: 0.621/0.767, 9: 0.643/0.913, 10: 0.779/1, 11: 0/0.213, 12: 0.542/1, 13: 0.113/nan, 14: 1/nan, 15: 1/0.184, 16: 0.0271/1, 17: 1/0.215, 18: 0.599/0.157 [floor 0.1]
+verification 3 local p below the floor 0.1: p_fw_low 16: 0.0271 (upper 0.95 bound 0.0819); confidently below: [('p_fw_low', 16)]
+verification 3 move durations: q90 exit ps per window (ensembles 2..) [1, 0, 0, 0, 1, 1, 0, 1, 1, 2, 367, 129, 172, 369, 198, 5, 31, 32] (5 long unfinished moves); limit 1000 ps
+verification 3 frame spacing (ps, first two frames of 190 trajectory files): {0.1: 190}; expected 0.1
+verification 3 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_fw_low', 16, 0.02708304875746808)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2831 | 727 / 700 | 0.136 | 0.353 | 0.001 | – | 0.28 | 0.2 | – |  |
+| 2 | 0.3803 | 582 / 584 | 0.089 | 0.138 | 0.005 | 0.059 | 0.27 | – | – |  |
+| 3 | 0.4730 | 505 / 488 | 0.208 | 0.070 | 0.000 | 0.000 | 0.55 | – | – |  |
+| 4 | 0.6159 | 533 / 532 | 0.016 | 0.195 | 0.000 | 0.001 | 0.65 | – | – |  |
+| 5 | 0.7911 | 555 / 558 | 0.009 | 0.032 | 0.001 | 0.000 | 0.65 | – | – |  |
+| 6 | 0.9252 | 511 / 519 | 0.080 | 0.040 | 0.002 | 0.004 | 0.64 | – | – |  |
+| 7 | 1.0309 | 428 / 421 | 0.076 | 0.061 | 0.002 | 0.000 | 0.71 | – | – |  |
+| 8 | 1.1858 | 345 / 348 | 0.091 | 0.082 | 0.004 | 0.000 | 0.56 | – | – |  |
+| 9 | 1.3727 | 346 / 330 | 0.027 | 0.074 | 0.000 | 0.003 | 0.50 | – | – |  |
+| 10 | 1.5454 | 192 / 189 | 0.000 | 0.069 | 0.000 | 0.002 | 0.50 | – | – |  |
+| 11 | 1.6923 | 638 / 632 | 0.020 | 0.001 | 0.000 | 0.000 | 0.57 | – | – |  |
+| 12 | 1.7105 | 1048 / 1042 | 0.000 | 0.006 | 0.000 | 0.000 | 14.57 | – | – |  |
+| 13 | 1.8390 | 461 / 466 | 0.000 | 0.000 | 0.000 | 0.000 | 11.29 | – | – |  |
+| 14 | 1.9529 | 690 / 693 | 0.000 | 0.000 | 0.000 | 0.000 | 4.44 | – | – |  |
+| 15 | 1.9687 | 2575 / 2576 | 0.106 | 0.000 | 0.000 | 0.000 | 0.19 | – | – |  |
+| 16 | 1.9690 | 255 / 253 | 0.000 | 0.750 | 0.000 | 0.000 | 4.40 | – | – |  |
+| 17 | 1.9874 | 369 / 378 | 0.000 | 0.000 | 0.000 | 0.000 | 4.76 | – | – |  |
+| 18 | 1.9988 | 467 / 474 | 0.007 | 0.000 | – | 0.000 | 1.91 | – | 5.4 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2831) | 1424 | 0.443 | 0 |
+| 2 | (0.0500, 0.2831, 0.3803) | 848 | 0.102 | 0 |
+| 3 | (0.2831, 0.3803, 0.4730) | 733 | 0.001 | 1 |
+| 4 | (0.3803, 0.4730, 0.6159) | 750 | 0.005 | 1 |
+| 5 | (0.4730, 0.6159, 0.7911) | 757 | 0.000 | 1 |
+| 6 | (0.6159, 0.7911, 0.9252) | 673 | 0.003 | 2 |
+| 7 | (0.7911, 0.9252, 1.0309) | 669 | 0.001 | 1 |
+| 8 | (0.9252, 1.0309, 1.1858) | 565 | 0.002 | 1 |
+| 9 | (1.0309, 1.1858, 1.3727) | 486 | 0.004 | 1 |
+| 10 | (1.1858, 1.3727, 1.5454) | 397 | 0.005 | 1 |
+| 11 | (1.3727, 1.5454, 1.6923) | 196 | 0.000 | 2 |
+| 12 | (1.5454, 1.6923, 1.7105) | 222 | 0.000 | 2 |
+| 13 | (1.6923, 1.7105, 1.8390) | 183 | 0.000 | 4 |
+| 14 | (1.7105, 1.8390, 1.9529) | 44 | 0.000 | 228 |
+| 15 | (1.8390, 1.9529, 1.9687) | 61 | 0.000 | 68 |
+| 16 | (1.9529, 1.9687, 1.9690) | 344 | 0.000 | 1 |
+| 17 | (1.9687, 1.9690, 1.9874) | 341 | 0.000 | 1 |
+| 18 | (1.9690, 1.9874, 1.9988) | 104 | 0.000 | 42 |
+| 19 | (1.9874, 1.9988, 2.0000) | 149 | 0.000 | 9 |
+
+single-step turns: 0.169 of 80209; bandwidth (90% of paths span <= this many ensembles): 7; failures: [('p_fw_low', 16, 0.02708304875746808)]; reported only: [('skip_dn', 1, 0.35340940200192045), ('gap_low', 1, 0.6783551089991585), ('dist_a', 1, 0.21727576441890636), ('skip2_dn', 2, 0.05913423440351295), ('skip_dn', 16, 0.7495898974261147), ('region_frames', 2, 0.0)]
+verification 3 CHECK SUMMARY: 1 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_fw_low @ forward local probability of window 16: of the paths that cross the middle interface of ensemble 16 upward, only 0.0271 reach the next interface before falling back (limit 0.1): the window is too wide, so few paths complete. The next pass places an interface inside it.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (6 items, not failures):
+      skip_dn (downward crossings that jump over the next interface) at 1: 0.353, 16: 0.75
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.678
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.217
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.0591
+      region_frames (few frames in the shooting region) at 2: 0
+freeze REFUSED: verification 3 fails [('p_fw_low', 16, 0.02708304875746808)] on its own paths
+[2026-12-18 22:35:58] loop ended, status 0
+[2026-12-18 23:06:24] start (cap 14G)
+== loop loop_oah_g5_s1 (oah_g5, infretis) in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1
+loop inputs (section.key = value  [source]):
+  teacher.history_lags         = [] (off)               [config]  loop histories: CVs at t - lag (frames) as extra teacher inputs; none = off
+  teacher.history_delta_t      = [0, 1]                 [default]  NPNEq library histories: delta_t values (frames) drawn per iteration (0 = the plain (r, y) pair); none = off
+  teacher.history_type         = r(t-d),y(t-d)          [default]  library history type, e.g. 'r(t-d),y(t-d)', 'y(t-d),r(t-d)' or 'y(t-d),y(t)'; none = library default
+  teacher.history_shift_type   = r(t0)                  [default]  library history shift where t - d leaves the trajectory, e.g. 'r(t0)' (the first frame); none = library default
+  teacher.seeds                = 3                      [default]  trial fits with different random streams before the final fit (1 = off)
+  teacher.seed_iters           = 1000                   [default]  iterations of each trial fit; the best trial (max_z_zq_stopped) is continued for the rest of the budget
+  teacher.gamma                = 0.1                    [config]  NPNEq regularization gamma
+  teacher.ny                   = 6                      [config]  polynomial degree of the NPNEq basis
+  teacher.envelope             = sigmoid                [default]  basis envelope: sigmoid (library) or none (uniform)
+  teacher.envelope_scale       = 0.01                   [default]  sigmoid envelope width (fraction of the range of r)
+  teacher.envelope_warmup      = 0                      [default]  iterations without envelope before the sigmoid starts
+  teacher.max_iter             = 10000                  [config]  NPNEq iterations (used when iters_per_cv is none)
+  teacher.iters_per_cv         = 500                    [config]  iterations per input CV (overrides max_iter); none = use max_iter
+  pass0.steps_first            = none                   [default]  infinit: cycles of the first iteration; none = steps_per_iter
+  pass0.steps_per_iter         = 200                    [config]  infinit: cycles per iteration
+  pass0.max_iter               = 12                     [config]  infinit: maximum iterations
+  pass0.n_b                    = 20                     [config]  infinit: stop once this many paths reached B
+  run.workers                  = 8                      [config]  infretis workers (passes, pass 0 and production)
+  run.cycles_per_ensemble      = 200                    [config]  cycles per pass per ensemble; none = cycles_per_pass
+  run.cycles_per_pass          = 2000                   [config]  cycles per pass (when cycles_per_ensemble is none)
+  stop.max_passes              = 1                      [config]  learning passes before the freeze
+  stop.stability_min_n         = 100                    [default]  stability check: ignore committor slabs with fewer frames than this
+  production.cycles            = 20000                  [config]  production run cycles
+pass 0: 1 iterations, reached B: True, 5936524 saved frames, final interfaces [0.05, 0.075, 0.1, 0.135, 0.185, 0.245, 0.31, 0.37, 0.45, 0.545, 0.61, 0.68, 0.78, 0.9, 1.02, 1.2, 1.45, 2.0]
+stop: pass or MD-step budget reached (1 passes, 342595050 MD steps)
+freeze: round 1 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1 with its own set (17 interfaces)
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run: mode staple, infinite swap True, 17 ensembles, 1860 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run/infretis_data.txt
+Interfaces: [0.05, 0.27639014250632515, 0.38392335697765884, 0.5253309455774359, 0.672470896417326, 0.8361051646328841, 0.9466049837295872, 1.1216655439235426, 1.2963615043540664, 1.493845365934434, 1.6825669868194424, 1.8490972967292285, 1.9686847919747887, 1.9692710104525024, 1.989893320641176, 1.99728553379886, 2.0]
+  path_w != 1 for 1264 (path, ensemble) pairs, 40.7% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.27639014250632515
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.38392335697765884
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.5253309455774359
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.672470896417326
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8361051646328841
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9466049837295872
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.1216655439235426
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.2963615043540664
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.493845365934434
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6825669868194424
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8490972967292285
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9686847919747887
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9692710104525024
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.989893320641176
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.99728553379886
+Loaded 0 pieces, 0 frames total
+verification 1 local p (measured): [0+] 0.231 (354 paths); window m forward/backward: 1: 0.294/0.667, 2: 0.125/0.957, 3: 0.807/0.907, 4: 0.909/0.952, 5: 1/0.978, 6: 0.144/0.953, 7: 0/0.906, 8: 0.18/0.944, 9: 0.794/0.55, 10: nan/0, 11: 0/nan, 12: 1/0.0142, 13: 0.121/1, 14: nan/0.305, 15: 0.487/0.587 [floor 0.1]
+verification 1 local p below the floor 0.1: p_bw_low 12: 0.0142 (upper 0.95 bound 0.0346); confidently below: [('p_bw_low', 12)]
+verification 1 move durations: q90 exit ps per window (ensembles 2..) [1, 0, 0, 0, 0, 1, 1, 1, 2, 1776, 578, 339, 17, 50, 39] (5 long unfinished moves); limit 1000 ps
+verification 1 frame spacing (ps, first two frames of 155 trajectory files): {0.1: 155}; expected 0.1
+verification 1 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_bw_low', 12, 0.014168369812100266), ('duration', 11, 17767.200000000004)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2764 | 875 / 889 | 0.109 | 0.159 | 0.001 | – | 0.32 | 0.3 | – |  |
+| 2 | 0.3839 | 744 / 737 | 0.074 | 0.139 | 0.000 | 0.063 | 0.42 | – | – |  |
+| 3 | 0.5253 | 607 / 616 | 0.100 | 0.060 | 0.000 | 0.002 | 0.56 | – | – |  |
+| 4 | 0.6725 | 596 / 606 | 0.031 | 0.096 | 0.000 | 0.002 | 0.62 | – | – |  |
+| 5 | 0.8361 | 562 / 549 | 0.023 | 0.074 | 0.000 | 0.000 | 0.61 | – | – |  |
+| 6 | 0.9466 | 429 / 433 | 0.000 | 0.020 | 0.000 | 0.000 | 1.22 | – | – |  |
+| 7 | 1.1217 | 243 / 241 | 0.063 | 0.000 | 0.000 | 0.000 | 0.75 | – | – |  |
+| 8 | 1.2964 | 196 / 196 | 0.019 | 0.035 | 0.000 | 0.000 | 0.77 | – | – |  |
+| 9 | 1.4938 | 110 / 107 | 0.000 | 0.012 | 0.000 | 0.000 | 1.07 | – | – |  |
+| 10 | 1.6826 | 119 / 116 | 0.000 | 0.000 | 0.000 | 0.000 | 1.95 | – | – |  |
+| 11 | 1.8491 | 298 / 297 | 0.000 | 0.000 | 0.000 | 0.000 | 12.21 | – | – |  |
+| 12 | 1.9687 | 1956 / 1967 | 0.086 | 0.000 | 0.000 | 0.000 | 0.29 | – | – |  |
+| 13 | 1.9693 | 305 / 312 | 0.000 | 0.488 | 0.000 | 0.000 | 5.62 | – | – |  |
+| 14 | 1.9899 | 659 / 663 | 0.000 | 0.000 | 0.000 | 0.000 | 3.28 | – | – |  |
+| 15 | 1.9973 | 751 / 755 | 0.000 | 0.000 | – | 0.000 | 2.90 | – | 6.6 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2764) | 1665 | 0.218 | 0 |
+| 2 | (0.0500, 0.2764, 0.3839) | 1005 | 0.097 | 0 |
+| 3 | (0.2764, 0.3839, 0.5253) | 974 | 0.002 | 1 |
+| 4 | (0.3839, 0.5253, 0.6725) | 861 | 0.001 | 1 |
+| 5 | (0.5253, 0.6725, 0.8361) | 841 | 0.000 | 1 |
+| 6 | (0.6725, 0.8361, 0.9466) | 786 | 0.000 | 2 |
+| 7 | (0.8361, 0.9466, 1.1217) | 508 | 0.000 | 2 |
+| 8 | (0.9466, 1.1217, 1.2964) | 306 | 0.000 | 2 |
+| 9 | (1.1217, 1.2964, 1.4938) | 222 | 0.000 | 2 |
+| 10 | (1.2964, 1.4938, 1.6826) | 100 | 0.000 | 3 |
+| 11 | (1.4938, 1.6826, 1.8491) | 35 | 0.000 | 5 |
+| 12 | (1.6826, 1.8491, 1.9687) | 22 | 0.000 | 77 |
+| 13 | (1.8491, 1.9687, 1.9693) | 283 | 0.000 | 1 |
+| 14 | (1.9687, 1.9693, 1.9899) | 367 | 0.000 | 1 |
+| 15 | (1.9693, 1.9899, 1.9973) | 208 | 0.000 | 13 |
+| 16 | (1.9899, 1.9973, 2.0000) | 221 | 0.000 | 14 |
+
+single-step turns: 0.108 of 61597; bandwidth (90% of paths span <= this many ensembles): 8; failures: [('p_bw_low', 12, 0.014168369812100266), ('duration', 11, 17767.200000000004)]; reported only: [('gap_low', 1, 0.6725556743230895), ('dist_a', 1, 0.34339651747233857), ('skip2_dn', 2, 0.06305320275463099), ('skip_dn', 13, 0.4878070990570328), ('region_frames', 2, 0.0)]
+verification 1 CHECK SUMMARY: 2 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_bw_low @ backward local probability of window 12: of the paths that cross the middle interface of ensemble 12 downward, only 0.0142 reach the previous interface before turning back (limit 0.1): the window is too wide in the downhill direction.
+   FAILURE  duration @ move duration of ensemble 11: the 90% quantile of the time to leave the window of ensemble 11 is 17767 frames, above the limit 10000 frames (2 x the duration budget 5000): moves there are too long, typically a metastable region (trap). The next pass splits the window.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (5 items, not failures):
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.673
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.343
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.0631
+      skip_dn (downward crossings that jump over the next interface) at 13: 0.488
+      region_frames (few frames in the shooting region) at 2: 0
+freeze: round 2 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2 with its own set (22 interfaces)
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run: mode staple, infinite swap True, 22 ensembles, 1753 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run/infretis_data.txt
+Interfaces: [0.05, 0.267118076577312, 0.3648200632417305, 0.49742036724644617, 0.6661741047405894, 0.8335526223265365, 0.9411188756174632, 1.0700424953578247, 1.2238359089807869, 1.4028696077374554, 1.5545104129527423, 1.6872795828133553, 1.7051375880070334, 1.8493807601985095, 1.9208841978256774, 1.9684850010175607, 1.969056773288214, 1.9737270931932187, 1.989036753616081, 1.9963114146238747, 1.9987801653140753, 2.0]
+  path_w != 1 for 1579 (path, ensemble) pairs, 38.4% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.267118076577312
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.3648200632417305
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.49742036724644617
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.6661741047405894
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8335526223265365
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9411188756174632
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.0700424953578247
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.2238359089807869
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.4028696077374554
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.5545104129527423
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6872795828133553
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.7051375880070334
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8493807601985095
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9208841978256774
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9684850010175607
+  ensemble 017: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.969056773288214
+  ensemble 018: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9737270931932187
+  ensemble 019: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.989036753616081
+  ensemble 020: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9963114146238747
+  ensemble 021: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9987801653140753
+Loaded 0 pieces, 0 frames total
+verification 2 local p (measured): [0+] 0.425 (287 paths); window m forward/backward: 1: 0.332/0.94, 2: 1/0.97, 3: 0.636/0.631, 4: 0.659/0.886, 5: 0.284/0.919, 6: 0.37/0.915, 7: 0.347/0.918, 8: 0.85/0.941, 9: 1/0.952, 10: 0.152/0.446, 11: 1/0.237, 12: 0.141/0.553, 13: 1/0.364, 14: 1/nan, 15: 1/0.00905, 16: 0.524/0.885, 17: 0.0589/0.268, 18: 0.963/0.523, 19: 0.694/0.341, 20: 0.473/0.561 [floor 0.1]
+verification 2 local p below the floor 0.1: p_bw_low 15: 0.00905 (upper 0.95 bound 0.0294); confidently below: [('p_bw_low', 15)]
+verification 2 move durations: q90 exit ps per window (ensembles 2..) [1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 227, 238, 123, 248, 119, 72, 132, 42, 14, 24] (3 long unfinished moves); limit 1000 ps
+verification 2 frame spacing (ps, first two frames of 207 trajectory files): {0.1: 207}; expected 0.1
+verification 2 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_bw_low', 15, 0.00905059174917049)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2671 | 609 / 592 | 0.189 | 0.393 | 0.004 | – | 0.27 | 0.2 | – |  |
+| 2 | 0.3648 | 531 / 534 | 0.051 | 0.226 | 0.000 | 0.140 | 0.36 | – | – |  |
+| 3 | 0.4974 | 496 / 496 | 0.069 | 0.026 | 0.008 | 0.000 | 0.62 | – | – |  |
+| 4 | 0.6662 | 509 / 483 | 0.073 | 0.083 | 0.000 | 0.001 | 0.60 | – | – |  |
+| 5 | 0.8336 | 502 / 497 | 0.028 | 0.060 | 0.000 | 0.005 | 0.53 | – | – |  |
+| 6 | 0.9411 | 440 / 450 | 0.013 | 0.022 | 0.000 | 0.000 | 0.81 | – | – |  |
+| 7 | 1.0700 | 371 / 377 | 0.135 | 0.039 | 0.043 | 0.000 | 0.64 | – | – |  |
+| 8 | 1.2238 | 307 / 321 | 0.125 | 0.109 | 0.024 | 0.000 | 0.55 | – | – |  |
+| 9 | 1.4029 | 226 / 231 | 0.101 | 0.117 | 0.000 | 0.002 | 0.43 | – | – |  |
+| 10 | 1.5545 | 166 / 179 | 0.044 | 0.138 | 0.000 | 0.004 | 0.51 | – | – |  |
+| 11 | 1.6873 | 235 / 227 | 0.092 | 0.021 | 0.000 | 0.000 | 0.25 | – | – |  |
+| 12 | 1.7051 | 2057 / 2049 | 0.000 | 0.016 | 0.000 | 0.000 | 30.15 | – | – |  |
+| 13 | 1.8494 | 603 / 600 | 0.000 | 0.000 | 0.000 | 0.000 | 7.33 | – | – |  |
+| 14 | 1.9209 | 592 / 587 | 0.000 | 0.000 | 0.000 | 0.000 | 8.66 | – | – |  |
+| 15 | 1.9685 | 646 / 646 | 0.319 | 0.000 | 0.000 | 0.000 | 0.17 | – | – |  |
+| 16 | 1.9691 | 438 / 441 | 0.000 | 0.343 | 0.000 | 0.000 | 1.27 | – | – |  |
+| 17 | 1.9737 | 472 / 473 | 0.000 | 0.000 | 0.000 | 0.000 | 3.48 | – | – |  |
+| 18 | 1.9890 | 626 / 617 | 0.000 | 0.000 | 0.000 | 0.000 | 3.22 | – | – |  |
+| 19 | 1.9963 | 542 / 521 | 0.000 | 0.000 | 0.000 | 0.000 | 2.26 | – | – |  |
+| 20 | 1.9988 | 477 / 464 | 0.000 | 0.000 | – | 0.000 | 2.46 | – | 4.3 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2671) | 1236 | 0.454 | 0 |
+| 2 | (0.0500, 0.2671, 0.3648) | 801 | 0.195 | 0 |
+| 3 | (0.2671, 0.3648, 0.4974) | 664 | 0.003 | 1 |
+| 4 | (0.3648, 0.4974, 0.6662) | 605 | 0.001 | 1 |
+| 5 | (0.4974, 0.6662, 0.8336) | 687 | 0.010 | 1 |
+| 6 | (0.6662, 0.8336, 0.9411) | 637 | 0.000 | 1 |
+| 7 | (0.8336, 0.9411, 1.0700) | 567 | 0.000 | 2 |
+| 8 | (0.9411, 1.0700, 1.2238) | 510 | 0.000 | 1 |
+| 9 | (1.0700, 1.2238, 1.4029) | 408 | 0.038 | 1 |
+| 10 | (1.2238, 1.4029, 1.5545) | 300 | 0.022 | 1 |
+| 11 | (1.4029, 1.5545, 1.6873) | 190 | 0.000 | 1 |
+| 12 | (1.5545, 1.6873, 1.7051) | 236 | 0.000 | 1 |
+| 13 | (1.6873, 1.7051, 1.8494) | 175 | 0.000 | 2 |
+| 14 | (1.7051, 1.8494, 1.9209) | 63 | 0.000 | 117 |
+| 15 | (1.8494, 1.9209, 1.9685) | 54 | 0.000 | 163 |
+| 16 | (1.9209, 1.9685, 1.9691) | 372 | 0.000 | 1 |
+| 17 | (1.9685, 1.9691, 1.9737) | 563 | 0.000 | 1 |
+| 18 | (1.9691, 1.9737, 1.9890) | 253 | 0.000 | 6 |
+| 19 | (1.9737, 1.9890, 1.9963) | 238 | 0.000 | 9 |
+| 20 | (1.9890, 1.9963, 1.9988) | 312 | 0.000 | 6 |
+| 21 | (1.9963, 1.9988, 2.0000) | 204 | 0.000 | 7 |
+
+single-step turns: 0.139 of 82964; bandwidth (90% of paths span <= this many ensembles): 7; failures: [('p_bw_low', 15, 0.00905059174917049)]; reported only: [('skip_dn', 1, 0.3931102239181049), ('gap_low', 1, 0.6021106132290022), ('dist_a', 1, 0.21263798492528796), ('skip2_dn', 2, 0.13988184888578392), ('skip_up', 15, 0.3186339248342323), ('skip_dn', 16, 0.3430779305114945), ('region_frames', 2, 0.0)]
+verification 2 CHECK SUMMARY: 1 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_bw_low @ backward local probability of window 15: of the paths that cross the middle interface of ensemble 15 downward, only 0.00905 reach the previous interface before turning back (limit 0.1): the window is too wide in the downhill direction.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (7 items, not failures):
+      skip_dn (downward crossings that jump over the next interface) at 1: 0.393, 16: 0.343
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.602
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.213
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.14
+      skip_up (upward crossings that jump over the next interface (efficiency loss, not an error)) at 15: 0.319
+      region_frames (few frames in the shooting region) at 2: 0
+freeze: round 3 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3 with its own set (20 interfaces)
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run: mode staple, infinite swap True, 20 ensembles, 1824 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run/infretis_data.txt
+Interfaces: [0.05, 0.2831485480621729, 0.380275095650962, 0.4730146766738436, 0.6159487421836792, 0.7910768742706099, 0.9252297444054667, 1.0309151717071645, 1.1858080715397536, 1.3726539315234814, 1.5454490170517194, 1.6923328799608974, 1.710496170553685, 1.8390154305412274, 1.9528612752528773, 1.9686941461530172, 1.9690434710412377, 1.9874046234484437, 1.9987809849028133, 2.0]
+  path_w != 1 for 1356 (path, ensemble) pairs, 38.3% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.2831485480621729
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.380275095650962
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.4730146766738436
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.6159487421836792
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.7910768742706099
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9252297444054667
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.0309151717071645
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.1858080715397536
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.3726539315234814
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.5454490170517194
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6923328799608974
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.710496170553685
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8390154305412274
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9528612752528773
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9686941461530172
+  ensemble 017: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9690434710412377
+  ensemble 018: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9874046234484437
+  ensemble 019: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9987809849028133
+Loaded 0 pieces, 0 frames total
+verification 3 local p (measured): [0+] 0.353 (292 paths); window m forward/backward: 1: 0.173/0.976, 2: 0.938/0.785, 3: 0.813/0.91, 4: 0.485/0.966, 5: 0.227/0.819, 6: 0.418/0.931, 7: 0.53/0.907, 8: 0.621/0.767, 9: 0.643/0.913, 10: 0.779/1, 11: 0/0.213, 12: 0.542/1, 13: 0.113/nan, 14: 1/nan, 15: 1/0.184, 16: 0.0271/1, 17: 1/0.215, 18: 0.599/0.157 [floor 0.1]
+verification 3 local p below the floor 0.1: p_fw_low 16: 0.0271 (upper 0.95 bound 0.0819); confidently below: [('p_fw_low', 16)]
+verification 3 move durations: q90 exit ps per window (ensembles 2..) [1, 0, 0, 0, 1, 1, 0, 1, 1, 2, 367, 129, 172, 369, 198, 5, 31, 32] (5 long unfinished moves); limit 1000 ps
+verification 3 frame spacing (ps, first two frames of 190 trajectory files): {0.1: 190}; expected 0.1
+verification 3 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_fw_low', 16, 0.02708304875746808)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2831 | 727 / 700 | 0.136 | 0.353 | 0.001 | – | 0.28 | 0.2 | – |  |
+| 2 | 0.3803 | 582 / 584 | 0.089 | 0.138 | 0.005 | 0.059 | 0.27 | – | – |  |
+| 3 | 0.4730 | 505 / 488 | 0.208 | 0.070 | 0.000 | 0.000 | 0.55 | – | – |  |
+| 4 | 0.6159 | 533 / 532 | 0.016 | 0.195 | 0.000 | 0.001 | 0.65 | – | – |  |
+| 5 | 0.7911 | 555 / 558 | 0.009 | 0.032 | 0.001 | 0.000 | 0.65 | – | – |  |
+| 6 | 0.9252 | 511 / 519 | 0.080 | 0.040 | 0.002 | 0.004 | 0.64 | – | – |  |
+| 7 | 1.0309 | 428 / 421 | 0.076 | 0.061 | 0.002 | 0.000 | 0.71 | – | – |  |
+| 8 | 1.1858 | 345 / 348 | 0.091 | 0.082 | 0.004 | 0.000 | 0.56 | – | – |  |
+| 9 | 1.3727 | 346 / 330 | 0.027 | 0.074 | 0.000 | 0.003 | 0.50 | – | – |  |
+| 10 | 1.5454 | 192 / 189 | 0.000 | 0.069 | 0.000 | 0.002 | 0.50 | – | – |  |
+| 11 | 1.6923 | 638 / 632 | 0.020 | 0.001 | 0.000 | 0.000 | 0.57 | – | – |  |
+| 12 | 1.7105 | 1048 / 1042 | 0.000 | 0.006 | 0.000 | 0.000 | 14.57 | – | – |  |
+| 13 | 1.8390 | 461 / 466 | 0.000 | 0.000 | 0.000 | 0.000 | 11.29 | – | – |  |
+| 14 | 1.9529 | 690 / 693 | 0.000 | 0.000 | 0.000 | 0.000 | 4.44 | – | – |  |
+| 15 | 1.9687 | 2575 / 2576 | 0.106 | 0.000 | 0.000 | 0.000 | 0.19 | – | – |  |
+| 16 | 1.9690 | 255 / 253 | 0.000 | 0.750 | 0.000 | 0.000 | 4.40 | – | – |  |
+| 17 | 1.9874 | 369 / 378 | 0.000 | 0.000 | 0.000 | 0.000 | 4.76 | – | – |  |
+| 18 | 1.9988 | 467 / 474 | 0.007 | 0.000 | – | 0.000 | 1.91 | – | 5.4 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2831) | 1424 | 0.443 | 0 |
+| 2 | (0.0500, 0.2831, 0.3803) | 848 | 0.102 | 0 |
+| 3 | (0.2831, 0.3803, 0.4730) | 733 | 0.001 | 1 |
+| 4 | (0.3803, 0.4730, 0.6159) | 750 | 0.005 | 1 |
+| 5 | (0.4730, 0.6159, 0.7911) | 757 | 0.000 | 1 |
+| 6 | (0.6159, 0.7911, 0.9252) | 673 | 0.003 | 2 |
+| 7 | (0.7911, 0.9252, 1.0309) | 669 | 0.001 | 1 |
+| 8 | (0.9252, 1.0309, 1.1858) | 565 | 0.002 | 1 |
+| 9 | (1.0309, 1.1858, 1.3727) | 486 | 0.004 | 1 |
+| 10 | (1.1858, 1.3727, 1.5454) | 397 | 0.005 | 1 |
+| 11 | (1.3727, 1.5454, 1.6923) | 196 | 0.000 | 2 |
+| 12 | (1.5454, 1.6923, 1.7105) | 222 | 0.000 | 2 |
+| 13 | (1.6923, 1.7105, 1.8390) | 183 | 0.000 | 4 |
+| 14 | (1.7105, 1.8390, 1.9529) | 44 | 0.000 | 228 |
+| 15 | (1.8390, 1.9529, 1.9687) | 61 | 0.000 | 68 |
+| 16 | (1.9529, 1.9687, 1.9690) | 344 | 0.000 | 1 |
+| 17 | (1.9687, 1.9690, 1.9874) | 341 | 0.000 | 1 |
+| 18 | (1.9690, 1.9874, 1.9988) | 104 | 0.000 | 42 |
+| 19 | (1.9874, 1.9988, 2.0000) | 149 | 0.000 | 9 |
+
+single-step turns: 0.169 of 80209; bandwidth (90% of paths span <= this many ensembles): 7; failures: [('p_fw_low', 16, 0.02708304875746808)]; reported only: [('skip_dn', 1, 0.35340940200192045), ('gap_low', 1, 0.6783551089991585), ('dist_a', 1, 0.21727576441890636), ('skip2_dn', 2, 0.05913423440351295), ('skip_dn', 16, 0.7495898974261147), ('region_frames', 2, 0.0)]
+verification 3 CHECK SUMMARY: 1 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_fw_low @ forward local probability of window 16: of the paths that cross the middle interface of ensemble 16 upward, only 0.0271 reach the next interface before falling back (limit 0.1): the window is too wide, so few paths complete. The next pass places an interface inside it.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (6 items, not failures):
+      skip_dn (downward crossings that jump over the next interface) at 1: 0.353, 16: 0.75
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.678
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.217
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.0591
+      region_frames (few frames in the shooting region) at 2: 0
+levels (measured, dp2_verify_3/run): 0.0500: model q 2.47e-06 -> measured 2.97e-07, 0.2831: model q 5.63e-06 -> measured 8.4e-07, 0.3803: model q 1.06e-05 -> measured 4.84e-06, 0.4730: model q 3.99e-05 -> measured 5.66e-05, 0.6159: model q 6.47e-05 -> measured 9.8e-05, 0.7911: model q 0.000258 -> measured 0.000168, 0.9252: model q 0.000602 -> measured 0.000293, 1.0309: model q 0.00135 -> measured 0.000721, 1.1858: model q 0.00498 -> measured 0.00223, 1.3727: model q 0.0149 -> measured 0.00318, 1.5454: model q 0.0506 -> measured 0.00687, 1.6923: model q 0.116 -> measured 0.00923, 1.7105: model q 0.129 -> measured 0.0101, 1.8390: model q 0.324 -> measured 0.0134, 1.9529: model q 0.719 -> measured 0.507, 1.9687: model q 0.801 -> measured 0.507, 1.9690: model q 0.807 -> measured 0.507, 1.9874: model q 0.918 -> measured 0.743, 1.9988: model q 0.992 -> measured 0.984
+placement: duration data of 5 earlier pool entries (pass-0 iterations + staple passes; 67739 series, 19 long moves)
+placement (dp2): 23 interfaces [0.05, 0.24231, 0.33381, 0.39964, 0.5315, 0.7506, 0.87181, 0.98251, 1.05954, 1.2643, 1.51596, 1.69311, 1.70989, 1.77818, 1.87763, 1.92234, 1.95822, 1.96845, 1.969, 1.98957, 1.99704, 1.99907, 2.0]; window fw [0.35, 0.37, 0.44, 0.24, 0.26, 0.32, 0.52, 0.26, 0.24, 0.39, 0.91, 0.24, 0.27, 0.25, 0.57, 0.55, 0.96, 0.25, 0.43, 0.47, 0.46], bw [0.76, 0.8, 0.83, 0.92, 0.79, 0.79, 0.63, 0.92, 0.8, 0.73, 0.18, 0.55, 0.94, 0.83, 0.56, 0.21, 0.25, 0.99, 0.26, 0.26, 0.37] (measured: mmmmmmmmmmmm..mmmmmmm); q90 exit ps [1.8, 0.8, 0.6, 1.0, 1.2, 0.9, 0.7, 1.2, 2.6, 3.3, 442.0, 105.5, 64.5, 69.1, 113.7, 79.0, 115.6, 158.9, 131.3, 16.4, 14.1]; below the floor [4, 9, 11, 12, 16, 18], below p_min []; skips charged at pairs [1, 2]; empty regions accepted (p_min first) []; 166 levels, 1 round(s), 260s
+run: 23 interfaces, 3000 cycles in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_4/run
+[2026-12-19 00:22:27] loop ended, status 143
+[2026-12-19 00:22:48] start (cap 14G)
+== loop loop_oah_g5_s1 (oah_g5, infretis) in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1
+loop inputs (section.key = value  [source]):
+  teacher.history_lags         = [] (off)               [config]  loop histories: CVs at t - lag (frames) as extra teacher inputs; none = off
+  teacher.history_delta_t      = [0, 1]                 [default]  NPNEq library histories: delta_t values (frames) drawn per iteration (0 = the plain (r, y) pair); none = off
+  teacher.history_type         = r(t-d),y(t-d)          [default]  library history type, e.g. 'r(t-d),y(t-d)', 'y(t-d),r(t-d)' or 'y(t-d),y(t)'; none = library default
+  teacher.history_shift_type   = r(t0)                  [default]  library history shift where t - d leaves the trajectory, e.g. 'r(t0)' (the first frame); none = library default
+  teacher.seeds                = 3                      [default]  trial fits with different random streams before the final fit (1 = off)
+  teacher.seed_iters           = 1000                   [default]  iterations of each trial fit; the best trial (max_z_zq_stopped) is continued for the rest of the budget
+  teacher.gamma                = 0.1                    [config]  NPNEq regularization gamma
+  teacher.ny                   = 6                      [config]  polynomial degree of the NPNEq basis
+  teacher.envelope             = sigmoid                [default]  basis envelope: sigmoid (library) or none (uniform)
+  teacher.envelope_scale       = 0.01                   [default]  sigmoid envelope width (fraction of the range of r)
+  teacher.envelope_warmup      = 0                      [default]  iterations without envelope before the sigmoid starts
+  teacher.max_iter             = 10000                  [config]  NPNEq iterations (used when iters_per_cv is none)
+  teacher.iters_per_cv         = 500                    [config]  iterations per input CV (overrides max_iter); none = use max_iter
+  pass0.steps_first            = none                   [default]  infinit: cycles of the first iteration; none = steps_per_iter
+  pass0.steps_per_iter         = 200                    [config]  infinit: cycles per iteration
+  pass0.max_iter               = 12                     [config]  infinit: maximum iterations
+  pass0.n_b                    = 20                     [config]  infinit: stop once this many paths reached B
+  run.workers                  = 8                      [config]  infretis workers (passes, pass 0 and production)
+  run.cycles_per_ensemble      = 200                    [config]  cycles per pass per ensemble; none = cycles_per_pass
+  run.cycles_per_pass          = 2000                   [config]  cycles per pass (when cycles_per_ensemble is none)
+  stop.max_passes              = 1                      [config]  learning passes before the freeze
+  stop.stability_min_n         = 100                    [default]  stability check: ignore committor slabs with fewer frames than this
+  production.cycles            = 20000                  [config]  production run cycles
+pass 0: 1 iterations, reached B: True, 5936524 saved frames, final interfaces [0.05, 0.075, 0.1, 0.135, 0.185, 0.245, 0.31, 0.37, 0.45, 0.545, 0.61, 0.68, 0.78, 0.9, 1.02, 1.2, 1.45, 2.0]
+stop: pass or MD-step budget reached (1 passes, 342595050 MD steps)
+freeze: round 1 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1 with its own set (17 interfaces)
+/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/tistools/lib/__init__.py:24: UserWarning: tistools.tica unavailable, TICA features disabled: /home/elias/anaconda3/envs/test/lib/python3.12/site-packages/torch/lib/../../nvidia/cusparse/lib/libcusparse.so.12: undefined symbol: __nvJitLinkGetErrorLogSize_12_9, version libnvJitLink.so.12
+  warnings.warn(f"tistools.tica unavailable, TICA features disabled: {e}")
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run: mode staple, infinite swap True, 17 ensembles, 1860 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run/infretis_data.txt
+Interfaces: [0.05, 0.27639014250632515, 0.38392335697765884, 0.5253309455774359, 0.672470896417326, 0.8361051646328841, 0.9466049837295872, 1.1216655439235426, 1.2963615043540664, 1.493845365934434, 1.6825669868194424, 1.8490972967292285, 1.9686847919747887, 1.9692710104525024, 1.989893320641176, 1.99728553379886, 2.0]
+  path_w != 1 for 1264 (path, ensemble) pairs, 40.7% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_1/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.27639014250632515
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.38392335697765884
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.5253309455774359
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.672470896417326
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8361051646328841
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9466049837295872
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.1216655439235426
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.2963615043540664
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.493845365934434
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6825669868194424
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8490972967292285
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9686847919747887
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9692710104525024
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.989893320641176
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.99728553379886
+Loaded 0 pieces, 0 frames total
+verification 1 local p (measured): [0+] 0.231 (354 paths); window m forward/backward: 1: 0.295/0.75, 2: 0.211/0.947, 3: 0.594/0.916, 4: 0.647/0.957, 5: 0.503/0.978, 6: 0.313/0.975, 7: 0.399/0.915, 8: 0.427/0.927, 9: 0.223/0.816, 10: 0.63/0.665, 11: 0.956/1, 12: 1/0.0117, 13: 0.164/1, 14: 0.848/0.585, 15: 0.619/0.587 [floor 0.1]
+verification 1 NOT CHECKED (fewer than 20 paths measure them): fw10 (6 paths), fw11 (2 paths), fw12 (4 paths), bw9 (12 paths), bw10 (6 paths), bw11 (4 paths)
+verification 1 local p below the floor 0.1: p_bw_low 12: 0.0117 (upper 0.95 bound 0.0267); confidently below: [('p_bw_low', 12)]
+verification 1 move durations: q90 exit ps per window (ensembles 2.., Kaplan-Meier) [1, 1, 0, 0, 0, 1, 1, 1, 2, 1882, 582, 340, 17, 50, 40] (5 long unfinished moves); limit 1000 ps; censored share of the starts per window [0.05, 0.07, 0.08, 0.08, 0.1, 0.06, 0.05, 0.07, 0.04, 0.11, 0.01, 0.0, 0.02, 0.02, 0.03]
+verification 1 frame spacing (ps, first two frames of 155 trajectory files): {0.1: 155}; expected 0.1
+verification 1 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_bw_low', 12, 0.0116548730451329), ('duration', 11, 18828.0)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2764 | 875 / 889 | 0.109 | 0.159 | 0.001 | – | 0.32 | 0.3 | – |  |
+| 2 | 0.3839 | 744 / 737 | 0.074 | 0.139 | 0.000 | 0.063 | 0.42 | – | – |  |
+| 3 | 0.5253 | 607 / 616 | 0.100 | 0.060 | 0.000 | 0.002 | 0.56 | – | – |  |
+| 4 | 0.6725 | 596 / 606 | 0.031 | 0.096 | 0.000 | 0.002 | 0.62 | – | – |  |
+| 5 | 0.8361 | 562 / 549 | 0.023 | 0.074 | 0.000 | 0.000 | 0.61 | – | – |  |
+| 6 | 0.9466 | 429 / 433 | 0.000 | 0.020 | 0.000 | 0.000 | 1.22 | – | – |  |
+| 7 | 1.1217 | 243 / 241 | 0.063 | 0.000 | 0.000 | 0.000 | 0.75 | – | – |  |
+| 8 | 1.2964 | 196 / 196 | 0.019 | 0.035 | 0.000 | 0.000 | 0.77 | – | – |  |
+| 9 | 1.4938 | 110 / 107 | 0.000 | 0.012 | 0.000 | 0.000 | 1.07 | – | – |  |
+| 10 | 1.6826 | 119 / 116 | 0.000 | 0.000 | 0.000 | 0.000 | 1.95 | – | – |  |
+| 11 | 1.8491 | 298 / 297 | 0.000 | 0.000 | 0.000 | 0.000 | 12.21 | – | – |  |
+| 12 | 1.9687 | 1956 / 1967 | 0.086 | 0.000 | 0.000 | 0.000 | 0.29 | – | – |  |
+| 13 | 1.9693 | 305 / 312 | 0.000 | 0.488 | 0.000 | 0.000 | 5.62 | – | – |  |
+| 14 | 1.9899 | 659 / 663 | 0.000 | 0.000 | 0.000 | 0.000 | 3.28 | – | – |  |
+| 15 | 1.9973 | 751 / 755 | 0.000 | 0.000 | – | 0.000 | 2.90 | – | 6.6 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2764) | 1665 | 0.218 | 0 |
+| 2 | (0.0500, 0.2764, 0.3839) | 1005 | 0.097 | 0 |
+| 3 | (0.2764, 0.3839, 0.5253) | 974 | 0.002 | 1 |
+| 4 | (0.3839, 0.5253, 0.6725) | 861 | 0.001 | 1 |
+| 5 | (0.5253, 0.6725, 0.8361) | 841 | 0.000 | 1 |
+| 6 | (0.6725, 0.8361, 0.9466) | 786 | 0.000 | 2 |
+| 7 | (0.8361, 0.9466, 1.1217) | 508 | 0.000 | 2 |
+| 8 | (0.9466, 1.1217, 1.2964) | 306 | 0.000 | 2 |
+| 9 | (1.1217, 1.2964, 1.4938) | 222 | 0.000 | 2 |
+| 10 | (1.2964, 1.4938, 1.6826) | 100 | 0.000 | 3 |
+| 11 | (1.4938, 1.6826, 1.8491) | 35 | 0.000 | 5 |
+| 12 | (1.6826, 1.8491, 1.9687) | 22 | 0.000 | 77 |
+| 13 | (1.8491, 1.9687, 1.9693) | 283 | 0.000 | 1 |
+| 14 | (1.9687, 1.9693, 1.9899) | 367 | 0.000 | 1 |
+| 15 | (1.9693, 1.9899, 1.9973) | 208 | 0.000 | 13 |
+| 16 | (1.9899, 1.9973, 2.0000) | 221 | 0.000 | 14 |
+
+single-step turns: 0.108 of 61597; bandwidth (90% of paths span <= this many ensembles): 8; failures: [('p_bw_low', 12, 0.0116548730451329), ('duration', 11, 18828.0)]; reported only: [('gap_low', 1, 0.6725556743230895), ('dist_a', 1, 0.34339651747233857), ('skip2_dn', 2, 0.06305320275463099), ('skip_dn', 13, 0.4878070990570328), ('region_frames', 2, 0.0)]
+verification 1 CHECK SUMMARY: 2 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_bw_low @ backward local probability of window 12: of the paths that cross the middle interface of ensemble 12 downward, only 0.0117 reach the previous interface before turning back (limit 0.1): the window is too wide in the downhill direction.
+   FAILURE  duration @ move duration of ensemble 11: the 90% quantile of the time to leave the window of ensemble 11 is 18828 frames, above the limit 10000 frames (2 x the duration budget 5000): moves there are too long, typically a metastable region (trap). The next pass splits the window.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (5 items, not failures):
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.673
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.343
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.0631
+      skip_dn (downward crossings that jump over the next interface) at 13: 0.488
+      region_frames (few frames in the shooting region) at 2: 0
+freeze: round 2 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2 with its own set (22 interfaces)
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run: mode staple, infinite swap True, 22 ensembles, 1753 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run/infretis_data.txt
+Interfaces: [0.05, 0.267118076577312, 0.3648200632417305, 0.49742036724644617, 0.6661741047405894, 0.8335526223265365, 0.9411188756174632, 1.0700424953578247, 1.2238359089807869, 1.4028696077374554, 1.5545104129527423, 1.6872795828133553, 1.7051375880070334, 1.8493807601985095, 1.9208841978256774, 1.9684850010175607, 1.969056773288214, 1.9737270931932187, 1.989036753616081, 1.9963114146238747, 1.9987801653140753, 2.0]
+  path_w != 1 for 1579 (path, ensemble) pairs, 38.4% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_2/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.267118076577312
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.3648200632417305
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.49742036724644617
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.6661741047405894
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8335526223265365
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9411188756174632
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.0700424953578247
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.2238359089807869
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.4028696077374554
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.5545104129527423
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6872795828133553
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.7051375880070334
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8493807601985095
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9208841978256774
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9684850010175607
+  ensemble 017: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.969056773288214
+  ensemble 018: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9737270931932187
+  ensemble 019: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.989036753616081
+  ensemble 020: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9963114146238747
+  ensemble 021: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9987801653140753
+Loaded 0 pieces, 0 frames total
+verification 2 local p (measured): [0+] 0.425 (287 paths); window m forward/backward: 1: 0.331/0.866, 2: 0.19/0.939, 3: 0.459/0.702, 4: 0.633/0.881, 5: 0.483/0.881, 6: 0.488/0.866, 7: 0.59/0.941, 8: 0.599/0.82, 9: 0.719/0.969, 10: 0.427/0.856, 11: 0.916/0.36, 12: 0.266/0.784, 13: 0.902/0.544, 14: 0.847/0.952, 15: 1/0.0256, 16: 0.603/0.892, 17: 0.29/0.66, 18: 0.626/0.459, 19: 0.58/0.545, 20: 0.597/0.561 [floor 0.1]
+verification 2 NOT CHECKED (fewer than 20 paths measure them): fw13 (13 paths), bw12 (8 paths), bw13 (14 paths), bw14 (13 paths)
+verification 2 local p below the floor 0.1: p_bw_low 15: 0.0256 (upper 0.95 bound 0.055); confidently below: [('p_bw_low', 15)]
+verification 2 move durations: q90 exit ps per window (ensembles 2.., Kaplan-Meier) [1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 249, 248, 124, 249, 119, 78, 141, 44, 14, 25] (3 long unfinished moves); limit 1000 ps; censored share of the starts per window [0.07, 0.08, 0.05, 0.09, 0.08, 0.08, 0.07, 0.07, 0.07, 0.04, 0.05, 0.05, 0.01, 0.01, 0.0, 0.07, 0.05, 0.03, 0.06, 0.02]
+verification 2 frame spacing (ps, first two frames of 207 trajectory files): {0.1: 207}; expected 0.1
+verification 2 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('p_bw_low', 15, 0.025569439015799014)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2671 | 609 / 592 | 0.189 | 0.393 | 0.004 | – | 0.27 | 0.2 | – |  |
+| 2 | 0.3648 | 531 / 534 | 0.051 | 0.226 | 0.000 | 0.140 | 0.36 | – | – |  |
+| 3 | 0.4974 | 496 / 496 | 0.069 | 0.026 | 0.008 | 0.000 | 0.62 | – | – |  |
+| 4 | 0.6662 | 509 / 483 | 0.073 | 0.083 | 0.000 | 0.001 | 0.60 | – | – |  |
+| 5 | 0.8336 | 502 / 497 | 0.028 | 0.060 | 0.000 | 0.005 | 0.53 | – | – |  |
+| 6 | 0.9411 | 440 / 450 | 0.013 | 0.022 | 0.000 | 0.000 | 0.81 | – | – |  |
+| 7 | 1.0700 | 371 / 377 | 0.135 | 0.039 | 0.043 | 0.000 | 0.64 | – | – |  |
+| 8 | 1.2238 | 307 / 321 | 0.125 | 0.109 | 0.024 | 0.000 | 0.55 | – | – |  |
+| 9 | 1.4029 | 226 / 231 | 0.101 | 0.117 | 0.000 | 0.002 | 0.43 | – | – |  |
+| 10 | 1.5545 | 166 / 179 | 0.044 | 0.138 | 0.000 | 0.004 | 0.51 | – | – |  |
+| 11 | 1.6873 | 235 / 227 | 0.092 | 0.021 | 0.000 | 0.000 | 0.25 | – | – |  |
+| 12 | 1.7051 | 2057 / 2049 | 0.000 | 0.016 | 0.000 | 0.000 | 30.15 | – | – |  |
+| 13 | 1.8494 | 603 / 600 | 0.000 | 0.000 | 0.000 | 0.000 | 7.33 | – | – |  |
+| 14 | 1.9209 | 592 / 587 | 0.000 | 0.000 | 0.000 | 0.000 | 8.66 | – | – |  |
+| 15 | 1.9685 | 646 / 646 | 0.319 | 0.000 | 0.000 | 0.000 | 0.17 | – | – |  |
+| 16 | 1.9691 | 438 / 441 | 0.000 | 0.343 | 0.000 | 0.000 | 1.27 | – | – |  |
+| 17 | 1.9737 | 472 / 473 | 0.000 | 0.000 | 0.000 | 0.000 | 3.48 | – | – |  |
+| 18 | 1.9890 | 626 / 617 | 0.000 | 0.000 | 0.000 | 0.000 | 3.22 | – | – |  |
+| 19 | 1.9963 | 542 / 521 | 0.000 | 0.000 | 0.000 | 0.000 | 2.26 | – | – |  |
+| 20 | 1.9988 | 477 / 464 | 0.000 | 0.000 | – | 0.000 | 2.46 | – | 4.3 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2671) | 1236 | 0.454 | 0 |
+| 2 | (0.0500, 0.2671, 0.3648) | 801 | 0.195 | 0 |
+| 3 | (0.2671, 0.3648, 0.4974) | 664 | 0.003 | 1 |
+| 4 | (0.3648, 0.4974, 0.6662) | 605 | 0.001 | 1 |
+| 5 | (0.4974, 0.6662, 0.8336) | 687 | 0.010 | 1 |
+| 6 | (0.6662, 0.8336, 0.9411) | 637 | 0.000 | 1 |
+| 7 | (0.8336, 0.9411, 1.0700) | 567 | 0.000 | 2 |
+| 8 | (0.9411, 1.0700, 1.2238) | 510 | 0.000 | 1 |
+| 9 | (1.0700, 1.2238, 1.4029) | 408 | 0.038 | 1 |
+| 10 | (1.2238, 1.4029, 1.5545) | 300 | 0.022 | 1 |
+| 11 | (1.4029, 1.5545, 1.6873) | 190 | 0.000 | 1 |
+| 12 | (1.5545, 1.6873, 1.7051) | 236 | 0.000 | 1 |
+| 13 | (1.6873, 1.7051, 1.8494) | 175 | 0.000 | 2 |
+| 14 | (1.7051, 1.8494, 1.9209) | 63 | 0.000 | 117 |
+| 15 | (1.8494, 1.9209, 1.9685) | 54 | 0.000 | 163 |
+| 16 | (1.9209, 1.9685, 1.9691) | 372 | 0.000 | 1 |
+| 17 | (1.9685, 1.9691, 1.9737) | 563 | 0.000 | 1 |
+| 18 | (1.9691, 1.9737, 1.9890) | 253 | 0.000 | 6 |
+| 19 | (1.9737, 1.9890, 1.9963) | 238 | 0.000 | 9 |
+| 20 | (1.9890, 1.9963, 1.9988) | 312 | 0.000 | 6 |
+| 21 | (1.9963, 1.9988, 2.0000) | 204 | 0.000 | 7 |
+
+single-step turns: 0.139 of 82964; bandwidth (90% of paths span <= this many ensembles): 7; failures: [('p_bw_low', 15, 0.025569439015799014)]; reported only: [('skip_dn', 1, 0.3931102239181049), ('gap_low', 1, 0.6021106132290022), ('dist_a', 1, 0.21263798492528796), ('skip2_dn', 2, 0.13988184888578392), ('skip_up', 15, 0.3186339248342323), ('skip_dn', 16, 0.3430779305114945), ('region_frames', 2, 0.0)]
+verification 2 CHECK SUMMARY: 1 failure(s) (hard checks on the pass's own paths):
+   FAILURE  p_bw_low @ backward local probability of window 15: of the paths that cross the middle interface of ensemble 15 downward, only 0.0256 reach the previous interface before turning back (limit 0.1): the window is too wide in the downhill direction.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (7 items, not failures):
+      skip_dn (downward crossings that jump over the next interface) at 1: 0.393, 16: 0.343
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.602
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.213
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.14
+      skip_up (upward crossings that jump over the next interface (efficiency loss, not an error)) at 15: 0.319
+      region_frames (few frames in the shooting region) at 2: 0
+freeze: round 3 resumes /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3 with its own set (20 interfaces)
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run: mode staple, infinite swap True, 20 ensembles, 1824 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run/infretis_data.txt
+Interfaces: [0.05, 0.2831485480621729, 0.380275095650962, 0.4730146766738436, 0.6159487421836792, 0.7910768742706099, 0.9252297444054667, 1.0309151717071645, 1.1858080715397536, 1.3726539315234814, 1.5454490170517194, 1.6923328799608974, 1.710496170553685, 1.8390154305412274, 1.9528612752528773, 1.9686941461530172, 1.9690434710412377, 1.9874046234484437, 1.9987809849028133, 2.0]
+  path_w != 1 for 1356 (path, ensemble) pairs, 38.3% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/dp2_verify_3/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.2831485480621729
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.380275095650962
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.4730146766738436
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.6159487421836792
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.7910768742706099
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.9252297444054667
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.0309151717071645
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.1858080715397536
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.3726539315234814
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.5454490170517194
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.6923328799608974
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.710496170553685
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8390154305412274
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9528612752528773
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9686941461530172
+  ensemble 017: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9690434710412377
+  ensemble 018: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9874046234484437
+  ensemble 019: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9987809849028133
+Loaded 0 pieces, 0 frames total
+verification 3 local p (measured): [0+] 0.353 (292 paths); window m forward/backward: 1: 0.173/0.919, 2: 0.153/0.821, 3: 0.59/0.874, 4: 0.515/0.897, 5: 0.533/0.834, 6: 0.365/0.841, 7: 0.451/0.933, 8: 0.681/0.82, 9: 0.505/0.822, 10: 0.626/0.974, 11: 0.886/0.275, 12: 0.283/0.874, 13: 0.0628/0.974, 14: 1/0.553, 15: 1/0.215, 16: 0.0966/1, 17: 0.629/0.589, 18: 0.744/0.157 [floor 0.1]
+verification 3 NOT CHECKED (fewer than 20 paths measure them): fw13 (10 paths), fw14 (5 paths), fw15 (14 paths), bw12 (13 paths), bw13 (10 paths), bw14 (15 paths), bw16 (18 paths)
+verification 3 local p below the floor 0.1: p_fw_low 16: 0.0966 (upper 0.95 bound 0.2); confidently below: []
+verification 3 move durations: q90 exit ps per window (ensembles 2.., Kaplan-Meier) [1, 0, 0, 0, 1, 1, 0, 1, 1, 2, 388, 136, 172, 371, 217, 5, 32, 33] (5 long unfinished moves); limit 1000 ps; censored share of the starts per window [0.06, 0.08, 0.1, 0.08, 0.08, 0.07, 0.08, 0.08, 0.08, 0.03, 0.06, 0.05, 0.0, 0.0, 0.07, 0.01, 0.03, 0.04]
+verification 3 frame spacing (ps, first two frames of 190 trajectory files): {0.1: 190}; expected 0.1
+verification 3 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): OK
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2831 | 727 / 700 | 0.136 | 0.353 | 0.001 | – | 0.28 | 0.2 | – |  |
+| 2 | 0.3803 | 582 / 584 | 0.089 | 0.138 | 0.005 | 0.059 | 0.27 | – | – |  |
+| 3 | 0.4730 | 505 / 488 | 0.208 | 0.070 | 0.000 | 0.000 | 0.55 | – | – |  |
+| 4 | 0.6159 | 533 / 532 | 0.016 | 0.195 | 0.000 | 0.001 | 0.65 | – | – |  |
+| 5 | 0.7911 | 555 / 558 | 0.009 | 0.032 | 0.001 | 0.000 | 0.65 | – | – |  |
+| 6 | 0.9252 | 511 / 519 | 0.080 | 0.040 | 0.002 | 0.004 | 0.64 | – | – |  |
+| 7 | 1.0309 | 428 / 421 | 0.076 | 0.061 | 0.002 | 0.000 | 0.71 | – | – |  |
+| 8 | 1.1858 | 345 / 348 | 0.091 | 0.082 | 0.004 | 0.000 | 0.56 | – | – |  |
+| 9 | 1.3727 | 346 / 330 | 0.027 | 0.074 | 0.000 | 0.003 | 0.50 | – | – |  |
+| 10 | 1.5454 | 192 / 189 | 0.000 | 0.069 | 0.000 | 0.002 | 0.50 | – | – |  |
+| 11 | 1.6923 | 638 / 632 | 0.020 | 0.001 | 0.000 | 0.000 | 0.57 | – | – |  |
+| 12 | 1.7105 | 1048 / 1042 | 0.000 | 0.006 | 0.000 | 0.000 | 14.57 | – | – |  |
+| 13 | 1.8390 | 461 / 466 | 0.000 | 0.000 | 0.000 | 0.000 | 11.29 | – | – |  |
+| 14 | 1.9529 | 690 / 693 | 0.000 | 0.000 | 0.000 | 0.000 | 4.44 | – | – |  |
+| 15 | 1.9687 | 2575 / 2576 | 0.106 | 0.000 | 0.000 | 0.000 | 0.19 | – | – |  |
+| 16 | 1.9690 | 255 / 253 | 0.000 | 0.750 | 0.000 | 0.000 | 4.40 | – | – |  |
+| 17 | 1.9874 | 369 / 378 | 0.000 | 0.000 | 0.000 | 0.000 | 4.76 | – | – |  |
+| 18 | 1.9988 | 467 / 474 | 0.007 | 0.000 | – | 0.000 | 1.91 | – | 5.4 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2831) | 1424 | 0.443 | 0 |
+| 2 | (0.0500, 0.2831, 0.3803) | 848 | 0.102 | 0 |
+| 3 | (0.2831, 0.3803, 0.4730) | 733 | 0.001 | 1 |
+| 4 | (0.3803, 0.4730, 0.6159) | 750 | 0.005 | 1 |
+| 5 | (0.4730, 0.6159, 0.7911) | 757 | 0.000 | 1 |
+| 6 | (0.6159, 0.7911, 0.9252) | 673 | 0.003 | 2 |
+| 7 | (0.7911, 0.9252, 1.0309) | 669 | 0.001 | 1 |
+| 8 | (0.9252, 1.0309, 1.1858) | 565 | 0.002 | 1 |
+| 9 | (1.0309, 1.1858, 1.3727) | 486 | 0.004 | 1 |
+| 10 | (1.1858, 1.3727, 1.5454) | 397 | 0.005 | 1 |
+| 11 | (1.3727, 1.5454, 1.6923) | 196 | 0.000 | 2 |
+| 12 | (1.5454, 1.6923, 1.7105) | 222 | 0.000 | 2 |
+| 13 | (1.6923, 1.7105, 1.8390) | 183 | 0.000 | 4 |
+| 14 | (1.7105, 1.8390, 1.9529) | 44 | 0.000 | 228 |
+| 15 | (1.8390, 1.9529, 1.9687) | 61 | 0.000 | 68 |
+| 16 | (1.9529, 1.9687, 1.9690) | 344 | 0.000 | 1 |
+| 17 | (1.9687, 1.9690, 1.9874) | 341 | 0.000 | 1 |
+| 18 | (1.9690, 1.9874, 1.9988) | 104 | 0.000 | 42 |
+| 19 | (1.9874, 1.9988, 2.0000) | 149 | 0.000 | 9 |
+
+single-step turns: 0.169 of 80209; bandwidth (90% of paths span <= this many ensembles): 7; failures: none; reported only: [('skip_dn', 1, 0.35340940200192045), ('gap_low', 1, 0.6783551089991585), ('dist_a', 1, 0.21727576441890636), ('skip2_dn', 2, 0.05913423440351295), ('skip_dn', 16, 0.7495898974261147), ('region_frames', 2, 0.0)]
+verification 3 CHECK SUMMARY: all checks passed.
+   REPORTED ONLY (6 items, not failures):
+      skip_dn (downward crossings that jump over the next interface) at 1: 0.353, 16: 0.75
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.678
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.217
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.0591
+      region_frames (few frames in the shooting region) at 2: 0
+freeze: production run prepared in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/production (not started); 20 interfaces, verified by verification 3 on its own paths; 7 window direction(s) were not checked (too few paths): [('fw', 13, 10), ('fw', 14, 5), ('fw', 15, 14), ('bw', 12, 13), ('bw', 13, 10), ('bw', 14, 15), ('bw', 16, 18)]
+[2026-12-19 00:23:43] loop ended, status 0
+[2026-12-19 00:27:56] start (cap 14G)
+== loop loop_oah_g5_s1 (oah_g5, infretis) in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1
+loop inputs (section.key = value  [source]):
+  teacher.history_lags         = [] (off)               [config]  loop histories: CVs at t - lag (frames) as extra teacher inputs; none = off
+  teacher.history_delta_t      = [0, 1]                 [default]  NPNEq library histories: delta_t values (frames) drawn per iteration (0 = the plain (r, y) pair); none = off
+  teacher.history_type         = r(t-d),y(t-d)          [default]  library history type, e.g. 'r(t-d),y(t-d)', 'y(t-d),r(t-d)' or 'y(t-d),y(t)'; none = library default
+  teacher.history_shift_type   = r(t0)                  [default]  library history shift where t - d leaves the trajectory, e.g. 'r(t0)' (the first frame); none = library default
+  teacher.seeds                = 3                      [default]  trial fits with different random streams before the final fit (1 = off)
+  teacher.seed_iters           = 1000                   [default]  iterations of each trial fit; the best trial (max_z_zq_stopped) is continued for the rest of the budget
+  teacher.gamma                = 0.1                    [config]  NPNEq regularization gamma
+  teacher.ny                   = 6                      [config]  polynomial degree of the NPNEq basis
+  teacher.envelope             = sigmoid                [default]  basis envelope: sigmoid (library) or none (uniform)
+  teacher.envelope_scale       = 0.01                   [default]  sigmoid envelope width (fraction of the range of r)
+  teacher.envelope_warmup      = 0                      [default]  iterations without envelope before the sigmoid starts
+  teacher.max_iter             = 10000                  [config]  NPNEq iterations (used when iters_per_cv is none)
+  teacher.iters_per_cv         = 500                    [config]  iterations per input CV (overrides max_iter); none = use max_iter
+  pass0.steps_first            = none                   [default]  infinit: cycles of the first iteration; none = steps_per_iter
+  pass0.steps_per_iter         = 200                    [config]  infinit: cycles per iteration
+  pass0.max_iter               = 12                     [config]  infinit: maximum iterations
+  pass0.n_b                    = 20                     [config]  infinit: stop once this many paths reached B
+  run.workers                  = 8                      [config]  infretis workers (passes, pass 0 and production)
+  run.cycles_per_ensemble      = 200                    [config]  cycles per pass per ensemble; none = cycles_per_pass
+  run.cycles_per_pass          = 2000                   [config]  cycles per pass (when cycles_per_ensemble is none)
+  stop.max_passes              = 1                      [config]  learning passes before the freeze
+  stop.stability_min_n         = 100                    [default]  stability check: ignore committor slabs with fewer frames than this
+  production.cycles            = 20000                  [config]  production run cycles
+pass 0: 1 iterations, reached B: True, 5936524 saved frames, final interfaces [0.05, 0.075, 0.1, 0.135, 0.185, 0.245, 0.31, 0.37, 0.45, 0.545, 0.61, 0.68, 0.78, 0.9, 1.02, 1.2, 1.45, 2.0]
+pass 0: figure /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/pass_0/interfaces_paths_rho+0.425.png, /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/pass_0/interfaces_paths_rho+0.904.png
+== pass 1
+pass 1: teacher and student from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/pass_1/models.json (resuming after the fits)
+diagnostics: SD(Z_q) new 25.712
+mem: after diagnostics: rss 3783 MB (anon 3727, file 55, shm 0), peak 9013 MB; trim released 380 MB
+mem: after path_arrays: rss 3960 MB (anon 3905, file 55, shm 0), peak 9013 MB; trim released 217 MB
+infinit set (reported, not used): 18 interfaces at q = [] under lambda_1
+/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/tistools/lib/__init__.py:24: UserWarning: tistools.tica unavailable, TICA features disabled: /home/elias/anaconda3/envs/test/lib/python3.12/site-packages/torch/lib/../../nvidia/cusparse/lib/libcusparse.so.12: undefined symbol: __nvJitLinkGetErrorLogSize_12_9, version libnvJitLink.so.12
+  warnings.warn(f"tistools.tica unavailable, TICA features disabled: {e}")
+levels (measured, loop_oah_g5_s1/pass_0): 0.0500: model q 1.85e-06 -> measured 2.81e-06, 0.0750: model q 2.24e-06 -> measured 1.16e-05, 0.1000: model q 2.76e-06 -> measured 3.48e-05, 0.1350: model q 6.3e-06 -> measured 0.000128, 0.1850: model q 0.116 -> measured 0.000552, 0.2450: model q 0.118 -> measured 0.00259, 0.3100: model q 0.127 -> measured 0.0089, 0.3700: model q 0.145 -> measured 0.0311, 0.4500: model q 0.21 -> measured 0.104, 0.5450: model q 0.299 -> measured 0.242, 0.6100: model q 0.346 -> measured 0.356, 0.6800: model q 0.391 -> measured 0.465, 0.7800: model q 0.801 -> measured 0.62, 0.9000: model q 0.801 -> measured 0.782, 1.0200: model q 0.798 -> measured 0.784, 1.2000: model q 0.788 -> measured 0.802, 1.4500: model q 0.859 -> measured 0.876
+placement: duration data of 1 earlier pool entries (pass-0 iterations + staple passes; 59992 series, 0 long moves)
+placement (dp2): 20 interfaces [0.05, 0.23634, 0.31531, 0.49063, 0.69099, 0.85079, 1.03338, 1.21592, 1.3975, 1.57774, 1.69771, 1.70519, 1.72154, 1.77413, 1.83631, 1.95902, 1.98897, 1.99701, 1.99921, 2.0]; window fw [0.44, 0.2, 0.36, 0.23, 0.15, 0.22, 0.23, 0.29, 0.37, 0.86, 0.65, 0.23, 0.23, 0.27, 0.75, 0.72, 0.63, 0.63], bw [0.84, 0.9, 0.72, 0.87, 0.85, 0.8, 0.77, 0.85, 0.57, 0.3, 0.81, 0.83, 0.71, 0.73, 0.25, 0.24, 0.35, 0.27] (measured: mmmmmmmmmmmmm..mm.); q90 exit ps [1.8, 1.3, 1.2, 1.1, 1.7, 1.7, 1.8, 2.0, 3.1, 21.3, 13.9, 14.7, 18.3, 143.9, 301.7, 394.8, 20.2, 14.2]; below the floor [2, 4, 5, 6, 7, 12, 13, 16], below p_min []; skips charged at pairs [1]; empty regions accepted (p_min first) []; 165 levels, 1 round(s), 220s
+run: 20 interfaces, 4000 cycles in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/pass_1/run
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/pass_1/run: mode staple, infinite swap True, 20 ensembles, 2320 finished paths in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/pass_1/run/infretis_data.txt
+Interfaces: [0.05, 0.23634004588657415, 0.3153058695777772, 0.49062611209149, 0.6909868283673918, 0.8507947447697102, 1.0333750508720974, 1.215923119280223, 1.397495383999428, 1.577744717837678, 1.697713484062535, 1.705191636512735, 1.7215396210903304, 1.7741304361815384, 1.8363104295096655, 1.9590157474958998, 1.9889724703728673, 1.9970109017578357, 1.999206552056507, 2.0]
+  path_w != 1 for 1748 (path, ensemble) pairs, 39.2% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/pass_1/run/load: 0 paths read
+  ensemble 001: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.05
+  ensemble 002: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.23634004588657415
+  ensemble 003: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.3153058695777772
+  ensemble 004: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.49062611209149
+  ensemble 005: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.6909868283673918
+  ensemble 006: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 0.8507947447697102
+  ensemble 007: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.0333750508720974
+  ensemble 008: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.215923119280223
+  ensemble 009: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.397495383999428
+  ensemble 010: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.577744717837678
+  ensemble 011: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.697713484062535
+  ensemble 012: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.705191636512735
+  ensemble 013: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.7215396210903304
+  ensemble 014: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.7741304361815384
+  ensemble 015: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.8363104295096655
+  ensemble 016: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9590157474958998
+  ensemble 017: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9889724703728673
+  ensemble 018: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.9970109017578357
+  ensemble 019: 0 paths, 0 pieces, 0 frames, total weight 0.0, cut at M = 1.999206552056507
+Loaded 0 pieces, 0 frames total
+pass 1 local p (measured): [0+] 0.385 (409 paths); window m forward/backward: 1: 0.272/0.862, 2: 0.211/0.966, 3: 0.619/0.818, 4: 0.357/0.927, 5: 0.293/0.854, 6: 0.545/0.893, 7: 0.548/0.825, 8: 0.598/0.897, 9: 0.487/0.88, 10: 0.874/0.0661, 11: 0.447/0.703, 12: 0.1/0.92, 13: 0.898/1, 14: 0/0.885, 15: 0/1, 16: 1/0.435, 17: 0.922/0.439, 18: 0.692/0.709 [floor 0.1]
+pass 1 NOT CHECKED (fewer than 20 paths measure them): fw13 (4 paths), fw14 (3 paths), fw15 (2 paths), fw16 (3 paths), bw12 (9 paths), bw13 (1 paths), bw14 (5 paths), bw15 (7 paths)
+pass 1 local p below the floor 0.1: p_bw_low 10: 0.0661 (upper 0.95 bound 0.137); confidently below: []
+pass 1 move durations: q90 exit ps per window (ensembles 2.., Kaplan-Meier) [1, 1, 1, 1, 1, 1, 1, 1, 2, 237, 55, 12, 14, 168, 8992, 5892, 14, 12] (7 long unfinished moves); limit 1000 ps; censored share of the starts per window [0.07, 0.06, 0.06, 0.08, 0.07, 0.06, 0.08, 0.08, 0.0, 0.01, 0.03, 0.02, 0.06, 0.04, 0.21, 0.07, 0.07, 0.05]
+pass 1 frame spacing (ps, first two frames of 173 trajectory files): {0.1: 173}; expected 0.1
+pass 1 re-check on its own paths (dp2 rules: empty regions, p >= p_min, durations): [('duration', 16, 89922.0), ('duration', 17, 58926.0)]
+| k | lambda_k | up / down crossings | skip up | skip down | skip2 up | skip2 down | gap/delta | dist A | dist B | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.2363 | 941 / 925 | 0.187 | 0.331 | 0.002 | – | 0.25 | 0.2 | – |  |
+| 2 | 0.3153 | 812 / 822 | 0.017 | 0.196 | 0.000 | 0.119 | 0.54 | – | – |  |
+| 3 | 0.4906 | 722 / 721 | 0.043 | 0.002 | 0.000 | 0.002 | 0.70 | – | – |  |
+| 4 | 0.6910 | 842 / 824 | 0.012 | 0.043 | 0.000 | 0.000 | 0.58 | – | – |  |
+| 5 | 0.8508 | 745 / 728 | 0.007 | 0.008 | 0.000 | 0.000 | 1.11 | – | – |  |
+| 6 | 1.0334 | 559 / 546 | 0.039 | 0.002 | 0.016 | 0.000 | 0.80 | – | – |  |
+| 7 | 1.2159 | 548 / 522 | 0.144 | 0.069 | 0.009 | 0.000 | 0.48 | – | – |  |
+| 8 | 1.3975 | 488 / 487 | 0.058 | 0.148 | 0.000 | 0.039 | 0.46 | – | – |  |
+| 9 | 1.5777 | 333 / 330 | 0.042 | 0.079 | 0.001 | 0.042 | 0.36 | – | – |  |
+| 10 | 1.6977 | 5586 / 5581 | 0.006 | 0.000 | 0.001 | 0.000 | 2.06 | – | – |  |
+| 11 | 1.7052 | 1863 / 1863 | 0.005 | 0.015 | 0.000 | 0.000 | 2.22 | – | – |  |
+| 12 | 1.7215 | 437 / 437 | 0.000 | 0.020 | 0.000 | 0.002 | 3.49 | – | – |  |
+| 13 | 1.7741 | 178 / 180 | 0.000 | 0.000 | 0.000 | 0.000 | 3.78 | – | – |  |
+| 14 | 1.8363 | 215 / 217 | 0.000 | 0.000 | 0.000 | 0.000 | 10.66 | – | – |  |
+| 15 | 1.9590 | 573 / 577 | 0.000 | 0.000 | 0.000 | 0.000 | 8.49 | – | – |  |
+| 16 | 1.9890 | 597 / 595 | 0.000 | 0.000 | 0.000 | 0.000 | 3.80 | – | – |  |
+| 17 | 1.9970 | 562 / 544 | 0.000 | 0.000 | 0.000 | 0.000 | 1.90 | – | – |  |
+| 18 | 1.9992 | 474 / 469 | 0.015 | 0.000 | – | 0.000 | 1.79 | – | 3.2 |  |
+
+| ensemble | window (L, M, R) | excursions | P(empty region) | 5% frames inside |
+|---|---|---|---|---|
+| 1 | (0.0500, 0.0500, 0.2363) | 1909 | 0.366 | 0 |
+| 2 | (0.0500, 0.2363, 0.3153) | 1232 | 0.145 | 0 |
+| 3 | (0.2363, 0.3153, 0.4906) | 981 | 0.003 | 1 |
+| 4 | (0.3153, 0.4906, 0.6910) | 929 | 0.000 | 2 |
+| 5 | (0.4906, 0.6910, 0.8508) | 1068 | 0.000 | 2 |
+| 6 | (0.6910, 0.8508, 1.0334) | 846 | 0.000 | 2 |
+| 7 | (0.8508, 1.0334, 1.2159) | 685 | 0.000 | 2 |
+| 8 | (1.0334, 1.2159, 1.3975) | 713 | 0.039 | 1 |
+| 9 | (1.2159, 1.3975, 1.5777) | 609 | 0.031 | 1 |
+| 10 | (1.3975, 1.5777, 1.6977) | 333 | 0.000 | 1 |
+| 11 | (1.5777, 1.6977, 1.7052) | 412 | 0.001 | 1 |
+| 12 | (1.6977, 1.7052, 1.7215) | 462 | 0.007 | 1 |
+| 13 | (1.7052, 1.7215, 1.7741) | 190 | 0.000 | 4 |
+| 14 | (1.7215, 1.7741, 1.8363) | 90 | 0.000 | 13 |
+| 15 | (1.7741, 1.8363, 1.9590) | 52 | 0.000 | 21 |
+| 16 | (1.8363, 1.9590, 1.9890) | 43 | 0.000 | 183 |
+| 17 | (1.9590, 1.9890, 1.9970) | 144 | 0.000 | 15 |
+| 18 | (1.9890, 1.9970, 1.9992) | 310 | 0.000 | 9 |
+| 19 | (1.9970, 1.9992, 2.0000) | 272 | 0.000 | 5 |
+
+single-step turns: 0.091 of 81752; bandwidth (90% of paths span <= this many ensembles): 8; failures: [('duration', 16, 89922.0), ('duration', 17, 58926.0)]; reported only: [('skip_dn', 1, 0.3314422801449567), ('gap_low', 1, 0.589013593353682), ('dist_a', 1, 0.20692993723208614), ('skip2_dn', 2, 0.11856995237876233), ('region_frames', 2, 0.0)]
+pass 1 CHECK SUMMARY: 2 failure(s) (hard checks on the pass's own paths):
+   FAILURE  duration @ move duration of ensemble 16: the 90% quantile of the time to leave the window of ensemble 16 is 89922 frames, above the limit 10000 frames (2 x the duration budget 5000): moves there are too long, typically a metastable region (trap). The next pass splits the window.
+   FAILURE  duration @ move duration of ensemble 17: the 90% quantile of the time to leave the window of ensemble 17 is 58926 frames, above the limit 10000 frames (2 x the duration budget 5000): moves there are too long, typically a metastable region (trap). The next pass splits the window.
+   meaning: failures do not stop the loop; they mean this pass's interface set was not good enough on its own data. The loop keeps learning (the stop test will say "continue") and the next pass places its interfaces from the new data.
+   REPORTED ONLY (5 items, not failures):
+      skip_dn (downward crossings that jump over the next interface) at 1: 0.331
+      gap_low (gap between interfaces small compared with the local step of lambda) at 1: 0.589
+      dist_a (distance of the first interface to A in typical steps (small = paths enter A in one frame)) at 1: 0.207
+      skip2_dn (downward crossings that jump over the next two interfaces) at 2: 0.119
+      region_frames (few frames in the shooting region) at 2: 0
+pass 1: shooting-region frames per ensemble 2..19 (median, own paths) [7, 8, 10, 10, 12, 11, 9, 11, 28, 357, 285, 125, 177, 1548, 4920, 1179, 159, 78]; max / median 91.7x
+duration_rel: reference = median window q90 exit time of pass 1 = 76 frames (18 windows)
+[2026-12-19 06:50:13] loop ended, status 137
+[2026-12-19 10:27:26] start (cap 14G)
+== loop loop_oah_g5_s1 (oah_g5, infretis) in /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1
+loop inputs (section.key = value  [source]):
+  teacher.history_lags         = [] (off)               [config]  loop histories: CVs at t - lag (frames) as extra teacher inputs; none = off
+  teacher.history_delta_t      = [0, 1]                 [default]  NPNEq library histories: delta_t values (frames) drawn per iteration (0 = the plain (r, y) pair); none = off
+  teacher.history_type         = r(t-d),y(t-d)          [default]  library history type, e.g. 'r(t-d),y(t-d)', 'y(t-d),r(t-d)' or 'y(t-d),y(t)'; none = library default
+  teacher.history_shift_type   = r(t0)                  [default]  library history shift where t - d leaves the trajectory, e.g. 'r(t0)' (the first frame); none = library default
+  teacher.seeds                = 3                      [default]  trial fits with different random streams before the final fit (1 = off)
+  teacher.seed_iters           = 1000                   [default]  iterations of each trial fit; the best trial (max_z_zq_stopped) is continued for the rest of the budget
+  teacher.gamma                = 0.1                    [config]  NPNEq regularization gamma
+  teacher.ny                   = 6                      [config]  polynomial degree of the NPNEq basis
+  teacher.envelope             = sigmoid                [default]  basis envelope: sigmoid (library) or none (uniform)
+  teacher.envelope_scale       = 0.01                   [default]  sigmoid envelope width (fraction of the range of r)
+  teacher.envelope_warmup      = 0                      [default]  iterations without envelope before the sigmoid starts
+  teacher.max_iter             = 10000                  [config]  NPNEq iterations (used when iters_per_cv is none)
+  teacher.iters_per_cv         = 500                    [config]  iterations per input CV (overrides max_iter); none = use max_iter
+  pass0.steps_first            = none                   [default]  infinit: cycles of the first iteration; none = steps_per_iter
+  pass0.steps_per_iter         = 200                    [config]  infinit: cycles per iteration
+  pass0.max_iter               = 12                     [config]  infinit: maximum iterations
+  pass0.n_b                    = 20                     [config]  infinit: stop once this many paths reached B
+  run.workers                  = 8                      [config]  infretis workers (passes, pass 0 and production)
+  run.cycles_per_ensemble      = 200                    [config]  cycles per pass per ensemble; none = cycles_per_pass
+  run.cycles_per_pass          = 2000                   [config]  cycles per pass (when cycles_per_ensemble is none)
+  stop.max_passes              = 1                      [config]  learning passes before the freeze
+  stop.stability_min_n         = 100                    [default]  stability check: ignore committor slabs with fewer frames than this
+  production.cycles            = 20000                  [config]  production run cycles
+pass 0: 1 iterations, reached B: True, 5936524 saved frames, final interfaces [0.05, 0.075, 0.1, 0.135, 0.185, 0.245, 0.31, 0.37, 0.45, 0.545, 0.61, 0.68, 0.78, 0.9, 1.02, 1.2, 1.45, 2.0]
+stop: pass or MD-step budget reached (1 passes, 337161950 MD steps)
+/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/tistools/lib/__init__.py:24: UserWarning: tistools.tica unavailable, TICA features disabled: /home/elias/anaconda3/envs/test/lib/python3.12/site-packages/torch/lib/../../nvidia/cusparse/lib/libcusparse.so.12: undefined symbol: __nvJitLinkGetErrorLogSize_12_9, version libnvJitLink.so.12
+  warnings.warn(f"tistools.tica unavailable, TICA features disabled: {e}")
+levels: measured levels from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/production_refill failed (FileNotFoundError: [Errno 2] No such file or directory: '/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5_s1/production_refill/infretis.toml'); model levels
+placement: duration data of 2 earlier pool entries (pass-0 iterations + staple passes; 64630 series, 7 long moves)

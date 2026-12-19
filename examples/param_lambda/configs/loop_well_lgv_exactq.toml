@@ -1,0 +1,12 @@
+# The 1D Langevin well (loop_well_lgv) with the EXACT committor q(x, v) of the ASE chain as the order parameter
+# (loop/exact_lambda_lgv.py grid, infretis_orderp.ExactLambda): a production with the same committor levels as the
+# learned lambda_7's interfaces, to separate "memory from the learned lambda" from "memory of the underdamped chain /
+# of the analysis" (memory index of loop_well_lgv/production: forward up to 185 %, of the exact-q Brownian Z run ~14 %).
+# Steps (examples/param_lambda):
+#   python run.py loop configs/loop_well_lgv_exactq.toml --pass0-only        # infinit with the seed lambda: the seed paths
+#   python -m loop.prepare_run loop_well_lgv_exactq --exact-grid exact_lambda_lgv.npz --q 0.003 0.0161 0.084 0.241 0.5157 0.6528 \
+#          --name production_exactq --cycles 20000
+#   python -m loop.resume_production configs/loop_well_lgv_exactq.toml --dir production_exactq
+inherit = "loop_well_lgv"
+name = "loop_well_lgv_exactq"
+system = "well_lgv"

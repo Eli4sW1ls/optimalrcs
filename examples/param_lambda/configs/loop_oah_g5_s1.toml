@@ -34,3 +34,7 @@ duration_history_dirs = []
 [stop]
 max_passes = 1                        # pass 1 = the run on the student's interfaces; then the gated freeze
 
+
+[production]
+# verify_1-3 failed one window each at lambda ~1.969 (2026-12-18); two more rounds (dp2_verify_4, _5)
+verify_rounds = 5

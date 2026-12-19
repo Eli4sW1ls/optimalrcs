@@ -1,0 +1,36 @@
+# OAH-G5 learning loop started from the finished StapleTIS run staple1 and an external NPNEq committor (the notebook
+# fit infretis_oah_g5_npneq_cvs.ipynb, r_nohist, MC weights, mirrored pieces, no velocity columns): pass 0 = staple1
+# imported as an ordinary staple pass (loop.controller.import_staple_pass0), its labels from the notebook's npz
+# (python -m loop.import_teacher), pass 1 = student + export + dp2 placement + the sampling run (which is also the
+# verification), then the freeze (max_passes = 1) -> production.
+# Steps (examples/param_lambda):
+#   python run.py loop configs/loop_oah_g5_s1.toml --pass0-only
+#   python -m loop.import_teacher configs/loop_oah_g5_s1.toml <committor.npz> --key nohist
+#   python run.py loop configs/loop_oah_g5_s1.toml
+inherit = "loop_oah_g5"
+name = "loop_oah_g5_s1"
+system = "oah_g5"
+
+[pass0]
+mode = "staple"
+import_dir = ""                       # not an infinit run
+tables = ""
+import_staple_dir = "examples/systems/octa_acid/runs/g5_tis/staple1"
+burn_in = 0.2                         # the notebook's BURN_IN_FRACTION: the same rows, so the labels match frame for frame
+weighting = "rejections"              # the notebook's WEIGHTING (path_f)
+# staple1 kept no frames (load/ deleted): seeds for the new run are cut from the runs that have them
+seed_dirs = ["examples/systems/octa_acid/runs/g5_tis/seed_staple", "examples/systems/octa_acid/runs/g5_tis/infinit"]
+
+[pool]
+burn_in = 0.2                         # already cut in pass 0; the view's cut is the same rows
+cap_paths_per_ensemble = 0            # no cap: the labels exist for every path of the run (the view budget thins instead)
+
+[interfaces]
+passage_weights = "mc"                # no infinit combo table: the MC path weights of the staple history
+pass0_combo = ""
+duration_pass0 = false
+duration_history_dirs = []
+
+[stop]
+max_passes = 1                        # pass 1 = the run on the student's interfaces; then the gated freeze
+

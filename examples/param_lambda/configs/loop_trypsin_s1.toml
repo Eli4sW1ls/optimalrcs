@@ -1,0 +1,54 @@
+# Trypsin-benzamidine unbinding (GROMACS, ase_systems.trypsin) in the learning loop, started from the notebook committor
+# (infretis_trypsin_npneq_cvs.ipynb, committor.npz, r_nohist, MC weights, mirrored pieces, no velocity columns), as
+# loop_oah_g5_s1: pass 0 = the staple run v2_test imported as an ordinary staple pass, restricted to the paths the notebook
+# fitted (pnr 17201-46201, 26977 paths, 5.3M frames; make_pass0_window.py writes the table), its labels from the npz
+# (python -m loop.import_teacher), pass 1 = student + export + dp2 placement + the sampling run (also the verification),
+# then the gated freeze (max_passes = 1) -> production (--production).
+# Steps (WS, examples/param_lambda, TRYPSIN_DIR set; see systems/trypsin/loop/README.md):
+#   python run.py loop configs/loop_trypsin_s1.toml --pass0-only
+#   python -m loop.import_teacher configs/loop_trypsin_s1.toml <committor.npz> --key nohist
+#   python run.py loop configs/loop_trypsin_s1.toml
+inherit = "loop_oah_g5_s1"
+name = "loop_trypsin_s1"
+system = "trypsin"
+
+[pass0]
+import_staple_dir = "/home/simulations/trypsin_ben/new2026/trypsin_loop/pass0_src"   # infretis_data.txt (window), infretis.toml, paths.h5
+burn_in = 0.0                         # the window is cut already (the notebook's rows: burn-in 0.2 of the run at its time)
+weighting = "rejections"              # the notebook's WEIGHTING (path_f)
+# v2_test's own load/ keeps the frames of its paths (the hand-set run, same order parameter); infinit's 965 paths too
+seed_dirs = ["/home/simulations/trypsin_ben/new2026/v2_test", "/home/simulations/trypsin_ben/new2026/infinit"]
+
+[run]
+workers_auto = true                   # n_interfaces // 2 workers, at most (logical cores - 2) // 2 threads per mdrun
+cycles_per_ensemble = 200
+
+[interfaces]
+# the committor is bimodal at fixed lambda (q ~0.05-0.2 or ~0.92-1 at 3-5 A, q_vs_lambda.png): the seed lambda's surfaces are
+# no isocommittors, so the measured-level map (median logit of the model q on the seed-lambda shells -> P_B / P_A) is not
+# defined. Levels from the student's own q instead (its isosurfaces are the placement's interfaces).
+levels = "model"
+
+[pool]
+max_frames = 4000000                  # view budget (123 columns in float32: 4M frames = 2 GB host)
+
+[screen]
+enabled = false
+# the fixed CV subset of teacher and student = the notebook's 67 fit CVs: scalars, the ligand atoms C3 / C6 / C7, the
+# extended pool without the velocities (odd under time reversal) and without the other atom coordinates, and the amidine N
+# midpoint BEN_Nmid_x/y/z (derived CVs of the system: the mean of N1 and N2, ase_systems.DERIVED_MEANS; the order
+# parameter's recorded values get them appended, pass 0's data at the import)
+cvs = ["lambda", "rel_x", "rel_y", "rel_z", "n_hbonds", "d_salt", "d_amN_OD", "cos_tilt", "w_site", "w_mouth", "w_bridge",
+       "w_amidine", "w_lig", "rmsd_L1", "rmsd_L2", "rmsd_L3", "rmsd_LL", "d_L1_L2", "d_L2_L3", "d_L1_L3",
+       "BEN_C3_x", "BEN_C3_y", "BEN_C3_z", "BEN_C6_x", "BEN_C6_y", "BEN_C6_z", "BEN_C7_x", "BEN_C7_y", "BEN_C7_z",
+       "w_gate_loop", "w_gate_cat", "d_gate_loop", "d_gate_cat", "d_amN_S190", "d_amN_G219",
+       "d_57", "d_99", "d_192", "d_195", "d_214", "d_215", "d_216", "d_217", "d_219", "d_220", "n_contacts",
+       "cos_190_chi1", "sin_190_chi1", "cos_192_chi1", "sin_192_chi1", "cos_192_chi2", "sin_192_chi2",
+       "cos_195_chi1", "sin_195_chi1", "cos_215_chi1", "sin_215_chi1", "cos_215_chi2", "sin_215_chi2",
+       "cos_57_chi1", "sin_57_chi1", "cos_57_chi2", "sin_57_chi2", "cos_99_chi1", "sin_99_chi1",
+       "BEN_Nmid_x", "BEN_Nmid_y", "BEN_Nmid_z"]
+
+[plots]
+x_cv = "rel_z"
+cv_planes = [["lambda", "rel_z"], ["lambda", "n_hbonds"], ["lambda", "w_bridge"], ["lambda", "cos_tilt"],
+             ["lambda", "d_salt"], ["lambda", "rmsd_L2"], ["lambda", "n_contacts"], ["rel_x", "rel_y"]]

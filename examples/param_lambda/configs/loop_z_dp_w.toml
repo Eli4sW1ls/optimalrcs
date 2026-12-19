@@ -1,0 +1,4 @@
+# Stub for the figures of loop_z_dp_w (its original config is not in this checkout): the loop directory name, with the
+# system and reference values of loop_z_dp. Used by loop.production_report / loop.plot_runav_linear only.
+inherit = "loop_z_dp"
+name = "loop_z_dp_w"
