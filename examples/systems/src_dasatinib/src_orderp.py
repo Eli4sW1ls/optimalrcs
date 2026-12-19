@@ -38,6 +38,19 @@ CV pool (CV_NAMES, distances in nm; the order parameter returns [lambda] + these
                 water on the OG1-N2 segment (state 3), ~0 for the side-on bridging water of the bound pose
 s(x) = 1/(1 + exp(kappa x)), kappa = 30 nm^-1 (as the trypsin OP_npneq.py).
 
+Wide pool (columns 25-145, added 14 Dec 2026 before the first infinit run; the paths' trajectories are deleted, so
+order.txt is all that is kept): candidates for the committor fit beyond the hand-picked 25. Definitions in
+POCKET_RES, LIG_FRAGS, LIG_TORS, SC_PAIRS, CHI1, BB_RES, WATER_ATOMS below.
+  dres_<resid>   min heavy-atom distance ligand - pocket residue (27 residues, capped at 2 nm)
+  nc_<frag>      protein contacts of a ligand fragment (as n_contact); fragments thz amd clp pym ppz hoe
+  wl_<frag>      hydration of a fragment (as w_lig)
+  ws_<frag>      waters at the fragment's bound sub-site (0.45 nm, carried in the protein frame)
+  rmsd_<frag>    fragment RMSD to the bound pose (core fit)
+  cos_/sin_<t>   ligand torsions (8)
+  d_E310_R409, d_K295_D404, d_E310_R385, rs_M314_L325, rs_M314_F405, rs_F405_H384   salt bridges, R-spine
+  cos_/sin_chi1_<res>   chi1 of T338 F405 K295 E310;  cos_/sin_phi|psi<resid>   hinge 339-343, DFG 403-406
+  w_K295 w_E310 w_D404 w_hinge   waters H-bonded to polar pocket atoms (as w_T338)
+
 Global lambda (lam = "global", the default; the ONE order parameter of every per-basin infinit run and of the full
 StapleTIS run; see README "One lambda for the whole unbinding"):
     u_k   = (c_k - a_k) / (b_k - a_k)                ramp of stage coordinate c_k between bound (a) and passed (b)
@@ -89,6 +102,40 @@ except ImportError:                                   # pragma: no cover
 CV_NAMES = ['d', 'w_TB', 'd_KE', 'w_KE', 'd_T338', 'w_T338', 'd_M341_N', 'd_M341_O', 'd_E339',
             'rel_x', 'rel_y', 'rel_z', 'lig_rmsd', 'n_contact', 'w_lig', 'w_site', 'd_aC',
             'rmsd_aC', 'rmsd_Ploop', 'rmsd_Aloop', 'd_Ploop', 'd_DFG', 'cos_tilt', 'd_clear', 'w_T338_ins']
+CV_NAMES_CORE = list(CV_NAMES)          # the original 25 (indices 0-24 never change)
+
+# --- wide pool (columns 25+, added 14 Dec 2026 before b1): candidates for the committor fit beyond the hand-picked 25.
+# The paths' trajectories are deleted (delete_old), so anything not in order.txt is lost; these are cheap.
+POCKET_RES = [273, 274, 278, 281, 293, 294, 295, 310, 314, 323, 325, 336, 337, 338, 339, 340, 341, 342, 343, 344,
+              345, 391, 393, 402, 403, 404, 405]     # heavy atom < 0.6 nm of dasatinib in the bound pose (+ F278 tip)
+LIG_FRAGS = {'thz': ['C1', 'C2', 'S', 'C', 'N1', 'N'],          # aminothiazole (+ the amine NH, hinge donor)
+             'amd': ['C3', 'O', 'N2'],                            # carboxamide (T338 H-bond)
+             'clp': ['C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'CL'],   # 2-chloro-6-methylphenyl (back pocket)
+             'pym': ['C11', 'C12', 'C13', 'C14', 'N3', 'N4', 'C15'],     # methylpyrimidine
+             'ppz': ['N5', 'C16', 'C17', 'N6', 'C18', 'C19'],            # piperazine (solvent front)
+             'hoe': ['C20', 'C21', 'O1']}                                # hydroxyethyl tail
+LIG_TORS = {'thz_amd': ('S', 'C2', 'C3', 'O'), 'amide': ('C2', 'C3', 'N2', 'C4'), 'amd_clp': ('C3', 'N2', 'C4', 'C5'),
+            'thz_N': ('N1', 'C', 'N', 'C11'), 'N_pym': ('C', 'N', 'C11', 'N4'), 'pym_ppz': ('N3', 'C13', 'N5', 'C16'),
+            'ppz_eth': ('C17', 'N6', 'C20', 'C21'), 'eth_OH': ('N6', 'C20', 'C21', 'O1')}
+# protein side-chain pairs (min heavy-atom distance; '*' = all side-chain heavy atoms beyond CA)
+SC_PAIRS = {'d_E310_R409': ((310, 'OE1 OE2'), (409, 'NE NH1 NH2')),     # alphaC - A-loop salt bridge (Src inactive)
+            'd_K295_D404': ((295, 'NZ'), (404, 'OD1 OD2')),             # K295 - DFG Asp
+            'd_E310_R385': ((310, 'OE1 OE2'), (385, 'NE NH1 NH2')),     # alphaC - HRD Arg
+            'rs_M314_L325': ((314, '*'), (325, '*')),                    # regulatory spine
+            'rs_M314_F405': ((314, '*'), (405, '*')),
+            'rs_F405_H384': ((405, '*'), (384, '*'))}
+CHI1 = {'T338': ('N', 'CA', 'CB', 'OG1'), 'F405': ('N', 'CA', 'CB', 'CG'), 'K295': ('N', 'CA', 'CB', 'CG'),
+        'E310': ('N', 'CA', 'CB', 'CG')}
+BB_RES = [339, 340, 341, 342, 343, 403, 404, 405, 406]        # hinge + DFG backbone phi/psi
+WATER_ATOMS = {'w_K295': (295, 'NZ'), 'w_E310': (310, 'OE1 OE2'), 'w_D404': (404, 'OD1 OD2'),
+               'w_hinge': None}                                # hinge: M341 N, M341 O, E339 O
+R_FRAG_SITE = 0.45        # nm, waters at the bound sub-site of a fragment (carried in the protein frame)
+D_RES_CAP = 2.0           # nm, ligand-residue distances are exact below ~1.9 nm (prefilter), capped here
+CV_NAMES = CV_NAMES_CORE + [f'dres_{r}' for r in POCKET_RES] + [f'nc_{f}' for f in LIG_FRAGS] \
+    + [f'wl_{f}' for f in LIG_FRAGS] + [f'ws_{f}' for f in LIG_FRAGS] + [f'rmsd_{f}' for f in LIG_FRAGS] \
+    + [f'{cs}_{t}' for t in LIG_TORS for cs in ('cos', 'sin')] + list(SC_PAIRS) \
+    + [f'{cs}_chi1_{r}' for r in CHI1 for cs in ('cos', 'sin')] \
+    + [f'{cs}_{a}{r}' for r in BB_RES for a in ('phi', 'psi') for cs in ('cos', 'sin')] + list(WATER_ATOMS)
 KAPPA = 30.0
 LAMBDA_RAMPS = {'KE': ('d_KE', 0.40, 0.70), 'T338': ('d_T338', 0.50, 0.70), 'E339': ('d_E339', 0.55, 0.80),
                 'M341': ('d_M341', 0.45, 0.70)}        # PROVISIONAL (bound basin, AMBER); recalibrate per force field
@@ -126,6 +173,14 @@ def mda_dims(box):
     if b.size == 6:
         return b
     raise ValueError(f'unrecognised box {box}')
+
+
+def _dihedral(p0, p1, p2, p3):
+    """Dihedral angle (rad) of four points."""
+    b0, b1, b2 = p0 - p1, p2 - p1, p3 - p2
+    b1 = b1 / np.linalg.norm(b1)
+    v, w = b0 - np.dot(b0, b1) * b1, b2 - np.dot(b2, b1) * b1
+    return float(np.arctan2(np.dot(np.cross(b1, v), w), np.dot(v, w)))
 
 
 def _kabsch(P, Q):
@@ -193,6 +248,41 @@ class SrcCalc:
         self.ref_ca = ca_ref - self.ref_core_c
         self.ref_lig = lig_ref[np.searchsorted(self.i_lig, self.i_lig_heavy)] - self.ref_core_c
         self.ref_site = (self.m_lig[:, None] * lig_ref).sum(0) - self.ref_core_c
+        self._init_wide(u, lig_resname)
+        self.ref_frag = {f: self.ref_lig[r].mean(0) for f, r in self.frag_rows.items()}   # sub-site centres
+
+    def _init_wide(self, u, ln):
+        hn = [str(n) for n in u.atoms.names[self.i_lig_heavy]]
+        row = {n: k for k, n in enumerate(hn)}                       # ligand atom name -> row of lig_h
+        self.frag_rows = {f: np.array([row[n] for n in names]) for f, names in LIG_FRAGS.items()}
+        self.tors_rows = {t: [row[n] for n in names] for t, names in LIG_TORS.items()}
+        sel = lambda r, names: (u.select_atoms(f'protein and resid {r} and not name H* N CA C O') if names == '*'
+                                else u.select_atoms(f'protein and resid {r} and name {names}')).indices
+        # protein atoms placed next to their own CA (whole protein); one list, then slices
+        groups = {}
+        for r in POCKET_RES:
+            groups[('res', r)] = u.select_atoms(f'protein and resid {r} and not name H*').indices
+        for k, (a, b) in SC_PAIRS.items():
+            groups[(k, 0)], groups[(k, 1)] = sel(*a), sel(*b)
+        for r, names in CHI1.items():
+            groups[('chi', r)] = np.array([self._single(u, f'protein and resid {int(r[1:])} and name {n}') for n in names])
+        for r in BB_RES:
+            groups[('phi', r)] = np.array([self._single(u, f'protein and resid {r - 1} and name C')] + [
+                self._single(u, f'protein and resid {r} and name {n}') for n in ('N', 'CA', 'C')])
+            groups[('psi', r)] = np.array([self._single(u, f'protein and resid {r} and name {n}') for n in
+                                           ('N', 'CA', 'C')] + [self._single(u, f'protein and resid {r + 1} and name N')])
+        for k, v in WATER_ATOMS.items():
+            groups[('w', k)] = (np.array([self.i_M341[0], self.i_M341[1], self.i_E339O]) if v is None else sel(*v))
+        for k, g in groups.items():
+            if len(g) == 0:
+                raise ValueError(f'src_orderp: empty atom group {k}')
+        self.w_idx = np.concatenate(list(groups.values()))
+        res_of = dict(zip(u.atoms.indices, u.atoms.resids))
+        self.w_ca = np.array([self._res_ca[res_of[i]] for i in self.w_idx])
+        off = np.cumsum([0] + [len(g) for g in groups.values()])
+        self.w_sl = {k: slice(off[j], off[j + 1]) for j, k in enumerate(groups)}
+        self.res_sl = slice(off[0], off[len(POCKET_RES)])           # the pocket residues come first in groups
+        self.res_off = off[:len(POCKET_RES) + 1]
 
     @staticmethod
     def _single(u, s):
@@ -289,9 +379,51 @@ class SrcCalc:
         d_aC = dist(ca[self._res_ca[310]], ca[self._res_ca[295]])
         d_Ploop = dist(ca[self._res_ca[278]], ca[self._res_ca[404]])
         d_DFG = dist(P[self.i_CZ_F405], ca[self._res_ca[310]])
-        return [d, w_TB, d_KE, w_KE, d_T338, w_T338, d_M341_N, d_M341_O, d_E339, *rel, lig_rmsd, n_contact,
+        core = [d, w_TB, d_KE, w_KE, d_T338, w_T338, d_M341_N, d_M341_O, d_E339, *rel, lig_rmsd, n_contact,
                 w_lig, w_site, d_aC, rmsd['aC'], rmsd['Ploop'], rmsd['Aloop'], d_Ploop, d_DFG, cos_tilt,
                 d_clear, w_T338_ins]
+        return core + self._wide(pos, dims, ca, lig_h, com_lig, lig_f, wpos, c, R, cd, r_lp)
+
+    def _wide(self, pos, dims, ca, lig_h, com_lig, lig_f, wpos, c, R, cd, r_lp):
+        """Columns 25+ (CV_NAMES after CV_NAMES_CORE)."""
+        anc = ca[self.w_ca]
+        X = anc + minimize_vectors(pos[self.w_idx] - anc, dims)         # protein atoms whole (next to own CA)
+        sl = self.w_sl
+        out = []
+        # ligand - residue min heavy-atom distance: residues brought to the image nearest the ligand COM
+        A = com_lig + minimize_vectors(X[self.res_sl] - com_lig, dims)
+        dm = cd(lig_h, A).min(0)
+        out += [min(float(dm[self.res_off[j]:self.res_off[j + 1]].min()), D_RES_CAP) for j in range(len(POCKET_RES))]
+        # per fragment: protein contacts, hydration, waters at its bound sub-site, RMSD (protein frame)
+        m = r_lp < 1.0
+        cw = np.zeros_like(r_lp)
+        cw[m] = _rational(r_lp[m], 0.45, 6, 12)
+        cont = cw.sum(1)
+        r_lw = cd(lig_h, wpos)
+        out += [float(cont[rows].sum()) for rows in self.frag_rows.values()]
+        out += [float(_sig(r_lw[rows].min(0) - R_LIG_WATER).sum()) for rows in self.frag_rows.values()]
+        for f in self.frag_rows:
+            sub = self.ref_frag[f] @ R.T + c
+            out.append(float(_sig(cd(sub[None], wpos)[0] - R_FRAG_SITE).sum()))
+        out += [float(np.sqrt(((lig_f[rows] - self.ref_lig[rows]) ** 2).sum(1).mean())) for rows in self.frag_rows.values()]
+        # ligand torsions
+        for rows in self.tors_rows.values():
+            a = _dihedral(*lig_h[rows])
+            out += [np.cos(a), np.sin(a)]
+        # side-chain pairs (same molecule, already whole)
+        for k in SC_PAIRS:
+            out.append(float(cd(X[sl[(k, 0)]], X[sl[(k, 1)]]).min()))
+        for r in CHI1:
+            a = _dihedral(*X[sl[('chi', r)]])
+            out += [np.cos(a), np.sin(a)]
+        for r in BB_RES:
+            for k in ('phi', 'psi'):
+                a = _dihedral(*X[sl[(k, r)]])
+                out += [np.cos(a), np.sin(a)]
+        # waters H-bonded to polar pocket atoms (wpos: prefiltered around the site and the ligand)
+        for k in WATER_ATOMS:
+            out.append(float(_sig(cd(X[sl[('w', k)]], wpos).min(0) - R_HB_WATER).sum()))
+        return [float(x) for x in out]
 
 
 _IDX = {n: i for i, n in enumerate(CV_NAMES)}

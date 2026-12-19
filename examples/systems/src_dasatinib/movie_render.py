@@ -145,8 +145,9 @@ cmd.clip('slab', 400)
 v = list(cmd.get_view())
 cmd.set_view(v)
 last = LAST or n
-for s in range(FIRST, last + 1):
+STEP = int(os.environ.get('STEP', 1))
+for s in range(FIRST, last + 1, STEP):
     cmd.frame(s)
     cmd.ray(W, H)
-    cmd.png(f'{M}/png/{s:05d}.png', dpi=150)
+    cmd.png(f'{M}/png/{(s - FIRST) // STEP:05d}.png', dpi=150)
 print(f'rendered states {FIRST}-{last} of {n} -> {M}/png')

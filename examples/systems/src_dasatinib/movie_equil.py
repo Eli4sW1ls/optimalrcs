@@ -167,6 +167,7 @@ def compose(run, out, fps=25):
     from PIL import Image, ImageDraw, ImageFont
     meta = json.load(open(f'{run}/movie/meta.json'))
     frames = sorted(f for f in os.listdir(f'{run}/movie/png') if f.endswith('.png'))
+    step = max(1, round(len(meta['t']) / len(frames)))   # movie_render STEP: every step-th state was rendered
     im0 = Image.open(f'{run}/movie/png/{frames[0]}')
     W, H = im0.size
     SH = int(H * 0.26)                                   # strip height
@@ -205,12 +206,12 @@ def compose(run, out, fps=25):
         canvas.paste(im, (0, 0))
         canvas.paste(strip, (0, H))
         d = ImageDraw.Draw(canvas)
-        t = meta['t'][min(k, len(meta['t']) - 1)]
+        t = meta['t'][min(k * step, len(meta['t']) - 1)]
         for e in ext:
             xx = e.x0 + (e.x1 - e.x0) * t / tc[-1]
             d.line([(xx, H + SH - e.y1), (xx, H + SH - e.y0)], fill='#1a1a19', width=2)
         d.text((int(W * 0.02), int(H * 0.03)), f't = {t:5.1f} ns', fill='#1a1a19', font=font)
-        d.text((int(W * 0.02), int(H * 0.085)), 'c-Src–dasatinib, bound basin: 100 ns unbiased NPT MD', fill='#52514e',
+        d.text((int(W * 0.02), int(H * 0.085)), f'c-Src–dasatinib, bound basin: {tc[-1]:.0f} ns unbiased NPT MD', fill='#52514e',
                font=small)
         d.text((int(W * 0.02), int(H * 0.12)), 'OPLS-AA/L + TIP4P, 300 K; protein + ligand shown, 1 ns running mean',
                fill='#52514e', font=small)

@@ -33,7 +33,8 @@ if [ ! -f "$G/grompp.mdp" ]; then
   echo System | gmx trjconv -f "$E/prod.cpt" -s "$E/prod.tpr" -pbc mol -o "$G/conf.gro" > /dev/null 2>&1
   echo "gromacs_input from $E ($(head -1 "$COMMON" | cut -c1-70))"
 fi
-cp "$HERE/src_orderp.py" "$HERE/aire/infinit.sbatch" "$D/"
+cp "$HERE/src_orderp.py" "$HERE/aire/infinit.sbatch" "$HERE/aire/basin_check.py" "$HERE/aire/basin_check.sh" \
+   "$HERE/aire/basin_check.sbatch" "$D/"
 
 R="$D/$BS"; [ -e "$R/infretis.toml" ] && { echo "$R exists: not overwriting"; exit 1; }
 mkdir -p "$R"

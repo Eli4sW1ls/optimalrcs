@@ -60,13 +60,13 @@ The cancer-target application from [docs/biological_applications.md](../../../do
 | `make_index.py` | Index groups: thermostat groups plus the pull groups `Hinge_NO` / `LIG_NN1` (the paper's d). |
 | `run_equil.sh` | EM → NVT 200 ps (restrained) → NPT 1 ns (restrained) → NPT 2 ns (free) → bound-basin production 20 ns (`STOP_AFTER=relax` skips the production). |
 | `mdp/` | `_common.inc` (PME, 1.0 nm, h-bonds), stage mdps, `infretis.mdp` (md-vv, as the trypsin runs; no `ref-t`/`gen-vel`/`continuation`, which infretis sets), `pull_d.inc` (constant-velocity pulling along d). |
-| `src_orderp.py` | Order parameter + 25-column CV pool (class `SrcDasatinibCV`; CLI `eval`, which also writes `lam_global`). order.txt = λ + the 25 CVs. λ is the single global λ by default (`lam = "global"`, see "One λ for the whole unbinding"); `lam = "<CV name>"` is for tests. Works on both builds. |
-| `opls/` | Tiwary's model, OPLS-AA/L + TIP4P (see "OPLS-AA/L + TIP4P build"): `dasatinib_opls_SI.txt` (the JCTC 2014 SI topology as text), `make_lig_opls.py` → `LIG_OPLS/` (ligand itp), `build_opls.sh`, `mdp/` (`_common_opls.inc`, `prod100.mdp`), `run_equil_opls.sh` + `equil_opls.sbatch` (100 ns equilibration, WS or Aire). |
+| `src_orderp.py` | Order parameter + 146-column CV pool (class `SrcDasatinibCV`; CLI `eval`, which also writes `lam_global`). order.txt = λ + the 146 CVs: the 25 hand-picked ones (columns 0–24, unchanged) and a wide pool added 14 Dec 2026 before b1 (columns 25–145: per-residue ligand distances, per-fragment contacts, hydration, sub-site waters and RMSD, ligand torsions, kinase switches, χ1 and hinge/DFG backbone dihedrals as cos/sin, waters at K295/E310/D404/hinge). About 18 ms per frame. λ is the single global λ by default (`lam = "global"`, see "One λ for the whole unbinding"); `lam = "<CV name>"` is for tests. Works on both builds. |
+| `opls/` | Tiwary's model, OPLS-AA/L + TIP4P (see "OPLS-AA/L + TIP4P build"): `dasatinib_opls_SI.txt` (the JCTC 2014 SI topology as text), `make_lig_opls.py` → `LIG_OPLS/` (ligand itp), `build_opls.sh`, `mdp/` (`_common_opls.inc`, `prod100.mdp`), `run_equil_opls.sh` + `equil_opls.sbatch` (bound-basin equilibration, 100 → 500 ns, WS or Aire). |
 | `build_opls/` | Output of `prep_system.py --chain A --keep-c345 --skip-acpype --out build_opls`. |
-| `aire/` | Aire HPC: `AIRE.md` (steps), `prep_infinit.sh` + `infinit_template.toml` + `infinit.sbatch` (one per-basin infinit run on the global λ, chained, restart-safe), `staple.sbatch` + `patch_restart.py` + `infretis_aire.toml` (the full StapleTIS run, adapted from the trypsin job). |
+| `aire/` | Aire HPC: `AIRE.md` (steps), `prep_infinit.sh` + `infinit_template.toml` + `infinit.sbatch` (one per-basin infinit run on the global λ, chained, restart-safe), `basin_check.py` + `basin_check.sh` + `basin_check.sbatch` (unbiased MD continued from reactive path ends: metastability verdict + staple seeds through each basin, packaged as infretis paths), `staple.sbatch` + `patch_restart.py` + `infretis_aire.toml` (the full StapleTIS run, adapted from the trypsin job). |
 | `plot_trajectory.py` | Analysis figures of the equilibration + production run → `figures/src_timeseries.png`, `src_water_bridge.png`, `src_rmsf.png` (test env). |
 | `render_3d.py`, `annotate_3d.py` | 3D images of the AMBER build (`runs/equil1/prod_whole.gro`) → `figures/src_3d_overview.png`, `src_3d_pocket.png`, `src_3d_box.png`. `pymol -cq render_3d.py` ray-traces the bare structure to `figures/raw/` (gitignored) with the label layout projected to pixels; `python annotate_3d.py [--pt 15]` (test env) draws the labels with matplotlib at a fixed point size (15 pt at 200 dpi), de-overlaps them and crops. |
-| `movie_equil.py`, `movie_render.py` | Movie of the OPLS 100 ns bound-basin run → `figures/src_equil_movie.mp4` (20 s, 1 frame per 200 ps, 1 ns running mean, protein + dasatinib). `python movie_equil.py prep` (unwrap without a tpr, fit on the kinase core, exit direction) → `pymol -cq movie_render.py` (~50 min for 501 frames) → `python movie_equil.py compose` (time, λ and d_KE strips, ffmpeg). The arrow is the mean open direction of the cleft from the ligand (ray casting over 11 frames; one opening, rimmed by P-loop 273–275 and 343–348): the solvent front, a geometric guide, not a computed exit path. |
+| `movie_equil.py`, `movie_render.py` | Movie of the OPLS 500 ns bound-basin run → `figures/src_equil_movie.mp4` (20 s, 1 frame per ns, 1 ns running mean, protein + dasatinib). `python movie_equil.py prep` (unwrap without a tpr, fit on the kinase core, exit direction; 2501 frames at 0.2 ns) → `STEP=5 pymol -cq movie_render.py` (renders every 5th state, ~12 min for 501 frames) → `python movie_equil.py compose` (time, λ and d_KE strips, ffmpeg). The arrow is the mean open direction of the cleft from the ligand (ray casting over 11 frames; one opening, rimmed by P-loop 273–275 and 343–348): the solvent front, a geometric guide, not a computed exit path. |
 | `make_infretis_input.sh`, `infretis_template/` | Assemble `gromacs_input/` + a StapleTIS `infretis.toml` from an equilibrated run. |
 
 ## Quick start
@@ -100,7 +100,7 @@ Built 8 Dec 2026 in `opls/` and `runs/opls_build/`. This is the force field of T
 | dasatinib | the JCTC 2014 SI topology, transcribed by `opls/make_lig_opls.py`. Neutral, 59 atoms, charge sum 0, 62 bonds, 134 1-4 pairs, 107 angles, 148 RB dihedrals, 17 impropers. Checked by graph isomorphism: every bond, angle and proper dihedral of the molecule has exactly one SI entry, and every improper sits on a bonded centre. The SI heavy-atom names are the 3G5D names, so `N`/`N1` (the paper's d) are the same atoms. Type names are prefixed `dasa_`. | yes |
 | structure | 3G5D **chain A**, residues 258–533, loops 277–279, 298–302, 411–423 built (pdbfixer). **Cys345 kept** (`--keep-c345`). | chain A as their numbering implies; loops by Prime there |
 | crystal waters | none | yes ("all non-protein molecules removed") |
-| protonation | His319/384 HISE, His492 HISH (pdb2gmx H-bond network; same as the AMBER build), charged termini, protein charge −5 | method equivalent; their states not stated |
+| protonation | His319/384 HISE, His492 HISH, all Asp/Glu/Lys/Arg charged, Cys/Tyr neutral, charged termini (NH₃⁺ at the cut 258, COO⁻ at the native end 533), protein charge −5. Motivation in "Protonation and charges" below. | method equivalent; their states not stated |
 | box, ions | rhombic dodecahedron, 1.4 nm clearance; 16,205 TIP4P, 53 Na⁺ / 48 Cl⁻ (0.15 M + neutralising); 69,408 particles | similar volume; they used a 7 × 7 × 8 nm box |
 | non-bonded | LJ potential-switch 0.9–1.0 nm, PME order 4 with a 0.10 nm grid, `ewald-rtol` 1e-5, dispersion correction EnerPres | LJ "switched off at 1.0 nm" as theirs. GPU PME only does order 4, so their order 6 / 1.4 nm real space is replaced by a finer grid. |
 | ensemble | NPT, V-rescale (τ_T = 1 ps) + C-rescale, 2 fs, h-bond constraints | they ran NVT production; see "Simulation settings" |
@@ -114,19 +114,49 @@ Tested on the laptop (8 Dec 2026):
 - `-update gpu` is not possible: GPU update does not support the TIP4P virtual sites, so update and constraints run on the CPU. Give the job 8 cores.
 - Timing on the laptop is meaningless (the GPU was shared with 7 other mdruns).
 
-### The 100 ns equilibration job
+### Protonation and charges (checked 14 Dec 2026)
+
+pdb2gmx picked the His tautomers from the H-bond network. PROPKA 3 (`envs/pastime`, on chain A with the built loops, without ligand) and the crystal H-bond partners agree with every choice at pH 7.4:
+
+| residue | PROPKA pKa | crystal partners (3G5D chain A) | state | why |
+|---|---|---|---|---|
+| His319 | 5.0 | ND1 accepts from backbone N of 320/321 (3.3/3.0 Å) | HISE (neutral) | ND1 must be the acceptor, so H on NE2 |
+| His384 (HRD) | 6.6 | ND1 accepts from backbone N of 386/387; NE2 donates to A403 O (2.8 Å) | HISE | the conserved HRD-His geometry of active kinases; ~13 % charged at pH 7.4 |
+| His492 | 7.5 | ND1–E489 OE2 2.8 Å (salt bridge); NE2–M481 O 2.8 Å | HISH (+1) | both N donate; the E489 salt bridge favours the charged form. 30 Å from the pocket |
+| Asp/Glu | all ≤ 6.4 (E454 6.4, D444 5.6, D386 5.5, E310 5.4) | | charged | E310 (salt bridge with K295, pKa 12.1) and the DFG D404 (3.3), both 3–4 Å from dasatinib, are firmly charged |
+| Lys/Arg, Cys, Tyr | Lys ≥ 9.6, Arg ≥ 10, Cys ≥ 9.8, Tyr ≥ 9.5 | | standard | |
+| N-terminus (Asp258) | 7.8 | | NH₃⁺ | an artificial cut (residues 248–257 of the construct are disordered); 17 Å from the ligand |
+| C-terminus (Leu533) | 1.8 | | COO⁻ | the native C-terminus of c-Src; 24 Å from the ligand |
+| dasatinib | piperazine N4 ≈ 6.8 | points into solvent | neutral | as Mondal/Tiwary; `--lig-charge 1` for a check |
+
+Charge count: −(11 Asp + 27 Glu + C-term) + (15 Lys + 17 Arg + His492 + N-term) = −5, as `qtot` in the topology.
+
+Other modelling choices:
+- **Unphosphorylated Tyr416**, as in 3G5D and Tiwary's model. The A-loop is disordered and the crystal construct is not phosphorylated.
+- **Cys345 kept** in the OPLS build (engineered S345C of 3G5D, as Tiwary et al.). The AMBER build reverted it; see "Structure choices".
+- **No Mg²⁺/ATP**, as in the crystal and in Tiwary's model.
+- **Built loops** 277–279 (P-loop tip), 298–302 (β3–αC) and 411–423 (A-loop) from SEQRES with pdbfixer. The closest built atom is 8 Å from dasatinib.
+- **Uncapped terminus at 258:** an ACE cap would be more faithful to the longer construct. It sits 17 Å from the pocket in the C-lobe-facing N-terminal strand, so the charge is not expected to matter. Tiwary did not state theirs.
+
+**Would CHARMM-GUI decide the same?** For the parts that matter, yes; for the rest it depends on what you tick.
+- Missing residues: it models internal gaps (GalaxyFill), as pdbfixer did here. Different tools give different A-loop conformations; ours relaxes and is tracked by `rmsd_Aloop`.
+- Asp/Glu/Lys/Arg, terminal patches (NTER/CTER, or ACE/CT3 if chosen) and the neutral ligand: the same as here, unless changed by hand.
+- Histidines: to my knowledge it does not choose tautomers from the H-bond network or a pKa calculation; it uses one default (HSD) unless each His is set by hand. That would give His319 and His384 the wrong tautomer (both need H on NE2 above) and His492 neutral. So our build is the more careful one here; a CHARMM-GUI user would have to set HSE/HSE/HSP by hand to match it. (Not verified against its current documentation.)
+- Force field: CHARMM-GUI targets CHARMM36m/CGenFF (it can also write AMBER and OPLS-AA/M inputs); here the force field is fixed by Tiwary's OPLS-AA/L model.
+
+### The bound-basin equilibration (100 ns, extended to 500 ns)
 
 `runs/opls_build/` is self-contained (`conf.gro`, topology, `mdp/`, `src_orderp.py`, `run_equil_opls.sh`, `equil_opls.sbatch`).
 
 `run_equil_opls.sh` runs these stages:
 - EM, then NVT 200 ps (restrained), then NPT 1 ns (restrained), then NPT 2 ns (free);
-- then **100 ns NPT**, writing all atoms every 100 ps (1000 frames, about 0.3 GB) and energies every 10 ps;
+- then **NPT production**, writing all atoms every 100 ps and energies every 10 ps. First 100 ns; extended on Aire to **500 ns** (`PROD_NS=500`; the job extends `prod.tpr` with `convert-tpr` and keeps `prod_100ns.tpr`, `cvs_prod_100ns.txt`). 5001 frames, 1.2 GB;
 - then the CV pool + global λ of every frame → `cvs_prod.txt`, plus a summary: percentiles, salt-bridge closed fraction, and openings longer than 1 ns.
 
 How the script finds its place:
 - A stage is finished only when `<stage>.done` exists. The `.gro` is not used as the marker, because mdrun also writes it when stopped by `-maxh` or a signal.
 - `prod` continues from `prod.cpt`.
-- Exit codes: 0 done, 3 checkpointed before 100 ns, 4 STOP.
+- Exit codes: 0 done, 3 checkpointed before `PROD_NS`, 4 STOP.
 
 Aire (one L40S, 8 cores, 24 h jobs, chained like `aire/infinit.sbatch`; expect one or two jobs):
 
@@ -144,11 +174,13 @@ cd <copy of runs/opls_build> && systemd-run --user --scope screen -dmS srcopls b
   'PY=~/anaconda3/envs/test/bin/python ./run_equil_opls.sh . -ntmpi 1 -ntomp 8 -nb gpu -pme gpu -bonded gpu > equil.out 2>&1'
 ```
 
-What to read from it, before any path sampling on this model:
-- **Salt-bridge occupancy.** In amber99sb-ildn/TIP3P over 20 ns it was closed 96 % of the time, with one 2 ns opening. If OPLS keeps it closed much longer, that is the known OPLS salt-bridge bias, and it sets the 1 → 2 rate.
-- **λ_A of the global λ.** The AMBER bound basin gives p99 0.04 and max 0.20. Recalibrate on these 100 ns.
-- **Drift:** `rmsd_Aloop` (a modelled loop) and `rmsd_Ploop`.
-- **Starting frames:** take the seeds of the state-1 infinit run from the last 50 ns.
+**Results (OPLS, 500 ns, analysed 14 Dec 2026; statistics over t ≥ 10 ns).** Aire L40S, 235 ns/day; 300.0 K, 1.1 bar.
+- **Stays bound and active-like.** Core Cα RMSD 0.08–0.10 nm. Ligand centroid within 0.07 nm of its 10 ns position. `d` max 0.37 nm, `d_clear` max 0.33 nm. Hinge and T338 H-bonds hold (`d_T338` max 0.49, `d_E339` max 0.46, M341 max 0.40 nm). No inserted T338 water (`w_T338_ins` p99 0.11).
+- **Salt bridge K295–E310 closed 93.9 %** of the time (AMBER 20 ns: 96 %). Openings are flickers: the longest above 0.40 nm lasts 1.2 ns, max `d_KE` 0.67 nm. They cluster in time: 67–80 ns, 280–290 ns and **400–450 ns** (124 of the 297 open frames). During an opening αC moves slightly (`d_aC` median 1.11 → 1.19 nm, max 1.28; corr(`d_KE`, `d_aC`) = 0.56), `d_T338` does not (corr 0.03). So no OPLS salt-bridge over-stabilisation, and no state 2 (`d_KE` ≳ 0.7 with αC out) in 500 ns.
+- **Slow side motions, all far from the pocket and saturated:** the C-terminal tail 520–533 moves 0.45–0.6 nm and then fluctuates (no SH2 partner; see 1Y57 below). The end of αI gains a helical turn within the first 100 ns (i→i+4 H-bond fraction of 500–520: 0.37 → 0.45, flat afterwards). `d_Ploop` 1.27 nm in the first 100 ns, ≈ 1.0 nm afterwards. `rmsd_Aloop` median 0.34–0.56 nm per 100 ns block, without trend. αC (301–315) i→i+4 H-bond fraction drifts from 0.59 to 0.41 (a register shift at its N-terminal end; `d_aC` is flat).
+- **Global λ:** see "Calibration on the OPLS bound basin" in "One λ for the whole unbinding".
+- **Start frame for b1:** `prod.cpt` (500 ns; with velocities): λ = −0.474, `d_KE` 0.262, `d_T338` 0.294 nm, i.e. a typical bound frame.
+- Movie: `figures/src_equil_movie.mp4` (0–500 ns); the 100 ns version is `figures/src_equil_movie_100ns.mp4`.
 
 ## Choices and differences from Tiwary et al. 2017
 
@@ -328,17 +360,17 @@ Values from Mahoney & Jorgensen 2001, González & Abascal 2010, Vega & Abascal 2
   - Dasatinib is a type I inhibitor and binds DFG-in, αC-in.
   - 3G5D shows that state: the K295–E310 salt bridge is formed (NZ···CD 4.2 Å in chain A; 3.0 Å/3.5 Å O–N in chains B/A, see the table above), which needs αC-in.
   - The A-loop 411–423 is disordered, i.e. not the ordered inactive A-loop.
-  - In the 100 ns OPLS run the salt bridge stays closed 95 % of the time and the hinge H-bonds hold, so the model stays in this conformation.
+  - In the 500 ns OPLS run the salt bridge stays closed 94 % of the time (openings ≤ 1.2 ns) and the hinge H-bonds hold, so the model stays in this conformation.
 - **1Y57 is a different structure, for a different question.**
   - It is the human SH3–SH2–kinase construct (unphosphorylated, 1.91 Å; Cowan-Jacob et al., *Structure* 13, 861, 2005) with **MPZ**, a des-methyl analogue of **imatinib** (Gleevec; DrugBank DB04739).
   - It is the reference **active** Src structure; its C-terminal tail binds a hydrophobic pocket on the C-lobe.
   - MPZ is relevant to cancer only as an imatinib analogue (research compound, not a drug). Imatinib targets BCR-ABL, KIT and PDGFR and binds Src weakly. In 1Y57 it binds an active-like Src, which Cowan-Jacob et al. linked to imatinib's selectivity.
   - It is used as the active end state in the Src activation studies (Shukla, Meng, Roux, Pande, *Nat. Commun.* 5, 3397, 2014: Folding@home + MSM from 2SRC inactive to 1Y57 active; Meng, Shukla, Pande, Roux, *PNAS* 113, 9193, 2016: transition-path analysis of that MSM), and next to 3G5D as a receptor for dasatinib and PP1 binding (Shinobu, Re, Sugita).
-  - It is not a dasatinib complex, so it is not a starting structure for this unbinding study. It does explain the C-terminal tail drift in our kinase-domain-only model: without the SH2 domain, the tail (520–533) has no partner and moved ~1 nm in the 100 ns OPLS run, 3 nm from the pocket.
+  - It is not a dasatinib complex, so it is not a starting structure for this unbinding study. It does explain the C-terminal tail drift in our kinase-domain-only model: without the SH2 domain, the tail (520–533) has no partner and moved 0.5–1 nm in the first 100 ns of the OPLS run, 3 nm from the pocket, then only fluctuated up to 500 ns.
 - **Other Src–dasatinib(-analogue) entries:** 3QLG (L317I mutant + dasatinib), 4YBJ/4YBK/4YC8 (chicken c-Src with type II and αC-out dasatinib analogues, Kwarcinski et al. 2016), 6E6E (covalent dasatinib-derived inhibitor, bent P-loop).
 - **Chain B over chain A:** see the table. Same pose, three fewer modelled residues. Their numbering points to chain A, so use chain A for an exact reproduction.
 - **Loops built rather than left open:** open gaps would add six artificial charged termini (two per gap), two of them about 0.7 nm from the ligand (the P-loop gap 277–279). The built residues come from the 3G5D SEQRES (= UniProt P00523), and they too built the loops. The A-loop (411–423) conformation is a guess in both cases; its slow drift is tracked by `rmsd_Aloop`.
-- **S345C reverted:** experiments on the wild-type enzyme are the reference. The effect is expected to be small (solvent side of the hinge), but it is untested.
+- **S345C reverted in the AMBER build only** (the OPLS build keeps Cys345, as Tiwary): experiments on the wild-type enzyme are the reference. The effect is expected to be small (solvent side of the hinge), but it is untested.
 - **Neutral dasatinib:** the same as theirs. The piperazine N4 (pKa ≈ 6.8) is about 20 % protonated at pH 7.4 and points into the solvent. `--lig-charge 1` is available for a check.
 
 ### Simulation settings
@@ -391,7 +423,7 @@ The thresholds below are **provisional**. They come from the 20 ns bound basin (
 
 | stage | goal | A | B | λ (interfaces) | CVs for analysis and the committor fit |
 |---|---|---|---|---|---|
-| 0. bound basin (done, 20 ns) | λ_A, CV baselines, slow side motions | — | — | — | all; gives the percentiles used below |
+| 0. bound basin (done: AMBER 20 ns; OPLS 500 ns, see "The bound-basin equilibration") | λ_A, CV baselines, slow side motions | — | — | — | all; gives the percentiles used below |
 | 1. per-basin infinit runs on the global λ (`aire/AIRE.md`), plus unbiased basin checks from their path ends | order of events, state definitions, branching, exit channels, initial paths, commitment test for B | — | — | — | all |
 | 2. step 1 → 2, the salt-bridge "water switch" | committor test of the paper's central claim | state 1: `d_KE` < 0.35 (bound: 0.28 / 0.39 / 0.47 / 0.53; the one 2 ns opening lies above 0.35) with `d` < 0.36 | state 2: `d_KE` ≳ 0.7 **and** `w_KE` ≥ 1 **and** αC out (`rmsd_aC` > 0.35 or `d_aC` beyond its bound max of 1.23) | `d_KE` | `d_KE`, `w_KE`, `d_aC`, `rmsd_aC`, `d_DFG`, `w_site`, `w_TB`. Order check: `d_T338`, `w_T338`. Side motions: `rmsd_Ploop`, `rmsd_Aloop`. Stays bound: `d` |
 | 3. step 2 → 3, water at the gatekeeper | does the inserted T338 water carry the committor? | state 2 (from stage 2) | state 3: `d_T338` ≥ 0.6 (bound max 0.54) **with** an inserted water (`w_T338_ins` ≥ 0.5) | `d_T338` | `d_T338`, `w_T338`, `w_T338_ins`, `d_E339`, `w_site`, `w_lig`, `lig_rmsd`, `cos_tilt`. Whether the salt bridge stays open: `d_KE`, `w_KE` |
@@ -432,12 +464,28 @@ The thresholds below are **provisional**. They come from the 20 ns bound basin (
 
 | configuration | λ |
 |---|---|
-| bound basin | −0.30 (AMBER 20 ns: p99 0.04, max 0.20) |
+| bound basin | ≈ −0.46 (OPLS 500 ns: p50 −0.46, p95 −0.32, p99 −0.12, max 0.41; AMBER 20 ns: p99 0.04, max 0.20) |
 | salt bridge open (state 2) | ≈ 1 |
 | plus T338 broken (state 3) | ≈ 2 |
 | one hinge contact gone, E339 or M341 (4 or 5) | ≈ 3.2 |
 | both gone / on the protein surface | 4 |
 | **committed unbound** | **λ ≥ 5 ⇔ `d_clear` ≥ 0.80 nm**, exactly |
+
+**Calibration on the OPLS bound basin** (500 ns, t ≥ 10 ns, 4901 frames at 100 ps; 14 Dec 2026).
+
+| quantity | p50 | p95 | p99 | max | ramp start a_k |
+|---|---|---|---|---|---|
+| λ | −0.463 | −0.324 | −0.119 | 0.407 | |
+| `d_KE` | 0.269 | 0.422 | 0.502 | 0.668 | 0.40 |
+| `d_T338` | 0.298 | 0.335 | 0.392 | 0.491 | 0.50 |
+| `d_E339` | 0.352 | 0.387 | 0.407 | 0.462 | 0.55 |
+| max(`d_M341_N/O`) | 0.318 | 0.351 | 0.367 | 0.402 | 0.45 |
+| `d_clear` | 0.285 | 0.305 | 0.313 | 0.325 | 0.45 |
+
+- **The ramps still fit.** Every ramp start except KE lies above the basin maximum, so in the basin λ moves only through the ε slopes and the salt-bridge flicker. The KE ramp starts at the basin's p94: the λ tail above −0.2 (2 % of frames) consists only of salt-bridge flickers (`d_KE` median 0.50 there, `d_T338` unchanged). That is intended: the first step's progress coordinate starts inside the basin.
+- **λ_A = −0.32 for b1** (p95; what `prep_infinit.sh … auto` gives). p95 per 100 ns block: −0.38, −0.38, −0.29, −0.39, −0.19, so pool, don't take one window. Upward crossings counted at 100 ps frames: 0.28 per ns at −0.32, 0.57 per ns at −0.40 (lower bounds; the flickers are single frames). If `lam_check.txt` shows too few crossings at the 0.2 ps infretis frames, use p90 = −0.40. Not above −0.30.
+- **λ_B = 0.80 for b1** stays: the highest flicker reached 0.41 (`d_KE` 0.67 nm, ligand in place).
+- The AMBER guess λ_A ≈ 0.1 is outside the OPLS basin (0.12 % of frames), so it is dropped.
 
 **Why this form:**
 - **Order-agnostic.**
@@ -471,9 +519,19 @@ The thresholds below are **provisional**. They come from the 20 ns bound basin (
 - Only the trajectories can tell. With the λ above both cases are monotone, so they are not a problem for the sampling.
 - The real risk is two routes separated by a barrier that λ does not see (condition 4 of the plan). Check it with the CV pool along the reactive paths of each infinit run.
 
+**Several routes at the same λ: is 1 → 3 really different from 1 → 2 → 3?** (14 Dec 2026)
+- *Is αC out in both 2 and 3?* Probably, but it is not established. Tiwary et al. defined the states by clustering in (d, w) from metadynamics; "salt bridge broken, αC out" is their structural reading of state 2, and state 3 is defined by the water at T338. Table S2 says that state 3 never returns to 1 directly (k₃₁ = 0) and goes back to 2 fast (k₃₂ = 82 s⁻¹). That fits a state 3 that still has the salt bridge broken, i.e. "2 plus a broken T338 H-bond".
+- *Then 1 → 3 "skipping" 2 is most likely the same route*, passing through 2's region faster than their lag time. Both orders end at λ ≈ 2 where both bonds are broken, and the global λ, being a sum, gives them the same value there. Nothing in λ distinguishes them, which is what we want for sampling.
+- *When they would be different:* only in the λ ≈ 0–2 window, if "salt bridge open, T338 intact" and "salt bridge closed, T338 broken" were separated by a barrier, so that paths could not switch between them by shooting. Then the sampled ratio would depend on the initial paths. Note that αC out is only a consequence of an open salt bridge (d_aC tracks d_KE, corr 0.56 in the basin), while T338 is not coupled to it (corr 0.03). An order with T338 first would therefore keep αC in.
+- *How to tell from the data:*
+  1. For every reactive infinit path, record which ramp starts first (`d_KE` > 0.40 or `d_T338` > 0.50) and `d_aC` at λ ≈ 1.
+  2. Per interface, plot the crossing points in (s_KE, s_T338). One cloud: one route. Two separated clouds: two channels.
+  3. If two channels: check that shooting moves paths between them (the order label changes along the Markov chain) and seed the full run from both.
+- Comparison with the OPLS bound basin: in 500 ns the salt bridge flickered open hundreds of times, with αC moving out a little each time, and T338 never broke. If the pathways follow the basin's fluctuations, the salt bridge goes first.
+
 **Per-basin infinit runs on this λ:**
-- Basin i: A = λ < λ_A(i), B = λ > λ_B(i), with λ_A(i) just above basin i's λ range and λ_B(i) at the edge of the next level.
-  - First run: λ_A ≈ 0.1 (AMBER; recalibrate on the OPLS 100 ns) and λ_B ≈ 0.8.
+- Basin i: A = λ < λ_A(i), B = λ > λ_B(i), with λ_A(i) inside the top of basin i's λ range (its p95, so crossings are frequent) and λ_B(i) at the edge of the next level.
+  - First run: λ_A = −0.32 (OPLS 500 ns p95, see the calibration above) and λ_B = 0.80.
   - Lower basins count as A, so a return 2 → 1 ends a path as A.
   - Higher levels count as B, so skips end it as B. Label each path end by its λ level and CVs: that is the branching data.
 - Seeds for basin i + 1: the endpoints of the reactive paths of run i. Check each with 5–20 ns unbiased MD that it is metastable; merge the basin if it is not.
@@ -481,7 +539,7 @@ The thresholds below are **provisional**. They come from the 20 ns bound basin (
 - The full StapleTIS run then uses all interfaces at once, from λ_A(1) to 5.
 
 **Provisional:**
-- The ramps (a_k, b_k), ε and `d_clear`* = 0.80 nm come from the AMBER bound basin and Tiwary's descriptions.
+- The ramps (a_k, b_k), ε and `d_clear`* = 0.80 nm come from the AMBER bound basin and Tiwary's descriptions. The OPLS 500 ns basin confirms the ramp starts (calibration table above); the ends b_k and `d_clear`* still need the infinit paths and the commitment test.
 - Tiwary defined his states in (d, w). Whether his states 2–5 sit at our levels 1–4 is a hypothesis, to be checked on the first infinit paths.
 - If a level holds no metastable basin in our force field, it is just a ramp, which is harmless.
 
@@ -546,7 +604,7 @@ Conditions:
 
 Plan (updated 8 Dec 2026: no AWH or pulling; every run on the global λ; Aire steps in `aire/AIRE.md`):
 
-1. **Bound basin:** 100 ns on the OPLS-AA/L + TIP4P build (`opls/equil_opls.sbatch`; AMBER: 20 ns done).
+1. **Bound basin:** 500 ns on the OPLS-AA/L + TIP4P build (`opls/equil_opls.sbatch`; done 12 Dec 2026, analysed 14 Dec; AMBER: 20 ns done).
    - Gives the state-1 distributions of all CVs and λ_A.
    - Also checks the salt bridge and the hinge and T338 H-bonds.
 2. **Per-basin infinit runs** (`aire/prep_infinit.sh`, `aire/infinit.sbatch`): b1 from the bound basin to λ > 0.80, then one run per basin actually reached.
@@ -679,7 +737,7 @@ python plot_trajectory.py && pymol -cq render_3d.py
 | `src_timeseries.png` | `d` and hinge H-bonds, T338/E339, site waters, K295–E310, RMSDs vs the crystal, over 1 ns restrained + 2 ns free NPT + 20 ns production |
 | `src_water_bridge.png` | the bridging water entering at the start of the free relax; distributions of `d` (with λ_A) and `d_T338` (with the crystal value); autocorrelation of the slow CVs |
 | `src_rmsf.png` | per-residue Cα RMSF and mean deviation from the crystal; regions and the pdbfixer-built loops marked |
-| `src_equil_movie.mp4` | OPLS 100 ns bound-basin run: kinase domain + dasatinib, exit direction arrow, λ and d_KE strips with a time cursor (salt-bridge flicker at 67–80 ns) |
+| `src_equil_movie.mp4` | OPLS 500 ns bound-basin run: kinase domain + dasatinib, exit direction arrow, λ and d_KE strips with a time cursor (salt-bridge flickers at 67–80, 280–290 and 400–450 ns). The 100 ns version: `src_equil_movie_100ns.mp4` |
 | `src_3d_overview.png` | kinase domain with lobes, αC, P-loop, hinge, A-loop, built loops and dasatinib (last production frame) |
 | `src_3d_pocket.png` | binding site: K295–E310, T338 + bridging water, E339, M341 hinge H-bonds, DFG, and the CV `d` |
 | `src_3d_box.png` | the solvated system (54,092 atoms, 55 Na⁺ / 50 Cl⁻), front half of the water cut away |

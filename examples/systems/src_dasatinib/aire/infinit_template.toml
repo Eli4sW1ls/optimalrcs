@@ -56,7 +56,7 @@ class = "SrcDasatinibCV"
 module = "../src_orderp.py"
 conf = "../gromacs_input/conf.gro"
 ref = "../gromacs_input/ref.gro"
-lam = "global"                    # order.txt: lambda, then the 25 CVs (the full pool for the committor fit)
+lam = "global"                    # order.txt: lambda, then the 146 CVs of CV_NAMES (25 core + 121 wide pool)
 
 [output]
 data_dir = "./"

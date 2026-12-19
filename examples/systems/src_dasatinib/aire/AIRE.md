@@ -37,7 +37,7 @@ See README "OPLS-AA/L + TIP4P build". It produces `cvs_prod.txt`, which `prep_in
 ## Stage 1: infinit, basin b1
 
 **What it is:**
-- A = λ < λ_A: the bound basin. λ_A = p95 of λ over the last 90 ns. Inside the basin, so crossings are frequent and the [0−] paths stay short; the rate does not depend on where λ_A sits in the basin.
+- A = λ < λ_A: the bound basin. λ_A = p95 of λ after the first 10 ns (OPLS 500 ns run: −0.32; README "Calibration on the OPLS bound basin"). Inside the basin, so crossings are frequent and the [0−] paths stay short; the rate does not depend on where λ_A sits in the basin.
 - B = λ > 0.80: the salt bridge is open, or any other pocket event has happened.
 - 6 workers, 2 per L40S, 3 cores each. Frames every 0.2 ps, path cap 10 ns. md-vv, so no GPU update.
 - infinit places the interfaces itself (pL = 0.3) over `steps_per_iter` = 60, 150, 300, 600 infretis steps.
@@ -62,7 +62,7 @@ SCR=$(ssh aire 'echo $SCRATCH')
 rsync -a runs/src_infinit/ aire:$SCR/src_infinit/
 # env check (interactive, ~5 min): inft, MDAnalysis and the OP
 srun --partition=gpu --gres=gpu:1 --cpus-per-task=8 --time=00:30:00 --pty bash
-module load miniforge/24.7.1 gromacs/2024.4 && conda activate infretis
+module unload gromacs; module load miniforge/24.7.1 gromacs/2024.4/gcc-13.2.0_cuda-12.6.2 && conda activate infretis
 cd $SCRATCH/src_infinit/b1 && which inft && python -c "import MDAnalysis, sys; sys.path.insert(0, '..'); import src_orderp; print('ok')"
 exit
 ssh aire "cd $SCR/src_infinit && sbatch --export=ALL,RUN=b1 infinit.sbatch"
@@ -74,7 +74,7 @@ ssh aire "cd $SCR/src_infinit && sbatch --export=ALL,RUN=b1 infinit.sbatch"
 
 Tested on the laptop (8 Dec 2026, OPLS test frames):
 - `prep_infinit.sh` builds the run.
-- infretis' own set-up accepts it (1 worker, as infinit's first step). Its grompp with md-vv, C-rescale and TIP4P makes the tpr, and the OP returns λ + 25 CVs.
+- infretis' own set-up accepts it (1 worker, as infinit's first step). Its grompp with md-vv, C-rescale and TIP4P makes the tpr, and the OP returns λ + 146 CVs (25 core + the wide pool).
 - A 200-step mdrun of that tpr is clean.
 - Not tested: a whole infinit iteration (too slow on the shared laptop GPU).
 
@@ -88,13 +88,25 @@ ssh aire "cd $SCR/src_infinit/b1 && tail -3 infretis_init.log && grep -m1 interf
 
 ### 4. Afterwards: the next basin
 
-1. **Reactive paths of b1:** the paths in `load/` that reach λ > 0.80, evaluated with the full CV pool (`order.txt`).
-   - Label where each one ended: salt bridge open (level 1), T338 (≈ 2), hinge (≈ 3–4). That gives the branching, including the skips.
-2. **Basin check:** from 2–3 end frames per level, run 5–20 ns of unbiased MD (`run_equil_opls.sh`-style NPT, from the frame with its velocities).
-   - Stays at the level: a metastable basin, which gets its own run.
-   - Falls back or moves on within ns: not a basin. Merge it, i.e. raise λ_B of the run before it.
-3. **Next run:** `aire/prep_infinit.sh runs/opls_build runs/src_infinit b2 <λ_A> <λ_B> <end frame .trr> <time_ps>`.
-   - λ_A from the basin-check MD (p95 of its λ); λ_B at the edge of the next level.
+1. **Reactive paths of b1:** the stored paths that reach λ > 0.80, labelled by their end frame (λ level and stage CVs). That gives the branching, including the skips:
+   ```
+   ssh aire "cd $SCR/src_infinit && module load miniforge/24.7.1 && conda activate infretis && python basin_check.py list . b1"
+   ```
+   - Only rows with `files yes` can be started from. infretis' `delete_old` removes the trajectories of replaced paths (their `order.txt` stays), so **start the checks while b1 is still running or right after**, and pick ends from each level and from each event order that occurs.
+2. **Basin check** (`basin_check.py` + `basin_check.sh` + `basin_check.sbatch`, copied into the campaign by `prep_infinit.sh`): unbiased MD **continued from the path's end frame with its own velocities**, using the engine settings of the infinit runs (md-vv, V-rescale, C-rescale).
+   ```
+   ssh aire
+   cd $SCRATCH/src_infinit && module load miniforge/24.7.1 && conda activate infretis
+   python basin_check.py start . b1/load/<p> b1_check/p<p>         # per chosen path: hard-links its files, writes start.trr
+   sbatch --export=ALL,CHECKS="b1_check/p<p1> b1_check/p<p2> ..." basin_check.sbatch   # up to 6 per job, ~3 h for 10 ns
+   cat b1_check/*/summary.txt
+   ```
+   - seg1: the first `TRR_NS` = 1 ns with x+v every 0.2 ps, the infretis frame stride (~8 GB per check). seg2: up to `TOTAL_NS` = 10 ns, xtc every 1 ps.
+   - Verdict from `summary.txt`: stays at the level (λ p5–p95 inside it in the second half): a metastable basin, which gets its own run. Falls back below λ_A(1) or moves on within ns: not a basin. Merge it, i.e. raise λ_B of the run before it.
+   - **Seeds:** `b1_check/p<p>/path/` is the source path followed by the check's seg1, stored in infretis' load format. It is one continuous MD trajectory (frame 0 of seg1 is the path's end frame, checked on packaging). It crosses λ_B(1), relaxes into the next basin and turns inside it, which covers the λ range that no infinit run covers: b1 stops at 0.80 and b2's [0−] only reaches down from λ_A(2).
+3. **Next run:** `aire/prep_infinit.sh runs/opls_build runs/src_infinit b2 <λ_A> <λ_B> <check>/seg2.gro`, run where the campaign is (on Aire: copy `prep_infinit.sh`, or build on the laptop after `rsync` of the check's `seg2.gro`).
+   - Start frame: the end of a basin check that stayed (`seg2.gro` carries velocities).
+   - λ_A(2) = p95 of λ in the second half of the checks of that level (in `summary.txt`); λ_B at the edge of the next level.
    - `gromacs_input/` is shared and not rebuilt.
 4. Repeat up to the last run, whose λ_B = 5 (committed unbound, `d_clear` ≥ 0.80 nm).
    - Before that run: the commitment test for B. Count rebinding from frames at λ ≈ 5 in 10–50 ns of unbiased MD.
@@ -114,7 +126,12 @@ $BASE/staple.sbatch, patch_restart.py
 
 - **Interfaces:** from λ_A(b1) to 5, with a spacing of about 1.5–2 RMS λ-steps per frame, and interfaces inside every basin.
   - Build them from the union of the infinit interfaces, then check them on the infinit paths as for trypsin (`../../trypsin/seed_staple/check_interfaces.py`, `check_plocs.py`).
-- **`load/`:** one staple per ensemble, cut from the infinit paths (`../../trypsin/seed_staple/make_seeds.py`).
+- **`load/`:** one staple per ensemble, cut from the infinit paths and the basin-check paths together (`../../trypsin/seed_staple/make_seeds.py`, `--src` repeated):
+  ```
+  python make_seeds.py --toml infretis.toml --src ../src_infinit/b1 --src ../src_infinit/b2 ... \
+      $(for d in ../src_infinit/b*_check/*/path; do echo --src $d; done) --dry
+  ```
+  - Coverage per λ range: b_i's paths from λ_A(i) up to λ_B(i); the check paths from λ_B(i) through the next basin; b_{i+1}'s [0−] and higher ensembles from inside that basin upward. Every interface of the full run must lie inside one of them; `--dry` reports a missing ensemble by name.
   - The paths need no re-evaluation: they are already on this λ.
 - `infretis_aire.toml` holds the settings; its interfaces are placeholders until stage 1 is done.
 - Test it as in the trypsin AIRE.md §6, with `steps = 20` in an interactive session.

@@ -51,7 +51,7 @@ class = "SrcDasatinibCV"
 module = "src_orderp.py"
 conf = "../gromacs_input/conf.gro"
 ref = "../gromacs_input/ref.gro"
-lam = "global"              # order.txt: lambda, then the 25 CVs of CV_NAMES (d first)
+lam = "global"              # order.txt: lambda, then the 146 CVs of CV_NAMES (d first)
 
 [output]
 data_dir = "./"

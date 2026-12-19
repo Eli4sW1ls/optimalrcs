@@ -16,10 +16,11 @@
 set -u
 WALL=$((48*3600)); RESERVE=$((15*60))
 BASE=${BASE:-$SLURM_SUBMIT_DIR}; RUN=${RUN:?set RUN=<basin dir>}
-GMX_MODULE=gromacs/2024.4
+GMX_MODULE=gromacs/2024.4/gcc-13.2.0_cuda-12.6.2   # the CUDA build (a plain gromacs module may be preloaded)
 cd $BASE/$RUN || exit 1
 [ -f STOP ] && { echo "STOP present in $BASE/$RUN: not running"; exit 0; }
 
+module unload gromacs 2>/dev/null
 module load miniforge/24.7.1 $GMX_MODULE
 conda activate infretis                      # infretis + inftools (inft) + MDAnalysis
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1   # not OMP_NUM_THREADS (interferes with gmx)

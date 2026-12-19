@@ -11,7 +11,10 @@ Per ensemble column e (infretis windows (L, M, R); [0*] = (l0, l0, l1)):
           rule fires or A / B is reached (or the whole stored path), validated with infretis' StaplePath.
 Source paths: infinit's active paths (restart.toml) first, then the newest; each used once if possible.
 
-    python make_seeds.py --src ../infinit --toml infretis.toml --out load [--max-len 200000] [--dry]
+    python make_seeds.py --src ../infinit [--src <run or path dir> ...] --toml infretis.toml --out load [--max-len 200000] [--dry]
+
+--src may be repeated (several infinit runs, basin-check paths of src_dasatinib/aire/basin_check.py); a --src that
+holds traj.txt itself is one stored path.
 
 The order rows of the seeds are recomputed from the trr frames with the run's own order parameter (the toml's
 [orderparameter]; OP_npneq.py now writes 123 columns, infinit wrote 84), checking that lambda is unchanged;
@@ -143,13 +146,20 @@ def validate_staple(op, intf, e):
 
 
 # ---- stored paths -------------------------------------------------------------------------------------------
+MULTI = False                                           # several --src: labels 'src:pnr'
+
+
 def read_rows(fn):
     with open(fn) as f:
         return [ln for ln in f if ln.strip() and not ln.startswith('#')]
 
 
 def stored_paths(src):
-    """(pnr, load dir) of infinit paths with all trajectory files present: active ones first, then newest."""
+    """(label, load dir) of infinit paths with all trajectory files present: active ones first, then newest.
+    src may also be one path dir (traj.txt + order.txt + accepted/, e.g. a basin check's path/)."""
+    if os.path.isfile(os.path.join(src, 'traj.txt')):
+        yield os.path.basename(os.path.dirname(os.path.abspath(src))) + '/path', src
+        return
     load = os.path.join(src, 'load')
     active = []
     rt = os.path.join(src, 'restart.toml')
@@ -171,7 +181,7 @@ def stored_paths(src):
         if key in seen:
             continue
         seen.add(key)
-        yield p, d
+        yield (f'{os.path.basename(os.path.abspath(src))}:{p}' if MULTI else p), d
 
 
 def load_order(d):
@@ -275,7 +285,8 @@ def order_function(cfg, toml_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--src', default='../infinit')
+    ap.add_argument('--src', action='append', default=None,
+                    help='infinit run dir or a single path dir; repeat for several (default ../infinit)')
     ap.add_argument('--toml', default='infretis.toml')
     ap.add_argument('--out', default='load')
     ap.add_argument('--max-len', type=int, default=None, help='longest seed (frames); default the toml maxlength')
@@ -296,7 +307,10 @@ def main():
     if not a.dry and os.path.exists(a.out):
         sys.exit(f'{a.out} exists; remove it first')
     cache, chosen, used = {}, {}, set()
-    paths = list(stored_paths(a.src))
+    global MULTI
+    srcs = a.src or ['../infinit']
+    MULTI = len(srcs) > 1
+    paths = [pd for s in srcs for pd in stored_paths(s)]
     print(f'{len(paths)} stored paths with trajectory files')
     for e in range(n):
         found = None
@@ -330,7 +344,7 @@ def main():
         used.add(p)
         chosen[e] = found
         lam = cache[p][s:t + 1, 1]
-        print(f'{e:3d} {name:6s} path {p:6d} frames {s:7d}-{t:7d} ({t - s + 1:7d}) {pp}  '
+        print(f'{e:3d} {name:6s} path {str(p):>12s} frames {s:7d}-{t:7d} ({t - s + 1:7d}) {pp}  '
               f'lambda {lam.min():6.2f}-{lam.max():6.2f}')
     if a.dry:
         return

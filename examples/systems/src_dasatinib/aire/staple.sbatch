@@ -27,8 +27,9 @@ fi
 export TMP_SHARED
 RUN=$TMP_SHARED/staple
 DEADLINE=$(( $(date +%s) + WALL - RESERVE ))
-GMX_MODULE=gromacs/2024.4                   # as `module spider gromacs` names it
+GMX_MODULE=gromacs/2024.4/gcc-13.2.0_cuda-12.6.2   # the CUDA build (a plain gromacs module may be preloaded)
 
+module unload gromacs 2>/dev/null
 module load miniforge/24.7.1 $GMX_MODULE
 conda activate infretis
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1   # not OMP_NUM_THREADS (interferes with gmx)
