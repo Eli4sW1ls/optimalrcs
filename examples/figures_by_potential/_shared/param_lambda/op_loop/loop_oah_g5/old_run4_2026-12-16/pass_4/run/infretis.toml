@@ -1,0 +1,111 @@
+[runner]
+workers = 8
+wmdrun = [
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+]
+
+[simulation]
+interfaces = [
+    0.05,
+    0.6575945657876813,
+    0.8430707214014304,
+    0.9317413721815082,
+    1.0222826794054765,
+    1.177784723616421,
+    1.4086297448821483,
+    1.5190711774876122,
+    1.7448650755683246,
+    1.7659037750056734,
+    1.768198891652229,
+    1.7741406063498142,
+    1.785626330972038,
+    1.8087022045167538,
+    1.8370121425785702,
+    1.8875666971241083,
+    1.9148704813323858,
+    1.9294498835629001,
+    1.9342099711203766,
+    1.9345285578515168,
+    1.9455589764369683,
+    1.9671887053666728,
+    1.9884891462797165,
+    1.9946078074937,
+    2.0,
+]
+steps = 5000
+seed = 4
+load_dir = "load"
+shooting_moves = [
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+]
+mode = "staple"
+staple_infinite_swap = true
+
+[simulation.tis_set]
+maxlength = 100000
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+gmx = "gmx"
+input_path = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/systems/octa_acid/runs/g5_tis/gromacs_input"
+timestep = 0.002
+subcycles = 50
+temperature = 300
+gmx_format = "g96"
+maxwarn = 1
+
+[orderparameter]
+class = "LearnedLambda"
+module = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/infretis_orderp.py"
+model = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/models/lambda_4.npz"
+
+[[orderparameter.cvs]]
+class = "OctaAcidCV"
+module = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/systems/octa_acid/runs/g5_tis/oa_orderp.py"
+conf = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/systems/octa_acid/runs/g5_tis/gromacs_input/conf.gro"
+template = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/systems/octa_acid/runs/g5_tis/gromacs_input/conf_template.pdb"
+lam = "d_ring"
+guest = "G5"
+
+[output]
+data_dir = "./"
+screen = 100
+pattern = true
+delete_old = true
+keep_maxop_trajs = false

@@ -1,0 +1,14 @@
+step 50000 transitions 1563163 115 s
+milestone levels q [0.0, 0.1, 0.3, 0.5, 0.7, 0.9, 1.0]
+ cur | theory P(up) | from below: n  P(up) | from above: n  P(up) | overshoots (|jump|>1): frac
+   1 |     0.333    |     41089   0.812  |    336472   0.233  |  0.022
+   2 |     0.500    |    153178   0.639  |    429731   0.403  |  0.006
+   3 |     0.500    |    336871   0.612  |    336084   0.387  |  0.001
+   4 |     0.500    |    429138   0.598  |    153184   0.362  |  0.006
+   5 |     0.667    |    336460   0.767  |     40999   0.184  |  0.022
+arrival overshoot in logit q relative to the level (mean +- sd), from below / from above:
+  c=1 level 0.1000: below +0.800 +- 0.379   above -0.311 +- 0.444
+  c=2 level 0.3000: below +0.268 +- 0.227   above -0.227 +- 0.269
+  c=3 level 0.5000: below +0.171 +- 0.201   above -0.172 +- 0.201
+  c=4 level 0.7000: below +0.227 +- 0.269   above -0.269 +- 0.228
+  c=5 level 0.9000: below +0.311 +- 0.439   above -0.796 +- 0.378

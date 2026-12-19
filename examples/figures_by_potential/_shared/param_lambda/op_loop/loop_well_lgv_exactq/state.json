@@ -1,0 +1,14 @@
+{
+ "passes": [],
+ "md_steps": 96560,
+ "done": false,
+ "pass0": {
+  "workdir": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv_exactq/pass_0",
+  "pool_passes": [
+   0
+  ],
+  "reached_b": true,
+  "md_steps": 96560
+ },
+ "written": "2026-12-17 18:43:26"
+}

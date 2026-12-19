@@ -1,0 +1,1208 @@
+[runner]
+workers = 8
+wmdrun = [
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+]
+
+[simulation]
+interfaces = [
+    0.05,
+    0.5367193107190483,
+    0.6499740409393333,
+    0.7621662331310388,
+    0.8895780331529436,
+    1.0444473787251767,
+    1.1674770685217424,
+    1.2585202641873454,
+    1.46810788084493,
+    1.6508206755587522,
+    1.6672667357011794,
+    1.6712658973867764,
+    1.6768671904093135,
+    1.6887818980008125,
+    1.7235486538112057,
+    1.7777956372824604,
+    1.811387757800197,
+    1.8499526117877443,
+    1.8544534013163605,
+    1.856731946355388,
+    1.8692017883734395,
+    1.8955247301275555,
+    1.9600542959226863,
+    1.991157041826742,
+    2.0,
+]
+steps = 5000
+seed = 7
+load_dir = "load"
+shooting_moves = [
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+]
+mode = "staple"
+staple_infinite_swap = true
+ensemble_engines = [
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+]
+zeroswap = 0.5
+pick_scheme = 0
+
+[simulation.tis_set]
+maxlength = 100000
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+quantis = false
+lambda_minus_one = false
+accept_all = false
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+gmx = "gmx"
+input_path = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/systems/octa_acid/runs/g5_tis/gromacs_input"
+timestep = 0.002
+subcycles = 50
+temperature = 300
+gmx_format = "g96"
+maxwarn = 1
+
+[orderparameter]
+class = "LearnedLambda"
+module = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/param_lambda/infretis_orderp.py"
+model = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/models/lambda_7.npz"
+
+[[orderparameter.cvs]]
+class = "OctaAcidCV"
+module = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/systems/octa_acid/runs/g5_tis/oa_orderp.py"
+conf = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/systems/octa_acid/runs/g5_tis/gromacs_input/conf.gro"
+template = "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/systems/octa_acid/runs/g5_tis/gromacs_input/conf_template.pdb"
+lam = "d_ring"
+guest = "G5"
+
+[output]
+data_dir = "./"
+screen = 100
+pattern = true
+delete_old = true
+keep_maxop_trajs = false
+data_file = "./infretis_data.txt"
+delete_old_all = false
+keep_traj_fnames = []
+keep_status = []
+
+[current]
+traj_num = 2793
+cstep = 5000
+active = [
+    2778,
+    2779,
+    2781,
+    2777,
+    2786,
+    2788,
+    2776,
+    2784,
+    2748,
+    2627,
+    2772,
+    2760,
+    2791,
+    2792,
+    2749,
+    2783,
+    2789,
+    2790,
+    2769,
+    2787,
+    2741,
+    2785,
+    2763,
+    2703,
+    2771,
+]
+locked = []
+size = 25
+wsubcycles = [
+    79521,
+    75040,
+    77395,
+    75593,
+    76488,
+    75614,
+    78026,
+    75827,
+]
+tsubcycles = 613504
+
+[current.frac]
+2627 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.17459535785733330198",
+    "1.4288122651518426061",
+    "5.3796059159454933996",
+    "49.09441574287262293",
+    "229.82288732881982121",
+    "23.06557863410644298",
+    "4.2627227730070938374",
+    "0.7713819822393495622",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2703 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "18.159117421591174209",
+    "106.343032363430323554",
+    "14.49785021497850215",
+    "0.0",
+    "0.0",
+]
+2741 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "22.486201379862013798",
+    "50.5137986201379862",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2748 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.5598894852935406326",
+    "6.930773639175189587",
+    "15.254199038815358318",
+    "18.143462067153628069",
+    "39.111675769562283412",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2749 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "2.8552712384851586496",
+    "37.0237146724475576",
+    "37.121014089067283746",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2760 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "39.800000000000000003",
+    "9.200000000000000001",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2763 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.8384494883844948839",
+    "13.659400726594007266",
+    "18.302149785021497851",
+    "0.2",
+    "0.0",
+]
+2769 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "40.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2771 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "27.0",
+    "0.0",
+]
+2772 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "32.6",
+    "0.4",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2776 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.98219272921121885143",
+    "1.6534913502648644023",
+    "4.0887526920287474005",
+    "6.9764158803510187535",
+    "13.299147348144150595",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2777 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "24.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2778 = [
+    "23.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2779 = [
+    "0.0",
+    "23.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2781 = [
+    "0.0",
+    "0.0",
+    "21.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2783 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "8.5",
+    "10.5",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2784 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "1.5384615384615384618",
+    "8.754578754578754579",
+    "6.706959706959706961",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2785 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "16.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2786 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "8.736263736263736263",
+    "3.263736263736263736",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2787 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "9.5",
+    "1.5",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2788 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "1.8461538461538461539",
+    "3.6923076923076923077",
+    "1.4615384615384615386",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2789 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "4.0",
+    "2.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2790 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "2.0",
+    "2.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2791 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.3",
+    "0.6",
+    "0.6",
+    "0.5",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+2792 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.1",
+    "0.2",
+    "0.2",
+    "0.5",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+
+[current.rng_state]
+bit_generator = "PCG64"
+has_uint32 = 0
+uinteger = 43440451
+
+[current.rng_state.state]
+state = 33199934849189791851899481126447198841
+inc = 261136684632268670825940853076396136793
+
+[current.pn_olds.2761]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2761/accepted/008_2578626_1436_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2761/accepted/008_2578626_1435_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2761/accepted/008_2578626_1434_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2761/accepted/008_2578626_1437_trajF.trr",
+]
+max_op = [
+    1.5084901123107493,
+]
+
+[current.pn_olds.2658]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2658/accepted/018_2578870_1359_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2658/accepted/018_2578870_1361_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2658/accepted/018_2578870_1360_trajF.trr",
+]
+max_op = [
+    1.8567058376804855,
+]
+
+[current.pn_olds.2740]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2740/accepted/004_2578806_1693_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2740/accepted/004_2578806_1692_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2740/accepted/004_2578806_1694_trajB.trr",
+]
+max_op = [
+    0.8049173190750842,
+]
+
+[current.pn_olds.2756]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2756/accepted/024_2578669_1617_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2756/accepted/024_2578669_1618_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2756/accepted/024_2578669_1616_trajB.trr",
+]
+max_op = [
+    2.012037543351669,
+]
+
+[current.pn_olds.2728]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2728/accepted/010_2578870_1440_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2728/accepted/010_2578870_1443_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2728/accepted/010_2578870_1442_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2728/accepted/010_2578870_1441_trajF.trr",
+]
+max_op = [
+    1.689453962108533,
+]
+
+[current.pn_olds.2654]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2654/accepted/018_2578870_1357_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2654/accepted/018_2578870_1356_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2654/accepted/018_2578870_1355_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2654/accepted/018_2578870_1354_trajB.trr",
+]
+max_op = [
+    1.8564511863686965,
+]
+
+[current.pn_olds.2757]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2757/accepted/002_2578568_1483_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2757/accepted/002_2578568_1484_trajF.trr",
+]
+max_op = [
+    0.5539081276774032,
+]
+
+[current.pn_olds.2770]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2770/accepted/004_2578568_1508_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2770/accepted/004_2578568_1507_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2770/accepted/004_2578568_1506_trajB.trr",
+]
+max_op = [
+    0.8258366892879134,
+]
+
+[current.pn_olds.2768]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2768/accepted/008_2578806_1729_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2768/accepted/008_2578806_1728_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2768/accepted/008_2578806_1730_trajB.trr",
+]
+max_op = [
+    1.3816064592498205,
+]
+
+[current.pn_olds.2710]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2710/accepted/003_2578870_1425_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2710/accepted/003_2578870_1426_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2710/accepted/003_2578870_1424_trajB.trr",
+]
+max_op = [
+    0.657838179687523,
+]
+
+[current.pn_olds.2765]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2765/accepted/second.g96",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2765/accepted/000_2578568_1500_trajB.trr",
+]
+max_op = [
+    0.5106932148947911,
+]
+
+[current.pn_olds.2766]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2766/accepted/second_last.g96",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2766/accepted/001_2578568_1501_trajF.trr",
+]
+max_op = [
+    0.5317240675500665,
+]
+
+[current.pn_olds.2775]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2775/accepted/004_2578568_1509_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2775/accepted/004_2578568_1512_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2775/accepted/004_2578568_1511_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2775/accepted/004_2578568_1510_trajF.trr",
+]
+max_op = [
+    1.016157151352218,
+]
+
+[current.pn_olds.2774]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2774/accepted/002_2578626_1446_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2774/accepted/002_2578626_1448_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2774/accepted/002_2578626_1447_trajF.trr",
+]
+max_op = [
+    0.5910817573262412,
+]
+
+[current.pn_olds.2736]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2736/accepted/007_2578806_1686_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2736/accepted/007_2578806_1687_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2736/accepted/007_2578806_1688_trajF.trr",
+]
+max_op = [
+    1.1687969875128408,
+]
+
+[current.pn_olds.2669]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2669/accepted/016_2578574_1479_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2669/accepted/016_2578574_1480_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2669/accepted/016_2578574_1481_trajF.trr",
+]
+max_op = [
+    1.7865930294195986,
+]
+
+[current.pn_olds.2782]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2782/accepted/007_2578870_1460_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2782/accepted/007_2578870_1459_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2782/accepted/007_2578870_1458_trajB.trr",
+]
+max_op = [
+    1.2125501848262707,
+]
+
+[current.pn_olds.2725]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2725/accepted/021_2578574_1494_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2725/accepted/021_2578574_1495_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2725/accepted/021_2578574_1493_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2725/accepted/021_2578574_1496_trajF.trr",
+]
+max_op = [
+    1.8991962339825261,
+]
+
+[current.pn_olds.2780]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2780/accepted/004_2578592_1536_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2780/accepted/004_2578592_1538_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2780/accepted/004_2578592_1539_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2780/accepted/004_2578592_1537_trajF.trr",
+]
+max_op = [
+    1.160391214593178,
+]
+
+[current.pn_olds.2745]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2745/accepted/019_2578760_1468_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2745/accepted/019_2578760_1466_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2745/accepted/019_2578760_1467_trajF.trr",
+]
+max_op = [
+    1.8617491301415101,
+]
+
+[current.pn_olds.2744]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2744/accepted/005_2578806_1698_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2744/accepted/005_2578806_1697_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2744/accepted/005_2578806_1700_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2744/accepted/005_2578806_1699_trajB.trr",
+]
+max_op = [
+    1.083666393235203,
+]
+
+[current.pn_olds.2767]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2767/accepted/016_2578760_1477_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2767/accepted/016_2578760_1474_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2767/accepted/016_2578760_1475_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2767/accepted/016_2578760_1476_trajB.trr",
+]
+max_op = [
+    1.8308692124029506,
+]
+
+[current.pn_olds.2773]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2773/accepted/017_2578592_1532_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2773/accepted/017_2578592_1533_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2773/accepted/017_2578592_1531_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2773/accepted/017_2578592_1534_trajF.trr",
+]
+max_op = [
+    1.854481698943261,
+]
+
+[current.pn_olds.2764]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2764/accepted/012_2578870_1453_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2764/accepted/012_2578870_1451_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2764/accepted/012_2578870_1452_trajF.trr",
+]
+max_op = [
+    1.6756977463392964,
+]
+
+[current.pn_olds.2762]
+adress = [
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2762/accepted/010_2578669_1628_trajF.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2762/accepted/010_2578669_1627_trajB.trr",
+    "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_oah_g5/pass_7/run/load/2762/accepted/010_2578669_1629_trajB.trr",
+]
+max_op = [
+    1.6770033772022568,
+]

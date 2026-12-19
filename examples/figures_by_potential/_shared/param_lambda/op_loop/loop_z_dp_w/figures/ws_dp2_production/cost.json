@@ -1,0 +1,10 @@
+{"note": "cost of loop_z_dp2 (workstation): state.json pass0/passes and production/restart.toml (tsubcycles x subcycles 1); n_rows = non-comment rows of production/infretis_data_1.txt",
+ "pass0_md_steps": 3955949,
+ "passes": [
+  {"k": 1, "md_steps": 1159106, "pass_seconds": 1621.75},
+  {"k": 2, "md_steps": 1850357, "pass_seconds": 987.50},
+  {"k": 3, "md_steps": 2060935, "pass_seconds": 2198.88},
+  {"k": 4, "md_steps": 2120743, "pass_seconds": 3065.20},
+  {"k": 5, "md_steps": 2053536, "pass_seconds": 2356.71}],
+ "production_md_steps": 57839205,
+ "production_n_rows": 51599}

@@ -1,0 +1,59 @@
+State A: order <= 0.15, state B: order >= 0.85
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_cc/production: mode staple, infinite swap True, 12 ensembles, 1500 finished paths in /tmp/claude-1001/-mnt-0bf0c339-34bb-4500-a5fb-f3c2a863de29-DATA-OP-improvement-optimalrcs/ecb9bd76-4403-4006-919a-04c63f5d5446/scratchpad/rpe_toy/data/infretis_data_1500.txt
+Interfaces: [0.15, 0.3272018384584429, 0.46140873296272533, 0.563271063631219, 0.6510032776425928, 0.7220280499951718, 0.7753550715275799, 0.8135874251285239, 0.8332234415780052, 0.8416728389511936, 0.8463946251518616, 0.85]
+  path_w != 1 for 1273 (path, ensemble) pairs, 36.9% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_cc/production/archive.h5: 1263 paths read
+  ensemble 001: 260 paths, 260 pieces, 10655 frames, total weight 1930.8, cut at M = 0.15 (+ 260 history frames before the cuts)
+  ensemble 002: 253 paths, 253 pieces, 47393 frames, total weight 1949.5, cut at M = 0.3272018384584429 (+ 253 history frames before the cuts)
+  ensemble 003: 276 paths, 276 pieces, 55771 frames, total weight 1917.3, cut at M = 0.46140873296272533 (+ 276 history frames before the cuts)
+  ensemble 004: 275 paths, 275 pieces, 65540 frames, total weight 1778.2, cut at M = 0.563271063631219 (+ 275 history frames before the cuts)
+  ensemble 005: 308 paths, 308 pieces, 75836 frames, total weight 1829.5, cut at M = 0.6510032776425928 (+ 308 history frames before the cuts)
+  ensemble 006: 327 paths, 327 pieces, 82150 frames, total weight 1774.0, cut at M = 0.7220280499951718 (+ 327 history frames before the cuts)
+  ensemble 007: 324 paths, 324 pieces, 81690 frames, total weight 1717.8, cut at M = 0.7753550715275799 (+ 324 history frames before the cuts)
+  ensemble 008: 311 paths, 311 pieces, 79160 frames, total weight 1746.4, cut at M = 0.8135874251285239 (+ 311 history frames before the cuts)
+  ensemble 009: 316 paths, 316 pieces, 75772 frames, total weight 1840.3, cut at M = 0.8332234415780052 (+ 316 history frames before the cuts)
+  ensemble 010: 296 paths, 296 pieces, 66850 frames, total weight 1784.9, cut at M = 0.8416728389511936 (+ 296 history frames before the cuts)
+  ensemble 011: 196 paths, 196 pieces, 50860 frames, total weight 1645.9, cut at M = 0.8463946251518616 (+ 196 history frames before the cuts)
+Loaded 3142 pieces, 691677 frames total (+ 3142 history frames, weight 0)
+Using 3 of 3 CV(s)
+Frames in A: 564, in B: 323
+History-only frames (weight 0, not A/B): 3142
+Found ptype information in column 4
+Processed 1500 paths
+Interfaces: [0.15, 0.3272018384584429, 0.46140873296272533, 0.563271063631219, 0.6510032776425928, 0.7220280499951718, 0.7753550715275799, 0.8135874251285239, 0.8332234415780052, 0.8416728389511936, 0.8463946251518616, 0.85]
+Path type information detected:
+  Forward paths (dir=1): 1013
+  Backward paths (dir=-1): 487
+  Other paths (dir=0): 0
+{"n_rows": 1500, "frames": 694819, "pieces": 3142, "paths": 1263, "frame_index_match": 1.0, "pcross": 0.0007576596524332148, "rpe_weighted": 0.7934353751823466, "mc_weight_without_rpe": 0.2329302000508423}
+#=500, zqs_z=1.54049
+#=1000, zqs_z=1.53936
+#=1500, zqs_z=1.52666
+#=2000, zqs_z=1.53525
+#=2500, zqs_z=1.54948
+#=3000, zqs_z=1.53975
+#=3500, zqs_z=1.54334
+#=4000, zqs_z=1.5414
+#=4500, zqs_z=1.54457
+#=5000, zqs_z=1.54503
+#=5500, zqs_z=1.55268
+#=6000, zqs_z=1.54492
+#=6500, zqs_z=1.54478
+#=7000, zqs_z=1.54427
+n_rows 1500 seed 11 mc: zqs 1.54, 198 s
+#=500, zqs_z=0.98285
+#=1000, zqs_z=1.00744
+#=1500, zqs_z=1.14239
+#=2000, zqs_z=1.14975
+#=2500, zqs_z=1.13234
+#=3000, zqs_z=1.13548
+#=3500, zqs_z=1.12148
+#=4000, zqs_z=1.13661
+#=4500, zqs_z=1.12034
+#=5000, zqs_z=1.11496
+#=5500, zqs_z=1.115
+#=6000, zqs_z=1.12302
+#=6500, zqs_z=1.11918
+#=7000, zqs_z=1.11676
+n_rows 1500 seed 11 pcross: zqs 1.12, 161 s

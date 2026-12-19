@@ -1,0 +1,265 @@
+[runner]
+workers = 4
+files = []
+wmdrun = [
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+    "not used",
+]
+
+[simulation]
+interfaces = [
+    -0.35,
+    -0.25,
+    -0.15,
+    -0.05,
+    0.05,
+    0.15,
+    0.25,
+    0.35,
+]
+steps = 20000
+seed = 2000
+load_dir = "load"
+shooting_moves = [
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+    "sh",
+]
+mode = "staple"
+staple_infinite_swap = true
+ensemble_engines = [
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+    [
+        "engine",
+    ],
+]
+zeroswap = 0.5
+pick_scheme = 0
+
+[simulation.tis_set]
+maxlength = 40000
+allowmaxlength = false
+zero_momentum = false
+n_jumps = 4
+staple = true
+quantis = false
+lambda_minus_one = false
+accept_all = false
+
+[engine]
+class = "ase"
+engine = "ase"
+temperature = 11604.522060401008
+input_path = "."
+timestep = 0.05090252835578363
+subcycles = 1
+integrator = "langevin"
+langevin_fixcm = false
+langevin_friction = 0.09822694788464063
+
+[engine.calculator_settings]
+class = "ToytisPotential"
+spec = "cos_well:CosWellWalls"
+dim = 1
+module = "/local/data/data-fbsskr/Students/elias/optimalrcs/examples/param_lambda/loop/ase_calcs.py"
+
+[engine.particles]
+mass = [
+    1.0,
+]
+name = [
+    "H",
+]
+pos = [
+    [
+        -0.4,
+    ],
+]
+
+[engine.box]
+periodic = [
+    false,
+]
+
+[orderparameter]
+class = "SeedLambda"
+module = "/local/data/data-fbsskr/Students/elias/optimalrcs/examples/param_lambda/infretis_orderp.py"
+state_cv = 0
+
+[[orderparameter.cvs]]
+class = "Position"
+index = [
+    0,
+    0,
+]
+periodic = false
+
+[[orderparameter.cvs]]
+class = "Velocity"
+index = 0
+dim = "x"
+
+[output]
+data_dir = "./"
+screen = 100
+pattern = false
+delete_old = false
+delete_old_all = false
+visual_validation = false
+data_file = "./infretis_data_2.txt"
+keep_maxop_trajs = false
+keep_traj_fnames = []
+keep_status = []
+
+[current]
+traj_num = 58072
+cstep = 20000
+active = [
+    58067,
+    58061,
+    58033,
+    58069,
+    58070,
+    58062,
+    58068,
+    58071,
+]
+locked = []
+size = 8
+wsubcycles = [
+    2951114,
+    2925579,
+    2917277,
+    2918560,
+]
+tsubcycles = 11712530
+
+[current.frac]
+58033 = [
+    "0.0",
+    "12.649325157694361959",
+    "15.7888474877068652885",
+    "8.44227612973980701",
+    "9.911329479663871586",
+    "4.208221745195094161",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+58061 = [
+    "0.0",
+    "3.1638591122488194415",
+    "1.5825727515506940373",
+    "2.7904373601172318283",
+    "2.517977146447182677",
+    "1.1080961994939090201",
+    "1.4220383114434730449",
+    "2.4150191186986899512",
+    "0.0",
+]
+58062 = [
+    "0.0",
+    "2.3560603329552925551",
+    "0.9595956864906460905",
+    "2.33278838036437113",
+    "1.7555317650931348508",
+    "0.7523539025751415132",
+    "1.3994034075026764523",
+    "1.4442665250187374082",
+    "0.0",
+]
+58067 = [
+    "8.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+]
+58068 = [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.58739680465641147474",
+    "1.1747936093128229495",
+    "0.19823008849557522125",
+    "0.97701490764387955107",
+    "1.0625645898913108037",
+    "0.0",
+]
+58069 = [
+    "0.0",
+    "1.3013393122290194215",
+    "0.71800597889568608823",
+    "1.2101878798677515789",
+    "1.1190364475064837362",
+    "0.3818584070796460177",
+    "0.5498663657421155788",
+    "0.7197056086792975788",
+    "0.0",
+]
+58070 = [
+    "0.0",
+    "1.1863010037417592207",
+    "0.9363010037417592208",
+    "1.1417562511136188157",
+    "1.0972114984854784106",
+    "0.4269911504424778761",
+    "0.21143909247490645602",
+    "0.0",
+    "0.0",
+]
+58071 = [
+    "0.0",
+    "0.46800597889568608818",
+    "0.46800597889568608818",
+    "0.4435212132010849122",
+    "0.41903644750648373624",
+    "0.1318584070796460177",
+    "0.3498663657421155788",
+    "0.7197056086792975788",
+    "0.0",
+]
+
+[current.rng_state]
+bit_generator = "PCG64"
+has_uint32 = 0
+uinteger = 0
+
+[current.rng_state.state]
+state = 236071645378060405911642163429474729797
+inc = 92933908676661267779181454957559604545

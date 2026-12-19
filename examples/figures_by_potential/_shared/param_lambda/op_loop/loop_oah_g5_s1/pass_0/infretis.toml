@@ -1,0 +1,72 @@
+# StapleTIS for octa-acid OAH-G5 unbinding, run 1 (after seed_staple, 3000 cycles): same lambda (d_ring), states,
+# engine and order parameter as ../seed_staple; interfaces re-placed from seed_staple's crossing probabilities;
+# seeds cut from seed_staple's active paths (make_seeds.py --src ../seed_staple).
+# Run from this folder:
+#   source /usr/local/gromacs/bin/GMXRC; export OPENBLAS_NUM_THREADS=1
+#   export PYTHONPATH=../../tis/shim        # ASE shim of the test env (see ../infinit)
+#   infretisrun -i infretis.toml            (restart: infretisrun -i restart.toml)
+
+[runner]
+workers = 8                                # laptop: 8 x 2 threads on the RTX 2000 Ada, as infinit
+wmdrun = [
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+    "gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu",
+]
+
+[simulation]
+# 18 interfaces. Up to 0.68 nm: local P ~0.3 per window from seed_staple's iSTAR P_A and the in-window maxop
+# distributions (P_A(0.62) ~ 5e-6). Above 0.68 the seed run is unconverged (8-34 paths per window, iSTAR and the
+# per-window estimate disagree by >10x), so the rim region (0.8-1.2, where staple paths were 1000+ frames) gets
+# windows ~0.1-0.12 nm wide to keep its staple paths short; 1.45 -> 2.0 is free solution (local P ~0.5).
+interfaces = [
+    0.05, 0.075, 0.10, 0.135, 0.185, 0.245, 0.31, 0.37, 0.45, 0.545,
+    0.61, 0.68, 0.78, 0.90, 1.02, 1.20, 1.45, 2.00,
+]
+steps = 100000
+seed = 0
+load_dir = "load"
+shooting_moves = [
+    "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh",
+    "sh", "sh", "sh", "sh", "sh", "sh", "sh", "sh",
+]
+mode = "staple"
+staple_infinite_swap = true
+
+[simulation.tis_set]
+maxlength = 100000                         # frames x 0.1 ps = 10 ns cap per staple path (23 GB of trr)
+allowmaxlength = false
+zero_momentum = true
+n_jumps = 4
+staple = true
+
+[engine]
+class = "gromacs"
+engine = "gmx"
+gmx = "gmx"
+input_path = "../gromacs_input"
+timestep = 0.002
+subcycles = 50                             # 0.1 ps per frame, as infinit (the gap check depends on it)
+temperature = 300
+gmx_format = "g96"
+maxwarn = 1
+
+[orderparameter]
+class = "OctaAcidCV"
+module = "../oa_orderp.py"
+conf = "../gromacs_input/conf.gro"
+template = "../gromacs_input/conf_template.pdb"
+lam = "d_ring"
+guest = "G5"
+
+[output]
+data_dir = "./"
+screen = 1
+pattern = true
+delete_old = true
+keep_maxop_trajs = false                   # only the active paths keep trr files

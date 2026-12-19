@@ -1,0 +1,65 @@
+
+--- level c=1 q=0.1  n=226186  (martingale pred. from q_arrival; observed P(up))
+ all: below n=24434 P=0.811 pred=0.683 | above n=201752 P=0.232 pred=0.263   (theory at q=L: 0.333)
+ q_arr bin            | below: n  P(up)  | above: n  P(up)  | pooled pred
+ 0.0000-0.0596 |       -      - |   28274  0.130 | 0.146
+ 0.0596-0.0719 |       -      - |   28273  0.193 | 0.221
+ 0.0719-0.0799 |       -      - |   28273  0.217 | 0.254
+ 0.0799-0.0860 |       -      - |   28273  0.243 | 0.277
+ 0.0860-0.0912 |       -      - |   28273  0.264 | 0.296
+ 0.0912-0.0956 |       -      - |   28273  0.279 | 0.311
+ 0.0956-0.0995 |       -      - |   28273  0.290 | 0.325
+ 0.0995-0.3000 |   24434  0.811 |    3840  0.294 | 0.635
+ direction difference of P(up): raw 0.579 ; within q_arr bins 0.463 (from 1 bins with both directions)
+
+--- level c=2 q=0.3  n=349419  (martingale pred. from q_arrival; observed P(up))
+ all: below n=91655 P=0.640 pred=0.653 | above n=257764 P=0.403 pred=0.395   (theory at q=L: 0.500)
+ q_arr bin            | below: n  P(up)  | above: n  P(up)  | pooled pred
+ 0.1000-0.2192 |       -      - |   43678  0.206 | 0.185
+ 0.2192-0.2572 |       -      - |   43677  0.360 | 0.352
+ 0.2572-0.2757 |       -      - |   43677  0.425 | 0.418
+ 0.2757-0.2869 |       -      - |   43678  0.461 | 0.454
+ 0.2869-0.2946 |       -      - |   43678  0.480 | 0.477
+ 0.2946-0.3030 |    4300  0.488 |   39377  0.496 | 0.495
+ 0.3030-0.3470 |   43677  0.552 |       -      - | 0.555
+ 0.3470-0.5000 |   43678  0.743 |       -      - | 0.765
+ direction difference of P(up): raw 0.237 ; within q_arr bins -0.016 (from 1 bins with both directions)
+
+--- level c=3 q=0.5  n=404386  (martingale pred. from q_arrival; observed P(up))
+ all: below n=202179 P=0.611 pred=0.605 | above n=202207 P=0.389 pred=0.395   (theory at q=L: 0.500)
+ q_arr bin            | below: n  P(up)  | above: n  P(up)  | pooled pred
+ 0.3000-0.4445 |       -      - |   50549  0.222 | 0.218
+ 0.4445-0.4770 |       -      - |   50548  0.397 | 0.409
+ 0.4770-0.4919 |       -      - |   50548  0.455 | 0.463
+ 0.4919-0.5000 |       -      - |   50548  0.483 | 0.491
+ 0.5000-0.5081 |   50534  0.513 |       -      - | 0.509
+ 0.5081-0.5228 |   50548  0.549 |       -      - | 0.537
+ 0.5228-0.5555 |   50548  0.604 |       -      - | 0.591
+ 0.5555-0.7000 |   50549  0.780 |       -      - | 0.783
+ direction difference of P(up): raw 0.222 ; within q_arr bins nan (from 0 bins with both directions)
+
+--- level c=4 q=0.7  n=350105  (martingale pred. from q_arrival; observed P(up))
+ all: below n=257865 P=0.597 pred=0.605 | above n=92240 P=0.361 pred=0.349   (theory at q=L: 0.500)
+ q_arr bin            | below: n  P(up)  | above: n  P(up)  | pooled pred
+ 0.5000-0.6535 |       -      - |   43764  0.258 | 0.237
+ 0.6535-0.6969 |       -      - |   43764  0.449 | 0.445
+ 0.6969-0.7054 |   39050  0.503 |    4714  0.492 | 0.505
+ 0.7054-0.7131 |   43764  0.518 |       -      - | 0.523
+ 0.7131-0.7242 |   43764  0.542 |       -      - | 0.546
+ 0.7242-0.7426 |   43764  0.576 |       -      - | 0.581
+ 0.7426-0.7806 |   43764  0.639 |       -      - | 0.648
+ 0.7806-0.9000 |   43764  0.794 |       -      - | 0.816
+ direction difference of P(up): raw 0.236 ; within q_arr bins 0.012 (from 1 bins with both directions)
+
+--- level c=5 q=0.9  n=226804  (martingale pred. from q_arrival; observed P(up))
+ all: below n=202109 P=0.765 pred=0.737 | above n=24695 P=0.184 pred=0.314   (theory at q=L: 0.667)
+ q_arr bin            | below: n  P(up)  | above: n  P(up)  | pooled pred
+ 0.7000-0.9005 |    3656  0.706 |   24695  0.184 | 0.360
+ 0.9005-0.9044 |   28350  0.709 |       -      - | 0.675
+ 0.9044-0.9088 |   28351  0.720 |       -      - | 0.689
+ 0.9088-0.9139 |   28350  0.736 |       -      - | 0.704
+ 0.9139-0.9201 |   28350  0.754 |       -      - | 0.723
+ 0.9201-0.9281 |   28351  0.772 |       -      - | 0.746
+ 0.9281-0.9405 |   28350  0.802 |       -      - | 0.779
+ 0.9405-1.0000 |   28351  0.872 |       -      - | 0.855
+ direction difference of P(up): raw 0.582 ; within q_arr bins 0.454 (from 1 bins with both directions)

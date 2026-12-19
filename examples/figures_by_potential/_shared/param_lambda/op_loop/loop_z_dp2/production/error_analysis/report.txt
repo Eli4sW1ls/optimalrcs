@@ -1,0 +1,60 @@
+================================================================================
+RUNNING ESTIMATE + RECURSIVE BLOCK ERROR ANALYSIS (infretis STAPLE)
+================================================================================
+Simulation      : /home/software/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp2/production
+Data file       : infretis_data_1.txt
+TOML file       : /home/software/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp2/production/infretis.toml
+Output dir      : /home/simulations/z_dp2_analysis/production
+Interval        : 50 paths
+Skip from start : 5160
+Order params    : /home/software/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_z_dp2/production/load
+Time per frame  : 0.02036101134231345 x 1 subcycles x 1.0 = 0.020361
+
+Interfaces      : 18  [0.05, 0.052448445519946464, 0.05683825756301586, 0.06107145392352093, 0.08162671687661574, 0.14850671366740575, 0.23755528848365304, 0.3472596228630495, 0.44188438940768376, 0.5356551531892881, 0.682825013836807, 0.7692800293848422, 0.7943392524955327, 0.8021413985469203, 0.8121792724237616, 0.8420093207758826, 0.8481438169673234, 0.85]
+lm1             : None
+Paths available : 46439 (after skip)
+Path lengths    : 46439/46439 paths (0 from cache, 46439 read from order.txt)
+Running estimates: 928 steps, 50 -> 46439 (step 50)
+
+Running estimates completed in 58s.
+
+Using 928 valid snapshots for error analysis (skipping first 0 for stability)
+Using 923 snapshots with finite rates for the rate error analysis
+
+    Block Error Summary:
+    ---------------------------------------------------
+    Data points analyzed          : 927
+    Max block length              : 185
+    
+    Final P_cross                 : 1.82112e-06
+    P_cross Rel. Error (Plateau)  : 0.1459 (14.59%)
+    P_cross Stat. Inefficiency    : 1.0
+    
+    Q Matrix Average Rel Error    : 0.1318
+    P Matrix Average Rel Error    : 0.2709
+    
+    
+    Rates (time in engine time units; _nb = tau2 only, not balanced):
+    ---------------------------------------------------
+    Flux        :  7.185213e-01  +- 1.829e-02  (2.55%)
+    Flux_nb     :  7.184365e-01  +- 1.824e-02  (2.54%)
+    MFPT_AB     :  7.642275e+05  +- 1.370e+05  (17.92%)
+    MFPT_nb_AB  :  7.643177e+05  +- 1.373e+05  (17.96%)
+    Rate        :  1.308511e-06  +- 1.824e-07  (13.94%)
+    Rate_nb     :  1.308356e-06  +- 1.827e-07  (13.96%)
+    (MFPT_AB = 1 / Rate)
+
+Written to /home/simulations/z_dp2_analysis/production:
+  pcross_runav.txt
+  qmat_runav.txt
+  pmat_runav.txt
+  rate_runav.txt
+  pcross_block_errors_50.txt / .png
+  qmat_block_errors_50.txt / .png
+  pmat_block_errors_50.txt / .png
+  rate_block_errors_50.txt / .png
+
+Read the relative error against block length and take the plateau: short
+blocks are still correlated and underestimate the error, while very long
+blocks leave too few of them for the standard error to be meaningful.
+================================================================================

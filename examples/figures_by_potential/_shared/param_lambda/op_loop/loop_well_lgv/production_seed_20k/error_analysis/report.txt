@@ -1,0 +1,60 @@
+================================================================================
+RUNNING ESTIMATE + RECURSIVE BLOCK ERROR ANALYSIS (infretis STAPLE)
+================================================================================
+Simulation      : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production_seed_20k
+Data file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production_seed_20k/infretis_data.txt
+TOML file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production_seed_20k/infretis.toml
+Output dir      : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production_seed_20k/error_analysis
+Interval        : 50 paths
+Skip from start : 1161
+Order params    : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production_seed/paths.h5 (h5 archive)
+Time per frame  : 0.05090252835578363 x 1 subcycles x 1.0 = 0.0509025
+
+Interfaces      : 8  [-0.35, -0.25, -0.15, -0.05, 0.05, 0.15, 0.25, 0.35]
+lm1             : None
+Paths available : 10452 (after skip)
+Path lengths    : 10452/10452 paths (0 from cache, 10452 read from h5)
+Running estimates: 209 steps, 50 -> 10452 (step 50)
+
+Running estimates completed in 8s.
+
+Using 209 valid snapshots for error analysis (skipping first 0 for stability)
+Using 209 snapshots with finite rates for the rate error analysis
+
+    Block Error Summary:
+    ---------------------------------------------------
+    Data points analyzed          : 209
+    Max block length              : 41
+    
+    Final P_cross                 : 0.659174
+    P_cross Rel. Error (Plateau)  : 0.0335 (3.35%)
+    P_cross Stat. Inefficiency    : 1.8
+    
+    Q Matrix Average Rel Error    : 0.5742
+    P Matrix Average Rel Error    : 0.2164
+    
+    
+    Rates (time in engine time units; _nb = tau2 only, not balanced):
+    ---------------------------------------------------
+    Flux        :  4.936458e-02  +- 1.859e-03  (3.77%)
+    Flux_nb     :  4.939946e-02  +- 1.755e-03  (3.55%)
+    MFPT_AB     :  3.073157e+01  +- 1.664e+00  (5.41%)
+    MFPT_nb_AB  :  3.070987e+01  +- 1.608e+00  (5.24%)
+    Rate        :  3.253983e-02  +- 1.871e-03  (5.75%)
+    Rate_nb     :  3.256282e-02  +- 1.796e-03  (5.52%)
+    (MFPT_AB = 1 / Rate)
+
+Written to /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production_seed_20k/error_analysis:
+  pcross_runav.txt
+  qmat_runav.txt
+  pmat_runav.txt
+  rate_runav.txt
+  pcross_block_errors_50.txt / .png
+  qmat_block_errors_50.txt / .png
+  pmat_block_errors_50.txt / .png
+  rate_block_errors_50.txt / .png
+
+Read the relative error against block length and take the plateau: short
+blocks are still correlated and underestimate the error, while very long
+blocks leave too few of them for the standard error to be meaningful.
+================================================================================

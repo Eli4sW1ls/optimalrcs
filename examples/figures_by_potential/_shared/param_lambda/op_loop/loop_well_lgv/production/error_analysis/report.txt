@@ -1,50 +1,51 @@
 ================================================================================
 RUNNING ESTIMATE + RECURSIVE BLOCK ERROR ANALYSIS (infretis STAPLE)
 ================================================================================
-Simulation      : /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production
-Data file       : /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production/infretis_data.txt
-TOML file       : /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production/infretis.toml
-Output dir      : /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production/error_analysis
+Simulation      : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production
+Data file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production/infretis_data.txt
+TOML file       : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production/infretis.toml
+Output dir      : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production/error_analysis
 Interval        : 50 paths
-Skip from start : 789
-Order params    : /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production/load
+Skip from start : 3981
+Order params    : /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production/archive.h5 (h5 archive)
 Time per frame  : 0.05090252835578363 x 1 subcycles x 1.0 = 0.0509025
 
 Interfaces      : 8  [-0.35, -0.2104975248558338, -0.06249861960511599, 0.10008719039905883, 0.2061361864198603, 0.28299259106437635, 0.306842273931348, 0.35]
 lm1             : None
-Paths available : 7105 (after skip)
-Path lengths    : 7105/7105 paths (0 from cache, 7105 read from order.txt)
-Running estimates: 142 steps, 50 -> 7105 (step 50)
+Paths available : 35829 (after skip)
+Path lengths    : 35828/35829 paths (0 from cache, 35829 read from h5)
+  !! 0 paths without order parameters and 1 failed tau computations; these keep their weight in P/Q but are left out of the tau averages
+Running estimates: 716 steps, 50 -> 35829 (step 50)
 
-Running estimates completed in 0s.
+Running estimates completed in 25s.
 
-Using 142 valid snapshots for error analysis (skipping first 0 for stability)
-Using 142 snapshots with finite rates for the rate error analysis
+Using 716 valid snapshots for error analysis (skipping first 0 for stability)
+Using 716 snapshots with finite rates for the rate error analysis
 
     Block Error Summary:
     ---------------------------------------------------
-    Data points analyzed          : 142
-    Max block length              : 28
+    Data points analyzed          : 716
+    Max block length              : 143
     
-    Final P_cross                 : 0.641505
-    P_cross Rel. Error (Plateau)  : 0.0213 (2.13%)
-    P_cross Stat. Inefficiency    : 0.4
+    Final P_cross                 : 0.627149
+    P_cross Rel. Error (Plateau)  : 0.0098 (0.98%)
+    P_cross Stat. Inefficiency    : 0.5
     
-    Q Matrix Average Rel Error    : 0.0601
-    P Matrix Average Rel Error    : 0.2858
+    Q Matrix Average Rel Error    : 0.0227
+    P Matrix Average Rel Error    : 0.1790
     
     
     Rates (time in engine time units; _nb = tau2 only, not balanced):
     ---------------------------------------------------
-    Flux        :  5.203781e-02  +- 3.238e-03  (6.22%)
-    Flux_nb     :  5.083096e-02  +- 2.841e-03  (5.59%)
-    MFPT_AB     :  2.995581e+01  +- 1.651e+00  (5.51%)
-    MFPT_nb_AB  :  3.066703e+01  +- 1.641e+00  (5.35%)
-    Rate        :  3.338251e-02  +- 2.085e-03  (6.24%)
-    Rate_nb     :  3.260831e-02  +- 1.903e-03  (5.84%)
-    1/MFPT_AB    :  3.338251e-02  (should match Rate)
+    Flux        :  5.142154e-02  +- 9.936e-04  (1.93%)
+    Flux_nb     :  5.073152e-02  +- 9.862e-04  (1.94%)
+    MFPT_AB     :  3.100873e+01  +- 7.968e-01  (2.57%)
+    MFPT_nb_AB  :  3.143050e+01  +- 8.332e-01  (2.65%)
+    Rate        :  3.224898e-02  +- 8.072e-04  (2.50%)
+    Rate_nb     :  3.181623e-02  +- 8.322e-04  (2.62%)
+    (MFPT_AB = 1 / Rate)
 
-Written to /local/data/data-fbsskr/Students/elias/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production/error_analysis:
+Written to /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv/production/error_analysis:
   pcross_runav.txt
   qmat_runav.txt
   pmat_runav.txt

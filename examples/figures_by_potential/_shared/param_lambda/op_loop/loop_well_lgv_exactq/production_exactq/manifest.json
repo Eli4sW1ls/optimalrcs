@@ -1,0 +1,124 @@
+{
+ "model": "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_well_lgv_exactq/exact_lambda_lgv.npz",
+ "interfaces": [
+  -0.35,
+  0.12924810978797047,
+  0.19309726415278683,
+  0.2558744375304146,
+  0.295926491225301,
+  0.3248347489980875,
+  0.3337932627527579,
+  0.35
+ ],
+ "verified_by": "production_exactq: exact committor lambda (exact_lambda_lgv.npz), q levels [0.003, 0.0161, 0.084, 0.241, 0.5157, 0.6528]",
+ "seeds": {
+  "0": {
+   "pass_index": 0,
+   "pnr": 5,
+   "frames": [
+    0,
+    140
+   ],
+   "tainted": false
+  },
+  "1": {
+   "pass_index": 0,
+   "pnr": 18,
+   "frames": [
+    183,
+    488
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    282,
+    304
+   ]
+  },
+  "2": {
+   "pass_index": 0,
+   "pnr": 25,
+   "frames": [
+    371,
+    413
+   ],
+   "tainted": false,
+   "pptype": "RML",
+   "sh_region": [
+    30,
+    41
+   ]
+  },
+  "3": {
+   "pass_index": 0,
+   "pnr": 49,
+   "frames": [
+    0,
+    60
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    47,
+    53
+   ]
+  },
+  "4": {
+   "pass_index": 0,
+   "pnr": 55,
+   "frames": [
+    0,
+    20
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    3,
+    8
+   ]
+  },
+  "5": {
+   "pass_index": 0,
+   "pnr": 6,
+   "frames": [
+    0,
+    136
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1,
+    1
+   ]
+  },
+  "6": {
+   "pass_index": 0,
+   "pnr": 22,
+   "frames": [
+    0,
+    182
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    29,
+    167
+   ]
+  },
+  "7": {
+   "pass_index": 0,
+   "pnr": 7,
+   "frames": [
+    0,
+    55
+   ],
+   "tainted": false,
+   "pptype": "LMR",
+   "sh_region": [
+    1,
+    54
+   ]
+  }
+ },
+ "written": "2026-12-17 18:43:42"
+}

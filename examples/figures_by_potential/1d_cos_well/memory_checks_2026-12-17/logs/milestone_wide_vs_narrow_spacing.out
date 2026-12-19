@@ -1,0 +1,8 @@
+wide level 0.1 window 0.0 - 0.3 theory 0.333  P(up|below) 0.811  P(up|above) 0.232  diff 0.579
+wide level 0.3 window 0.1 - 0.5 theory 0.500  P(up|below) 0.640  P(up|above) 0.403  diff 0.237
+wide level 0.5 window 0.3 - 0.7 theory 0.500  P(up|below) 0.611  P(up|above) 0.389  diff 0.222
+wide level 0.7 window 0.5 - 0.9 theory 0.500  P(up|below) 0.597  P(up|above) 0.361  diff 0.236
+wide level 0.9 window 0.7 - 1.0 theory 0.667  P(up|below) 0.765  P(up|above) 0.184  diff 0.582
+sparse level 0.1 window 0.0 - 0.5 theory 0.200  P(up|below) 0.710  P(up|above) 0.148  diff 0.562
+sparse level 0.5 window 0.1 - 0.9 theory 0.500  P(up|below) 0.683  P(up|above) 0.318  diff 0.365
+sparse level 0.9 window 0.5 - 1.0 theory 0.800  P(up|below) 0.850  P(up|above) 0.289  diff 0.561

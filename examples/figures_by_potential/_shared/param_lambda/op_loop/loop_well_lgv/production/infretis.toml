@@ -23,7 +23,7 @@ interfaces = [
     0.306842273931348,
     0.35,
 ]
-steps = 20000
+steps = 100000
 seed = 1000
 load_dir = "load"
 shooting_moves = [

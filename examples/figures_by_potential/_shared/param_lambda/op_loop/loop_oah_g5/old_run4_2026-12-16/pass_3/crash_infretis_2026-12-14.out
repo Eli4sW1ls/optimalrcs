@@ -1,0 +1,21 @@
+🔧 Starting internalrun with input: infretis.toml
+🚀 About to call setup_config - set breakpoint here!
+📋 Configuration loaded, starting scheduler...
+Traceback (most recent call last):
+  File "/home/elias/anaconda3/envs/test/bin/infretisrun", line 8, in <module>
+    sys.exit(infretisrun())
+             ^^^^^^^^^^^^^
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/infretis/infretis/bin.py", line 38, in infretisrun
+    internalrun(input_file)
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/infretis/infretis/bin.py", line 70, in internalrun
+    scheduler(config)
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/infretis/infretis/scheduler.py", line 30, in scheduler
+    worker_md_items = state.treat_output(future.result())
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/infretis/infretis/classes/repex_staple.py", line 1457, in treat_output
+    self._update_state_no_prob(ens_num, out_traj, out_traj.weights)
+  File "/mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/APPTIS/infretis/infretis/classes/repex.py", line 384, in _update_state_no_prob
+    raise ValueError(raise_msg)
+ValueError: Path 2 lying in {'load/2/accepted/010_1908631_8_trajB.trr', 'load/2/accepted/010_1908631_10_trajB.trr', 'load/2/accepted/010_1908631_9_trajF.trr'} is not valid in ensemble 010!
+Path 2 has max_op 1.223289453656 and does not have any phase points between 1.49429196612666 and 2.0.
+

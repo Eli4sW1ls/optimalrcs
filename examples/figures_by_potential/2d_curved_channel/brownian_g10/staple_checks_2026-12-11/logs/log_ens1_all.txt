@@ -1,0 +1,67 @@
+model CVs ['y', 'x']
+rows used 8302
+State A: order <= 0.15, state B: order >= 0.85
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_cc/production: mode staple, infinite swap True, 12 ensembles, 8302 finished paths in /tmp/claude-1001/-mnt-0bf0c339-34bb-4500-a5fb-f3c2a863de29-DATA-OP-improvement-optimalrcs/ecb9bd76-4403-4006-919a-04c63f5d5446/scratchpad/rpe_toy/data/infretis_data_100000.txt
+Interfaces: [0.15, 0.3272018384584429, 0.46140873296272533, 0.563271063631219, 0.6510032776425928, 0.7220280499951718, 0.7753550715275799, 0.8135874251285239, 0.8332234415780052, 0.8416728389511936, 0.8463946251518616, 0.85]
+  path_w != 1 for 7107 (path, ensemble) pairs, 36.5% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_cc/production/archive.h5: 7007 paths read
+  ensemble 001: 1451 paths, 1451 pieces, 54108 frames, total weight 10793.6, cut at M = 0.15 (+ 1451 history frames before the cuts)
+  ensemble 002: 1395 paths, 1395 pieces, 243550 frames, total weight 10916.4, cut at M = 0.3272018384584429 (+ 1395 history frames before the cuts)
+  ensemble 003: 1637 paths, 1637 pieces, 319472 frames, total weight 10634.3, cut at M = 0.46140873296272533 (+ 1637 history frames before the cuts)
+  ensemble 004: 1728 paths, 1728 pieces, 372446 frames, total weight 10240.9, cut at M = 0.563271063631219 (+ 1728 history frames before the cuts)
+  ensemble 005: 1753 paths, 1753 pieces, 399697 frames, total weight 10162.9, cut at M = 0.6510032776425928 (+ 1753 history frames before the cuts)
+  ensemble 006: 1703 paths, 1703 pieces, 407633 frames, total weight 10053.0, cut at M = 0.7220280499951718 (+ 1703 history frames before the cuts)
+  ensemble 007: 1656 paths, 1656 pieces, 400712 frames, total weight 9857.4, cut at M = 0.7753550715275799 (+ 1656 history frames before the cuts)
+  ensemble 008: 1631 paths, 1631 pieces, 395524 frames, total weight 10049.1, cut at M = 0.8135874251285239 (+ 1631 history frames before the cuts) (1 paths without a core in this ensemble, dropped)
+  ensemble 009: 1662 paths, 1662 pieces, 371605 frames, total weight 10459.0, cut at M = 0.8332234415780052 (+ 1662 history frames before the cuts) (1 paths without a core in this ensemble, dropped)
+  ensemble 010: 1581 paths, 1581 pieces, 343348 frames, total weight 10152.6, cut at M = 0.8416728389511936 (+ 1581 history frames before the cuts) (1 paths without a core in this ensemble, dropped)
+  ensemble 011: 1129 paths, 1129 pieces, 300296 frames, total weight 9369.3, cut at M = 0.8463946251518616 (+ 1129 history frames before the cuts) (1 paths without a core in this ensemble, dropped)
+Loaded 17326 pieces, 3608391 frames total (+ 17326 history frames, weight 0)
+Using 3 of 3 CV(s)
+Frames in A: 3202, in B: 1551
+History-only frames (weight 0, not A/B): 17326
+model lambda vs run lambda on 200k frames: max |diff| 2.72e-06 (2.9 s)
+rejections: ESS of the piece weights 703 of 1451 pieces
+rejections 1451 pieces
+State A: order <= 0.15, state B: order >= 0.85
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_cc/production: mode staple, infinite swap True, 12 ensembles, 8302 finished paths in /tmp/claude-1001/-mnt-0bf0c339-34bb-4500-a5fb-f3c2a863de29-DATA-OP-improvement-optimalrcs/ecb9bd76-4403-4006-919a-04c63f5d5446/scratchpad/rpe_toy/data/infretis_data_100000.txt
+Interfaces: [0.15, 0.3272018384584429, 0.46140873296272533, 0.563271063631219, 0.6510032776425928, 0.7220280499951718, 0.7753550715275799, 0.8135874251285239, 0.8332234415780052, 0.8416728389511936, 0.8463946251518616, 0.85]
+  path_w != 1 for 7107 (path, ensemble) pairs, 36.5% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_cc/production/archive.h5: 7007 paths read
+  ensemble 001: 1451 paths, 1451 pieces, 54108 frames, total weight 10510.5, cut at M = 0.15 (+ 1451 history frames before the cuts)
+  ensemble 002: 1395 paths, 1395 pieces, 243550 frames, total weight 10916.4, cut at M = 0.3272018384584429 (+ 1395 history frames before the cuts)
+  ensemble 003: 1637 paths, 1637 pieces, 319472 frames, total weight 10634.3, cut at M = 0.46140873296272533 (+ 1637 history frames before the cuts)
+  ensemble 004: 1728 paths, 1728 pieces, 372446 frames, total weight 10240.9, cut at M = 0.563271063631219 (+ 1728 history frames before the cuts)
+  ensemble 005: 1753 paths, 1753 pieces, 399697 frames, total weight 10162.9, cut at M = 0.6510032776425928 (+ 1753 history frames before the cuts)
+  ensemble 006: 1703 paths, 1703 pieces, 407633 frames, total weight 10053.0, cut at M = 0.7220280499951718 (+ 1703 history frames before the cuts)
+  ensemble 007: 1656 paths, 1656 pieces, 400712 frames, total weight 9857.4, cut at M = 0.7753550715275799 (+ 1656 history frames before the cuts)
+  ensemble 008: 1631 paths, 1631 pieces, 395524 frames, total weight 10048.1, cut at M = 0.8135874251285239 (+ 1631 history frames before the cuts) (1 paths without a core in this ensemble, dropped)
+  ensemble 009: 1662 paths, 1662 pieces, 371605 frames, total weight 10456.8, cut at M = 0.8332234415780052 (+ 1662 history frames before the cuts) (1 paths without a core in this ensemble, dropped)
+  ensemble 010: 1581 paths, 1581 pieces, 343348 frames, total weight 10151.6, cut at M = 0.8416728389511936 (+ 1581 history frames before the cuts) (1 paths without a core in this ensemble, dropped)
+  ensemble 011: 1129 paths, 1129 pieces, 300296 frames, total weight 9362.3, cut at M = 0.8463946251518616 (+ 1129 history frames before the cuts) (1 paths without a core in this ensemble, dropped)
+Loaded 17326 pieces, 3608391 frames total (+ 17326 history frames, weight 0)
+Using 3 of 3 CV(s)
+Frames in A: 3202, in B: 1551
+History-only frames (weight 0, not A/B): 17326
+none: ESS of the piece weights 1451 of 1451 pieces
+none 1451 pieces
+64 walkers, 108379 MD pieces, 60 s
+128 walkers, 217338 MD pieces, 119 s
+192 walkers, 330735 MD pieces, 184 s
+256 walkers, 443906 MD pieces, 258 s
+
+P(piece reaches interface j before its stop), ensemble [0+]:
+ j  lambda_j      MD              MC weights (+- bootstrap)     uniform
+ 1  0.327  7.247e-02 +- 4.0e-04   7.565e-02 +- 7.7e-03 (+0.4 se)   1.578e-01
+ 2  0.461  2.152e-02 +- 2.2e-04   1.981e-02 +- 3.6e-03 (-0.5 se)   5.858e-02
+ 3  0.563  6.202e-03 +- 1.2e-04   5.163e-03 +- 1.4e-03 (-0.7 se)   2.412e-02
+ 4  0.651  2.068e-03 +- 6.8e-05   1.823e-03 +- 8.3e-04 (-0.3 se)   1.378e-02
+ 5  0.722  7.411e-04 +- 4.1e-05   7.758e-04 +- 4.1e-04 (+0.1 se)   8.270e-03
+ 6  0.775  2.906e-04 +- 2.6e-05   5.611e-04 +- 3.9e-04 (+0.7 se)   5.513e-03
+ 7  0.814  1.464e-04 +- 1.8e-05   1.445e-04 +- 1.2e-04 (-0.0 se)   4.135e-03
+ 8  0.833  7.209e-05 +- 1.3e-05   1.414e-04 +- 1.2e-04 (+0.6 se)   3.446e-03
+ 9  0.842  3.830e-05 +- 9.3e-06   1.322e-04 +- 1.2e-04 (+0.8 se)   2.757e-03
+10  0.846  2.478e-05 +- 7.5e-06   1.271e-04 +- 1.2e-04 (+0.8 se)   2.068e-03
+11  0.850  1.577e-05 +- 6.0e-06   2.566e-07 +- 2.5e-07 (-62.6 se)   6.892e-04

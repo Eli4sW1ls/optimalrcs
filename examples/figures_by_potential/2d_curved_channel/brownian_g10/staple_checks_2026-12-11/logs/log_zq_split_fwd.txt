@@ -1,0 +1,54 @@
+State A: order <= 0.15, state B: order >= 0.85
+infretis run /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_cc/production: mode staple, infinite swap True, 12 ensembles, 1500 finished paths in /tmp/claude-1001/-mnt-0bf0c339-34bb-4500-a5fb-f3c2a863de29-DATA-OP-improvement-optimalrcs/ecb9bd76-4403-4006-919a-04c63f5d5446/scratchpad/rpe_toy/data/infretis_data_1500.txt
+Interfaces: [0.15, 0.3272018384584429, 0.46140873296272533, 0.563271063631219, 0.6510032776425928, 0.7220280499951718, 0.7753550715275799, 0.8135874251285239, 0.8332234415780052, 0.8416728389511936, 0.8463946251518616, 0.85]
+  path_w != 1 for 1273 (path, ensemble) pairs, 36.9% of the occupancy; path_f and path_f / path_w differ there by a factor [2.]
+  Note (StapleTIS): path_f / path_w is the natural measure of the stored staple paths (crossing probabilities, rates). For committor pieces use path_f (--weights rejections): an LML/RMR core is stored twice, once with each turn (the extension's coin flip, w = 1/2 each), and path_f counts the core once; see docs/op_loop_report.md.
+Order parameters from /mnt/0bf0c339-34bb-4500-a5fb-f3c2a863de29/DATA/OP_improvement/optimalrcs/examples/figures_by_potential/_shared/param_lambda/op_loop/loop_cc/production/archive.h5: 1263 paths read
+  ensemble 001: 260 paths, 260 pieces, 10655 frames, total weight 1930.8, cut at M = 0.15 (+ 260 history frames before the cuts)
+  ensemble 002: 253 paths, 253 pieces, 47393 frames, total weight 1949.5, cut at M = 0.3272018384584429 (+ 253 history frames before the cuts)
+  ensemble 003: 276 paths, 276 pieces, 55771 frames, total weight 1917.3, cut at M = 0.46140873296272533 (+ 276 history frames before the cuts)
+  ensemble 004: 275 paths, 275 pieces, 65540 frames, total weight 1778.2, cut at M = 0.563271063631219 (+ 275 history frames before the cuts)
+  ensemble 005: 308 paths, 308 pieces, 75836 frames, total weight 1829.5, cut at M = 0.6510032776425928 (+ 308 history frames before the cuts)
+  ensemble 006: 327 paths, 327 pieces, 82150 frames, total weight 1774.0, cut at M = 0.7220280499951718 (+ 327 history frames before the cuts)
+  ensemble 007: 324 paths, 324 pieces, 81690 frames, total weight 1717.8, cut at M = 0.7753550715275799 (+ 324 history frames before the cuts)
+  ensemble 008: 311 paths, 311 pieces, 79160 frames, total weight 1746.4, cut at M = 0.8135874251285239 (+ 311 history frames before the cuts)
+  ensemble 009: 316 paths, 316 pieces, 75772 frames, total weight 1840.3, cut at M = 0.8332234415780052 (+ 316 history frames before the cuts)
+  ensemble 010: 296 paths, 296 pieces, 66850 frames, total weight 1784.9, cut at M = 0.8416728389511936 (+ 296 history frames before the cuts)
+  ensemble 011: 196 paths, 196 pieces, 50860 frames, total weight 1645.9, cut at M = 0.8463946251518616 (+ 196 history frames before the cuts)
+Loaded 3142 pieces, 691677 frames total (+ 3142 history frames, weight 0)
+Using 3 of 3 CV(s)
+Frames in A: 564, in B: 323
+History-only frames (weight 0, not A/B): 3142
+1500 rows, exact q, stopped Z_q max |Z/se|
+/tmp/claude-1001/-mnt-0bf0c339-34bb-4500-a5fb-f3c2a863de29-DATA-OP-improvement-optimalrcs/ecb9bd76-4403-4006-919a-04c63f5d5446/scratchpad/rpe_toy/zq_split_fwd.py:21: RuntimeWarning: Mean of empty slice.
+  path_weights=w / w[w > 0].mean(), group_traj=d.group_traj)
+/home/elias/anaconda3/envs/test/lib/python3.12/site-packages/numpy/core/_methods.py:129: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+  all pieces, MC weights      3.39
+  all pieces, 1 per piece     5.30
+  forward pieces only (MC)    3.39
+  mirrored pieces only (MC)   0.00
+  ensemble  1 only (MC)      5.00   (260 pieces)
+  ensemble  2 only (MC)      0.93   (253 pieces)
+  ensemble  3 only (MC)      2.53   (276 pieces)
+  ensemble  4 only (MC)      2.64   (275 pieces)
+  ensemble  5 only (MC)      3.15   (308 pieces)
+  ensemble  6 only (MC)      2.82   (327 pieces)
+  ensemble  7 only (MC)      2.96   (324 pieces)
+  ensemble  8 only (MC)      1.50   (311 pieces)
+  ensemble  9 only (MC)      2.14   (316 pieces)
+  ensemble 10 only (MC)      2.08   (296 pieces)
+  ensemble 11 only (MC)      3.04   (196 pieces)
+weight 1 per frame (uniform over the sampled paths):
+  ensemble  1 only (1)       2.02
+  ensemble  2 only (1)       5.74
+  ensemble  3 only (1)       4.92
+  ensemble  4 only (1)       5.87
+  ensemble  5 only (1)       5.21
+  ensemble  6 only (1)       4.16
+  ensemble  7 only (1)       1.85
+  ensemble  8 only (1)       2.69
+  ensemble  9 only (1)       3.64
+  ensemble 10 only (1)       4.54
+  ensemble 11 only (1)       3.69
+ensemble 1 path weight values (value: frames): {0.011: 431, 0.026: 1527, 0.033: 233, 0.039: 256, 0.076: 485, 0.079: 271, 0.099: 123, 0.116: 524, 0.199: 947, 0.298: 665, 0.3: 357, 0.311: 175}

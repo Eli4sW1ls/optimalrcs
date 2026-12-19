@@ -1,0 +1,49 @@
+{
+ "iterations": [
+  {
+   "cstep": 0,
+   "steps": 200,
+   "interfaces": [
+    -0.35,
+    -0.1745296693153981,
+    0.000940661369203788,
+    0.17641099205380562,
+    0.35
+   ],
+   "data_file": "./infretis_data_1.txt",
+   "saved_frames": 96560,
+   "saved_frames_total": 96560,
+   "n_reached_b": 78,
+   "wall_seconds": 203.78385210037231,
+   "toml": "infretis_1.toml"
+  }
+ ],
+ "n_b": 20,
+ "reached_b": true,
+ "zero_paths": {
+  "max_op": 0.35188132273840755,
+  "interfaces": [
+   -0.35,
+   -0.1745296693153981,
+   0.000940661369203788,
+   0.17641099205380562,
+   0.35
+  ]
+ },
+ "final_interfaces": [
+  -0.35,
+  -0.313,
+  -0.286,
+  -0.242,
+  0.117,
+  0.124,
+  0.165,
+  0.206,
+  0.35
+ ],
+ "data_files": [
+  "./infretis_data_1.txt"
+ ],
+ "saved_frames": 96560,
+ "wall_seconds": 212.85480189323425
+}
