@@ -885,11 +885,12 @@ def freeze(cfg, state, pool, log, name='production', start=None, start_paths=Non
         own = own_paths(raw, system['state_cv'])
         last_vrun = os.path.join(vdir, 'run')
         rounds.append(dict(round=r + 1, interfaces=intfs, removed=placed['removed'], refilled=placed.get('refilled', []), ok=rc['ok'], fails=rc['fails'],
-                           md_steps=cost['md_steps']))
+                           unmeasured_windows=rc.get('unmeasured_windows', []), md_steps=cost['md_steps']))
         source = f'verification {r + 1}'
         state.save()
     manifest.write(os.path.join(cfg['loop_dir'], f'{pre}freeze.json'), pass_index=last['k'], model=last['model'],
-                   interfaces=intfs, ok=rc['ok'], fails=rc.get('fails', []), source=source, verification=rounds)
+                   interfaces=intfs, ok=rc['ok'], fails=rc.get('fails', []), source=source, verification=rounds,
+                   unmeasured_windows=rc.get('unmeasured_windows', []))
     if not rc['ok']:
         common.say(f'freeze REFUSED: {source} fails {rc["fails"]} on its own paths', log=log)
         return None
@@ -902,7 +903,8 @@ def freeze(cfg, state, pool, log, name='production', start=None, start_paths=Non
                    interfaces=intfs, verified_by=source, recheck=_slim(rc), verification=rounds, seeds=report,
                    passes=len(state.data['passes']), initialization_md_steps=state.data['md_steps'])
     common.say(f'freeze: production run prepared in {out} (not started); {len(intfs)} interfaces, verified by '
-               f'{source} on its own paths', log=log)
+               f'{source} on its own paths' + (f'; {len(rc.get("unmeasured_windows", []))} window direction(s) were not '
+               f'checked (too few paths): {rc.get("unmeasured_windows")}' if rc.get('unmeasured_windows') else ''), log=log)
     return out
 
 
@@ -929,14 +931,18 @@ def _duration_check(run_dir, model, own, intfs, ic, mode, state_cv, recheck, lab
         common.say(f'{label} move durations: long moves not read ({type(e).__name__}: {e})', log=log)
         lm = []
     lam_all = itf._exit_series(list(own) + lm)
-    ex = {e: itf.window_exit(lam_all, L, R, qd) for e, L, M, R in itf.ensembles_of(intfs, mode) if e >= 2}
+    km = bool(ic.get('duration_km', False))        # as the placement: exits cut by a series end are censored
+    ex = {e: itf.window_exit(lam_all, L, R, qd, km=km) for e, L, M, R in itf.ensembles_of(intfs, mode) if e >= 2}
     recheck['exit_frames'] = {int(e): v[0] for e, v in ex.items()}
+    recheck['exit_censored'] = {int(e): v[3] for e, v in ex.items()}
     fps = ic.get('frame_ps')
     f_ = fps or 1.0
     unit = 'ps' if fps else 'frames'
-    common.say(f'{label} move durations: q{int(100 * qd)} exit {unit} per window (ensembles 2..) '
+    common.say(f'{label} move durations: q{int(100 * qd)} exit {unit} per window (ensembles 2..'
+               f'{", Kaplan-Meier" if km else ", plain quantile of the cut times"}) '
                f'{[None if not np.isfinite(v[0]) else int(v[0] * f_) for v in ex.values()]} ({len(lm)} long unfinished '
-               f'moves); limit {lim * f_:.0f} {unit}', log=log)
+               f'moves); limit {lim * f_:.0f} {unit}; censored share of the starts per window '
+               f'{[round(float(v[3]), 2) for v in ex.values()]}', log=log)
     return [('duration', int(e), float(v[0])) for e, v in ex.items() if np.isfinite(v[0]) and v[0] > lim]
 
 
@@ -995,6 +1001,14 @@ def _p_floor(run_dir, ic, recheck, label, log):
     common.say(f'{label} local p (measured): [0+] {lp["p0"]:.3g} ({lp["n0"]} paths); window m forward/backward: '
                + ', '.join(f'{m}: {f:.3g}/{b:.3g}' for m, (f, b) in enumerate(zip(lp['fw'], lp['bw']), start=1))
                + f' [floor {floor:g}]', log=log)
+    # windows measured by fewer than min_n paths are NOT checked (their p is too uncertain to fail on); they are
+    # listed here and in the freeze record so that a pass is not read as "every window verified" (OAH-G5 s1 verify_3:
+    # seven window directions in lambda 1.71-1.97, where rounds 1 and 2 had failed, rested on 5-18 paths)
+    recheck['unmeasured_windows'] = [(name.replace('p_', '').replace('_low', ''), int(m), int(n))
+                                     for name, m, v, n in vals if floor > 0 and n < min_n]
+    if recheck['unmeasured_windows']:
+        common.say(f'{label} NOT CHECKED (fewer than {min_n} paths measure them): ' + ', '.join(
+            (k if k == 'p0' else f'{k}{m}') + f' ({n} paths)' for k, m, n in recheck['unmeasured_windows']), log=log)
     low = [(name, m, v) for name, m, v, n in vals if floor > 0 and n >= min_n and not v >= floor]
     # [interfaces] p_check = "upper": a window fails only when it is confidently below the floor, i.e. the upper
     # bootstrap bound (p_check_q, default 0.95; rates.local_probs_upper) is below it. The point values rest on effective

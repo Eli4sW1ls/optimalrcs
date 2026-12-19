@@ -46,13 +46,19 @@ PASS0 = os.path.join(env.HERE, 'backends', 'pass0_infinit.py')
 # configuration
 # ---------------------------------------------------------------------------------------------------
 def seed_order_table(system):
-    return {'class': 'SeedLambda', 'module': ORDERP, 'cvs': ase_systems.cv_tables(system),
-            'state_cv': int(system['state_cv'])}
+    t = {'class': 'SeedLambda', 'module': ORDERP, 'cvs': ase_systems.cv_tables(system),
+         'state_cv': int(system['state_cv'])}
+    if ase_systems.derived_pairs(system['cv_names']):
+        t['derived'] = [list(p) for p in ase_systems.derived_pairs(system['cv_names'])]
+    return t
 
 
 def learned_order_table(system, model_path):
-    return {'class': 'LearnedLambda', 'module': ORDERP, 'model': os.path.abspath(model_path),
-            'cvs': ase_systems.cv_tables(system)}
+    t = {'class': 'LearnedLambda', 'module': ORDERP, 'model': os.path.abspath(model_path),
+         'cvs': ase_systems.cv_tables(system)}
+    if ase_systems.derived_pairs(system['cv_names']):
+        t['derived'] = [list(p) for p in ase_systems.derived_pairs(system['cv_names'])]
+    return t
 
 
 def mdrun_cores(system):

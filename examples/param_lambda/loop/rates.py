@@ -85,15 +85,36 @@ def staple_rate(run_dir, burn_in=0.1, n_snap=40, data_file=None, toml_file=None,
     return out
 
 
-def local_probs(run_dir, burn_in=0.1, data_file=None, toml_file=None):
+def _path_f_weights(wr):
+    """path_f of every path in every ensemble it belongs to (path_w != 0): the weight matrix of the pieces cut at the
+    middle interface M. A LML / RMR core is stored twice (previous turn + core, core + next turn), each version
+    generated with probability 1/2: path_f counts each at 1/2, so the core counts once, like a LMR core;
+    path_f / path_w (the iSTAR weight of the turn MSM) counts it twice, and whether a core is LML or LMR is decided after
+    the M crossing, so doubling it biases a LMR / (LMR + LML) ratio low (docs/op_loop_report.md, Findings: committor
+    pieces need path_f; the level test moved the outer ensembles by 5 s.e. with path_f / path_w)."""
+    D = wr['path_data']
+    f = np.asarray(D['path_f'], float)
+    w = np.minimum(np.asarray(D['path_w'], float), 1.0)
+    return np.where(w != 0, f, 0.0)
+
+
+def local_probs(run_dir, burn_in=0.1, data_file=None, toml_file=None, start_turns='all', weighting=None):
     """Measured local crossing probabilities of a staple run, both directions, from the iSTAR weight matrices
     (inftools PathTable -> tistools get_transition_probs_weights: q[j][k], the probability that a path turning at
     interface j that has reached k - 1 (k > j) or k + 1 (k < j) goes on to k; the q of compute_plocs' MSM).
 
     p0 = q[0][1]: from lambda_A, reach lambda_1 (the [0+] pair; P(lambda_1) / P(lambda_A)).
     For the ensemble with middle interface m = 1..N-2 (window m-1, m, m+1):
-      fw[m] = q[m-1][m+1]: a path from L that crossed M reaches R (LMR among the L-starts, LMR + LML),
-      bw[m] = q[m+1][m-1]: a path from R that crossed M reaches L (RML among the R-starts, RML + RMR).
+      fw[m]: a path from L that crossed M reaches R (LMR / (LMR + LML)),
+      bw[m]: a path from R that crossed M reaches L (RML / (RML + RMR)).
+    `start_turns` = 'all' (default, 2026-12-18): the paths of every start turn j <= m-1 (fw) or j >= m+1 (bw) are pooled,
+    the cell sums of the weight matrices: any path that touched L before crossing M, as the placement's passage tables
+    (dp2 first_ends = 'all') count it. 'adjacent' (the earlier definition): only the paths whose start turn is exactly
+    L (fw[m] = q[m-1][m+1]) or R (bw[m] = q[m+1][m-1]) of get_transition_probs_weights. They differ where many paths
+    come from deeper turns (OAH-G5 dp2_verify_3 window 2: 0.94 adjacent, 0.09 pooled).
+    `weighting` (pooled turns only; default 'path_f'): 'path_f' weights the pieces by path_f, the right measure when the
+    turn MSM is not used (see _path_f_weights); 'staple' = path_f / path_w, the iSTAR weights of the turn MSM, which
+    double the LML / RMR cores. The adjacent definition always uses the iSTAR q (staple weights).
     Both enter the MSM that gives P_cross, so a window rarely crossed in either direction is estimated from few
     paths. For committor-level interfaces without skips fw = (q_m - q_L) / (q_R - q_L) and bw = 1 - fw; the dp's pair
     p (1 / q_ratio) targets the harder direction on each side of q = 1/2 (p 0.3 at small q: fw ~ 0.23).
@@ -111,7 +132,11 @@ def local_probs(run_dir, burn_in=0.1, data_file=None, toml_file=None):
         table = PathTable(wr)
         relabel_a_side(table, wr)
         N = table.n_int
-        _, q = msm.get_transition_probs_weights(table.weight_matrices())
+        wm = table.weight_matrices()
+        _, q = msm.get_transition_probs_weights(wm)
+        if start_turns == 'all' and (weighting or 'path_f') == 'path_f':
+            table.weight_k = _path_f_weights(wr)
+            wm = table.weight_matrices()
         cnt = {e: np.zeros((N, N)) for e in range(N)}             # unweighted paths per cell
         for e, rows, jm, km, _w in table._cells(table.n_paths, N):
             np.add.at(cnt[e], (jm, km), 1.0)
@@ -120,6 +145,17 @@ def local_probs(run_dir, burn_in=0.1, data_file=None, toml_file=None):
     for m in range(1, N - 1):
         # denominators as in get_transition_probs_weights: forward (j=m-1, k=m+1) over ensembles m, m+1; backward
         # (j=m+1, k=m-1) over ensembles m+1, m+2
+        if start_turns == 'all':
+            d_f = sum(cnt[e][:m, m:].sum() for e in (m, m + 1) if e <= N - 1)
+            d_b = sum(cnt[e][m + 1:, :m + 1].sum() for e in (m + 1, m + 2) if e <= N - 1)
+            wf = sum(wm[e][:m, m:].sum() for e in (m, m + 1) if e <= N - 1)
+            wb = sum(wm[e][m + 1:, :m + 1].sum() for e in (m + 1, m + 2) if e <= N - 1)
+            nf = sum(wm[e][:m, m + 1:].sum() for e in (m, m + 1) if e <= N - 1)
+            nb = sum(wm[e][m + 1:, :m].sum() for e in (m + 1, m + 2) if e <= N - 1)
+            n_fw.append(int(d_f)); n_bw.append(int(d_b))
+            fw.append(float(nf / wf) if wf > 0 else float('nan'))
+            bw.append(float(nb / wb) if wb > 0 and m + 1 <= N - 1 else float('nan'))
+            continue
         d_f = sum(cnt[e][m - 1][m:].sum() for e in (m, m + 1) if e <= N - 1)
         d_b = sum(cnt[e][m + 1][:m + 1].sum() for e in (m + 1, m + 2) if e <= N - 1)
         n_fw.append(int(d_f)); n_bw.append(int(d_b))
@@ -218,12 +254,15 @@ def exact_rate(system, h=0.004):
                 source=f'toy2d.exact_committor_brownian (TPT on a grid, h = {h})')
 
 
-def local_probs_upper(run_dir, q=0.95, n_boot=400, block=20, burn_in=0.1, seed=0, data_file=None, toml_file=None):
+def local_probs_upper(run_dir, q=0.95, n_boot=400, block=20, burn_in=0.1, seed=0, data_file=None, toml_file=None,
+                      start_turns='all', weighting=None):
     """Upper bootstrap bounds of local_probs (p0, fw, bw): the q quantile over a block bootstrap of the path-table rows
     (blocks of `block` consecutive rows: consecutive paths of a staple run are correlated), each replicate recomputing
     the iSTAR cell sums with the paths' weights (fw[m] = q[m-1][m+1], bw[m] = q[m+1][m-1], p0 = q[0][1] of
     get_transition_probs_weights). A window is confidently below a limit only when this bound is: the point values
     rest on effective sample sizes of 2-60 paths per window (OAH-G5 run 3: one path held 31% of window 15's bw weight).
+    `start_turns`, `weighting` as in local_probs ('all': the start turns j <= m-1 / j >= m+1 pooled, path_f weights;
+    'adjacent': j = m-1 / m+1, the iSTAR staple weights).
     Returns dict(p0_hi, fw_hi, bw_hi) indexed as local_probs (nan where no path)."""
     from inftools.istar.reading import calculate_infretis_weights
     from inftools.istar.weights import PathTable
@@ -235,6 +274,8 @@ def local_probs_upper(run_dir, q=0.95, n_boot=400, block=20, burn_in=0.1, seed=0
         table = PathTable(wr)
         relabel_a_side(table, wr)
         N = table.n_int
+        if start_turns == 'all' and (weighting or 'path_f') == 'path_f':
+            table.weight_k = _path_f_weights(wr)
         cells = [(e, rows, jm, km, w) for e, rows, jm, km, w in table._cells(table.n_paths, N)]
     n_paths = int(table.n_paths)
     rng = np.random.default_rng(seed)
@@ -250,11 +291,11 @@ def local_probs_upper(run_dir, q=0.95, n_boot=400, block=20, burn_in=0.1, seed=0
                 out[('p0', 0)] = tuple(np.add(out.get(('p0', 0), (0.0, 0.0)), (ww[s & (km >= 1)].sum(), ww[s].sum())))
             for m in range(1, N - 1):
                 if e in (m, m + 1):
-                    s = jm == m - 1
+                    s = (jm <= m - 1) if start_turns == 'all' else (jm == m - 1)
                     key = ('fw', m)
                     out[key] = tuple(np.add(out.get(key, (0.0, 0.0)), (ww[s & (km >= m + 1)].sum(), ww[s & (km >= m)].sum())))
                 if e in (m + 1, m + 2):
-                    s = jm == m + 1
+                    s = (jm >= m + 1) if start_turns == 'all' else (jm == m + 1)
                     key = ('bw', m)
                     out[key] = tuple(np.add(out.get(key, (0.0, 0.0)), (ww[s & (km <= m - 1)].sum(), ww[s & (km <= m)].sum())))
         return out
@@ -267,9 +308,13 @@ def local_probs_upper(run_dir, q=0.95, n_boot=400, block=20, burn_in=0.1, seed=0
         for key, (num, den) in sums(mult).items():
             reps.setdefault(key, []).append(num / den if den > 0 else np.nan)
 
-    def hi(key):
+    def hi(key, qq=q):
         v = np.array(reps.get(key, []), float)
         v = v[np.isfinite(v)]
-        return float(np.quantile(v, q)) if len(v) else float('nan')
+        return float(np.quantile(v, qq)) if len(v) else float('nan')
+    # the lower bounds (the 1 - q quantile) make the central interval [lo, hi] (90% at q = 0.95): the error bars of the
+    # measured local p in the diagnostics figure
     return dict(p0_hi=hi(('p0', 0)), fw_hi=[hi(('fw', m)) for m in range(1, N - 1)],
-                bw_hi=[hi(('bw', m)) for m in range(1, N - 1)], q=q, n_boot=n_boot, block=block)
+                bw_hi=[hi(('bw', m)) for m in range(1, N - 1)],
+                p0_lo=hi(('p0', 0), 1 - q), fw_lo=[hi(('fw', m), 1 - q) for m in range(1, N - 1)],
+                bw_lo=[hi(('bw', m), 1 - q) for m in range(1, N - 1)], q=q, n_boot=n_boot, block=block)

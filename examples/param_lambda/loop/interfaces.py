@@ -48,6 +48,7 @@ import numpy as np
 
 import common
 import natural
+from loop import ase_systems
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -585,11 +586,11 @@ def measured_levels(run_dir, model, burn_in=0.1, max_paths=4000, min_cross=20, i
     lv, P, data_file, toml_file = _run_pcross(run_dir, burn_in)
     raw = be.raw_paths(run_dir, data_file=data_file, toml_file=toml_file, max_paths=max_paths)
     a_l, b_cv = [], []
-    n_cv = len(getattr(model, 'cv_names', ()))
+    names = list(getattr(model, 'cv_names', ()))
     for o in raw['ops']:
         o = np.asarray(o)
-        if n_cv and o.shape[1] == n_cv:        # an infinit run whose order parameter is the CV source itself (G5): [cv_0 = state, ...],
-            o = np.column_stack([o[:, 0], o])  # the loop's layout is [lambda, cv_0, ...] (controller._with_state_column)
+        if names:       # an infinit run whose order parameter is the CV source itself (G5, trypsin): [cv_0 = state, ...] and
+            o = ase_systems.to_loop_layout(o, names)      # no derived CVs; the loop's layout is [lambda, cv_0, ...]
         a_l.append(o[:-1, 0]); b_cv.append(o[1:])
     lam0 = np.concatenate(a_l)
     nxt = np.concatenate(b_cv)
@@ -1869,11 +1870,14 @@ def _exit_series(series):
     return np.concatenate(parts) if parts else np.array([np.nan])
 
 
-def window_exit(lam_all, L, R, q=0.9, max_starts=20000):
+def window_exit(lam_all, L, R, q=0.9, max_starts=20000, km=False):
     """Frames from a frame strictly inside (L, R) until lambda leaves it (first exit forward in time; the backward
     half of a two-way shot has the same statistics): the q quantile, the median, the number of starts and the
     censored fraction (exits at the end of a series: lower bounds). (nan, nan, 0, 0) without frames inside.
-    `lam_all` may be an `ExitData` (weighted starts, pooled over runs): then its own statistics."""
+    km: the q quantile by Kaplan-Meier (km_quantile), the series ends counted as censored (an exit not seen), not as
+    exits; without it the quantile of the cut times is a lower bound (staple paths end at their own narrow windows:
+    plain q90 3-20x low in wide trap windows, 2026-12-16). `lam_all` may be an `ExitData` (weighted starts, pooled over
+    runs): then its own statistics (its own km setting)."""
     if isinstance(lam_all, ExitData):
         return lam_all.window_exit(L, R, q, max_starts)
     inside = (lam_all > L) & (lam_all < R)                  # NaN -> False: a separator ends the window
@@ -1886,7 +1890,12 @@ def window_exit(lam_all, L, R, q=0.9, max_starts=20000):
     k = np.searchsorted(out_idx, starts)
     t = out_idx[np.minimum(k, len(out_idx) - 1)] - starts
     cens = np.isnan(lam_all[out_idx[np.minimum(k, len(out_idx) - 1)]])
-    return float(np.quantile(t, q)), float(np.median(t)), len(starts), float(cens.mean())
+    if km:
+        o = np.argsort(t, kind='stable')
+        qv = km_quantile(t[o].astype(float), cens[o], np.ones(len(t)), q)
+    else:
+        qv = float(np.quantile(t, q))
+    return qv, float(np.median(t)), len(starts), float(cens.mean())
 
 
 def _frames_inside(lam_all, L, R):

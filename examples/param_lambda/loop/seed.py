@@ -24,6 +24,7 @@ import numpy as np
 
 import infretis_data
 
+from loop import ase_systems
 from loop.backends import infretis_backend as be
 
 
@@ -284,7 +285,9 @@ def pool_seed_paths(pool):
     out = run_stored_paths(c['dirs'], max_paths=int(c.get('max_paths', 3000)))
     for p in out:
         p.pop('lam', None)
-        if p['cv'].shape[1] == int(c['n_cv']):
+        if c.get('cv_names'):
+            p['cv'] = ase_systems.to_loop_layout(p['cv'], c['cv_names'])
+        elif p['cv'].shape[1] == int(c['n_cv']):
             p['cv'] = np.column_stack([p['cv'][:, 0], p['cv']])
         p['pass_index'] = 1000 + p['pass_index']
     return out

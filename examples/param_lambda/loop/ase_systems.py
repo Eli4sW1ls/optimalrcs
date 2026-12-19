@@ -8,6 +8,7 @@ friction in 1/fs. The infretis ASE engine's overdamped integrator (ase checkout,
 step as toytis' Brownian engine, x += dt F / (m gamma) + N(0, 2 kT dt / (m gamma)), so the exact committors of the
 discrete toytis chains (figures_by_potential/<potential>/exact/) apply unchanged.
 """
+import json
 import os
 
 import numpy as np
@@ -159,6 +160,61 @@ SYSTEMS['oah_g5'] = dict(
                'lam': 'd_ring', 'guest': 'G5'},
     mdrun='gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu',
 )
+
+
+# Trypsin-benzamidine unbinding (GROMACS 2026, 0.1 ps per saved frame; examples/systems/trypsin). lambda = pocket
+# C-alpha - ligand COM distance (Angstrom): A <= 1 (bound), B >= 15. CVs: OP_npneq.TrypsinCVs, 123 values, lambda first
+# (systems/trypsin/cv_names.json: scalars, atom coordinates, then the extended pool and the velocities). TRYPSIN_DIR
+# (default examples/systems/trypsin) holds OP_npneq.py and gromacs_input/ (conf.gro, refframe.pdb, topol.top, mdp).
+_TR = os.environ.get('TRYPSIN_DIR', os.path.join(env.EXAMPLES, 'systems', 'trypsin'))
+with open(os.path.join(env.EXAMPLES, 'systems', 'trypsin', 'cv_names.json')) as _f:
+    TRYPSIN_CV_NAMES = json.load(_f)
+# derived CVs (DERIVED_MEANS): after the source's values, the mean of two of them each (the amidine N midpoint of the
+# notebook fit, N1 <-> N2 swap invariant); named in cv_names, so a model's cv_names is enough to build them
+SYSTEMS['trypsin'] = dict(
+    engine='gromacs', lambda_a=1.0, lambda_b=15.0, state_cv=0, maxlength=200000,
+    cv_names=TRYPSIN_CV_NAMES + [f'BEN_Nmid_{c}' for c in 'xyz'],
+    kT=298.15 * KB, temperature=298.15, timestep=0.002, gmx_subcycles=50,
+    input_path=os.path.join(_TR, 'gromacs_input'),
+    cv_source={'class': 'TrypsinCVs', 'module': os.path.join(_TR, 'OP_npneq.py'),
+               'conf': os.path.join(_TR, 'gromacs_input', 'conf.gro'),
+               'index': ['190 191 192 195 213 215 216 219 220 224 228', 'BEN']},
+    mdrun='gmx mdrun -ntmpi 1 -ntomp 2 -nb gpu -pme gpu -bonded gpu -pin off',     # no -update gpu: md-vv
+)
+
+
+DERIVED_MEANS = {f'BEN_Nmid_{c}': (f'BEN_N1_{c}', f'BEN_N2_{c}') for c in 'xyz'}      # derived name -> the two source CVs
+
+
+def derived_pairs(names):
+    """[(i, j), ...] for the derived CVs among `names` (cv_names; they trail the source's values): derived CV k is
+    the mean of the source's values i and j."""
+    names = list(names)
+    k = [i for i, n in enumerate(names) if n in DERIVED_MEANS]
+    if not k:
+        return []
+    base = names[:k[0]]
+    return [(base.index(DERIVED_MEANS[names[i]][0]), base.index(DERIVED_MEANS[names[i]][1])) for i in k]
+
+
+def to_loop_layout(o, names):
+    """Order values (n, m) of a run in the loop's layout [state, cv_0, ..., cv_n-1] with cv_names `names`: appends the
+    derived CVs when the run recorded only the source's values, and puts the state CV in front when the run's order
+    parameter is the CV source itself (m == n_cv, an infinit run: [cv_0 = state, ...])."""
+    o = np.asarray(o)
+    pairs, n = derived_pairs(names), len(names)
+    k = len(pairs) if pairs and o.shape[1] == n - len(pairs) else 0          # derived CVs still to append
+    state = o.shape[1] + k == n                                               # state column still to put in front
+    if not (k or state):
+        return o
+    c, m = int(state), o.shape[1]
+    out = np.empty((len(o), c + m + k), o.dtype)                              # one copy (a run's pieces are GBs)
+    out[:, c:c + m] = o
+    for t, (i, j) in enumerate(pairs[:k]):
+        out[:, c + m + t] = 0.5 * (o[:, i] + o[:, j])
+    if state:
+        out[:, 0] = o[:, 0]
+    return out
 
 
 def is_gromacs(s):

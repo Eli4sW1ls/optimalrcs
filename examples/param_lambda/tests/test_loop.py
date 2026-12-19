@@ -461,3 +461,18 @@ def test_frame_steps():
     assert ase_systems.frame_steps(4, 1, 2) == (1, 2)                  # subcycles / 2
     assert ase_systems.frame_steps(1, 1, 2) == (2, 1)                  # dt / 2
     assert ase_systems.frame_steps(1, 3, 2) == (6, 3)                  # with dt_factor 3
+
+
+def test_derived_cvs_layout():
+    from loop import ase_systems as a
+    names = ['lambda', 'BEN_N1_x', 'BEN_N2_x', 'BEN_N1_y', 'BEN_N2_y', 'BEN_N1_z', 'BEN_N2_z',
+             'BEN_Nmid_x', 'BEN_Nmid_y', 'BEN_Nmid_z']
+    assert a.derived_pairs(names) == [(1, 2), (3, 4), (5, 6)]
+    o = np.arange(21.0).reshape(3, 7)                                  # a run that recorded the source's values only
+    out = a.to_loop_layout(o, names)
+    assert out.shape == (3, 11) and np.all(out[:, 0] == out[:, 1])      # state column in front once more
+    assert np.allclose(out[:, 8], 0.5 * (o[:, 1] + o[:, 2])) and np.allclose(out[:, 10], 0.5 * (o[:, 5] + o[:, 6]))
+    full = np.column_stack([out[:, 1:]])                               # a loop run: [lambda, source..., derived]
+    full = np.column_stack([np.zeros(3), full])
+    assert a.to_loop_layout(full, names).shape == (3, 11)              # already in the layout: unchanged
+    assert a.derived_pairs(['x', 'y']) == []

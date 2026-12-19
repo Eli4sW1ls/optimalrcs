@@ -64,6 +64,8 @@ def _pool_frames(pool, step=5):
         cvs, ws = [], []
         for k in pool.passes():
             z, _ = pool.load(k)
+            if len(z['cv']) == 0:                      # a pass whose store holds no pieces (all weights dropped)
+                continue
             cvs.append(np.asarray(z['cv'][::step, 1:], float))
             ws.append(np.asarray(z['piece_w'], float)[z['piece'][::step]])
         _FRAMES.clear()
@@ -505,6 +507,39 @@ def _move_status(run_dir):
     return c
 
 
+def _local_p_ci(cfg, k, rc):
+    """Bootstrap interval of the measured local p (fw / bw per window) of pass k: the stored `local_p_upper` if it has the
+    lower bounds, else pass_<k>/local_p_ci.json, else computed once from the pass's own run (rates.local_probs_upper:
+    block bootstrap of the path table, central 2q - 1 interval, 90% at the default q = 0.95) and cached there. None if
+    the run is gone or the bootstrap fails."""
+    ub = rc.get('local_p_upper') or {}
+    if ub.get('fw_lo') is not None:
+        return ub
+    pdir = os.path.join(cfg['loop_dir'], f'pass_{k}')
+    cache = os.path.join(pdir, 'local_p_ci.json')
+    if os.path.isfile(cache):
+        try:
+            with open(cache) as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            pass
+    run_dir = os.path.join(pdir, 'run')
+    if not os.path.isfile(os.path.join(run_dir, 'infretis_data.txt')):
+        return None
+    try:
+        from loop import rates
+        ic = cfg.get('interfaces', {})
+        ub = rates.local_probs_upper(run_dir, q=float(ic.get('p_check_q', 0.95)), n_boot=int(ic.get('p_check_boot', 400)),
+                                     block=int(ic.get('p_check_block', 20)), burn_in=float(ic.get('levels_burn_in', 0.1)))
+        ub = {key: (None if v is None else v) for key, v in ub.items()}
+        with open(cache, 'w') as f:
+            json.dump(ub, f)
+        return ub
+    except Exception as e:                                   # noqa: BLE001  the figure is drawn without bars
+        print(f'pass {k} diagnostics: local p bootstrap failed ({type(e).__name__}: {e})')
+        return None
+
+
 def _diag_run_row(cfg, k, rec, dp, axs):
     """Third row of diagnostics.png, measured on the pass's own run: (g) local crossing probability per window, measured
     (forward / backward, marker size ~ paths) against the placement's prediction and p_min; (h) move outcomes per
@@ -512,6 +547,7 @@ def _diag_run_row(cfg, k, rec, dp, axs):
     interface (up + down, log) with the skip fractions (skip up / down) on a second axis."""
     rc = rec.get('recheck') or {}
     lp = rc.get('local_p') or {}
+    ci = _local_p_ci(cfg, k, rc)
     a = axs[0]
     nan = lambda v: np.nan if v is None else v
     for key, col, mk in (('fw', BLUE, 'o'), ('bw', RED, 's')):
@@ -521,13 +557,21 @@ def _diag_run_row(cfg, k, rec, dp, axs):
         ms = [nan(v) for v in (lp.get(key) or [])]
         n = np.array([0 if v is None else v for v in (lp.get('n_' + key) or [])], float)
         if ms:
-            a.scatter(np.arange(1, len(ms) + 1), ms, s=8 + 60 * np.sqrt(n / max(n.max(), 1)), color=col, marker=mk,
+            x = np.arange(1, len(ms) + 1) + (-0.09 if key == 'fw' else 0.09)     # side by side: fw and bw overlap
+            lo, hi = (ci.get(key + '_lo'), ci.get(key + '_hi')) if ci else (None, None)
+            if lo is not None and hi is not None and len(lo) == len(ms) == len(hi):
+                m_ = np.array(ms, float); lo = np.array([nan(v) for v in lo], float); hi = np.array([nan(v) for v in hi], float)
+                err = np.vstack([np.maximum(m_ - lo, 0), np.maximum(hi - m_, 0)])
+                a.errorbar(x, m_, yerr=np.where(np.isfinite(err), err, 0), fmt='none', ecolor=col, elinewidth=1,
+                           capsize=2, alpha=0.7, zorder=2)
+            a.scatter(x, ms, s=8 + 60 * np.sqrt(n / max(n.max(), 1)), color=col, marker=mk,
                       zorder=3, label=f'{key} measured (size ~ paths)')
     pm = float(cfg.get('interfaces', {}).get('p_min', cfg.get('interfaces', {}).get('p_floor', 0.1)) or 0)
     if pm > 0:
         a.axhline(pm, color=MUTED, ls='--', lw=1, label=f'p_min {pm:g}')
     a.set_ylim(-0.03, 1.05); a.legend(fontsize=6, ncol=3, loc='upper center', bbox_to_anchor=(0.5, -0.17))
-    a.set_title('(g) local p per window: measured vs predicted'); a.set_xlabel('window (middle interface)'); a.set_ylabel('p')
+    a.set_title('(g) local p per window: measured vs predicted' + (f' (bars: {100 * (2 * ci["q"] - 1):.0f}% block bootstrap)' if ci else ''))
+    a.set_xlabel('window (middle interface)'); a.set_ylabel('p')
     # (h) move outcomes
     a = axs[1]
     st = _move_status(os.path.join(cfg['loop_dir'], f'pass_{k}', 'run'))

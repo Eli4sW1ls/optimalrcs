@@ -97,8 +97,9 @@ class SeedLambda(_Base):
     """infretis order parameter [s, v_0, v_1, ...]: the state CV s = v_state_cv itself (the seed order parameter of
     the learning loop), with every CV source value recorded after it, so order.txt holds the CV pool."""
 
-    def __init__(self, cvs, state_cv=0):
+    def __init__(self, cvs, state_cv=0, derived=None):
         self.cv_sources = build_cv_sources(cvs)
+        self.derived = [(int(i), int(j)) for i, j in (derived or [])]
         self.state_cv = int(state_cv)
         if getattr(self.cv_sources[self.state_cv], 'velocity_dependent', False):
             raise ValueError('the state CV must not depend on velocities')
@@ -112,6 +113,7 @@ class SeedLambda(_Base):
         out = []
         for op in self.cv_sources:
             out.extend(float(v) for v in np.ravel(op.calculate(system)))
+        out.extend(0.5 * (out[i] + out[j]) for i, j in getattr(self, 'derived', []))    # derived CVs (mean of two values)
         return out
 
     def calculate(self, system):
@@ -122,8 +124,9 @@ class SeedLambda(_Base):
 class LearnedLambda(_Base):
     """infretis order parameter [lambda(cv), v_0, v_1, ...], cv = the CV source values (cv_columns of them)."""
 
-    def __init__(self, model, cvs, cv_columns=None, blas_threads=1):
+    def __init__(self, model, cvs, cv_columns=None, blas_threads=1, derived=None):
         self.model_path = os.path.abspath(model)
+        self.derived = [(int(i), int(j)) for i, j in (derived or [])]
         self.model = LambdaModel(self.model_path)
         self.cv_sources = build_cv_sources(cvs)
         self.cv_columns = None if cv_columns is None else [int(c) for c in cv_columns]
@@ -142,6 +145,7 @@ class LearnedLambda(_Base):
         out = []
         for op in self.cv_sources:
             out.extend(float(v) for v in np.ravel(op.calculate(system)))
+        out.extend(0.5 * (out[i] + out[j]) for i, j in getattr(self, 'derived', []))    # derived CVs (mean of two values)
         return out
 
     def lam(self, values):
@@ -164,19 +168,25 @@ class LearnedLambda(_Base):
 
 class ExactLambda(_Base):
     """infretis order parameter [lambda(q_exact(y, x)), v_0, v_1, ...]: the exact grid committor of a 2D overdamped
-    system as lambda (exact_lambda.ExactLambdaModel; `grid` = its npz), the CV source values recorded after it."""
+    system as lambda (exact_lambda.ExactLambdaModel; `grid` = its npz), the CV source values recorded after it. For
+    the underdamped well (loop/exact_lambda_lgv.py) the grid axes are (x, v): the first CV is the state CV x."""
 
     def __init__(self, grid, cvs, cv_columns=None):
         from exact_lambda import ExactLambdaModel
         self.model = ExactLambdaModel(grid)
         self.cv_sources = build_cv_sources(cvs)
         self.cv_columns = None if cv_columns is None else [int(c) for c in cv_columns]
-        super().__init__(description=f'exact committor lambda {os.path.basename(self.model.path)}', velocity=False)
+        # velocity CVs (the well's q(x, v)): flagged, so infretis recomputes the orders of a reversed path (v -> -v)
+        super().__init__(description=f'exact committor lambda {os.path.basename(self.model.path)}',
+                         velocity=_velocity_dependent(self.cv_sources))
 
     def values(self, system):
+        if self.velocity_dependent:
+            _ensure_phase_point(system)
         out = []
         for op in self.cv_sources:
             out.extend(float(v) for v in np.ravel(op.calculate(system)))
+        out.extend(0.5 * (out[i] + out[j]) for i, j in getattr(self, 'derived', []))    # derived CVs (mean of two values)
         return out
 
     def calculate(self, system):

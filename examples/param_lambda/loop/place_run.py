@@ -20,7 +20,7 @@ steps skip an interface and the gap rule allows narrower windows. The placement 
 spacing (interfaces.refine_frames: a Brownian bridge between the stored frames, or straight lines with
 --bridge linear for dynamics that are ballistic at the frame scale). Each path costs F times more frames to store.
 
---out writes <out>/infretis.toml (the source's toml: same engine and order parameter, the new interfaces, staple mode
+--out writes <out>/infretis.toml (the source's toml, or --template: same engine and order parameter, the new interfaces, staple mode
 with infinite swap, relative input paths made absolute) and <out>/load/<i> with one valid seed path per ensemble cut
 from the run's paths (loop.seed), lineage.json, placement.json. Start it with infretisrun -i infretis.toml in <out>.
 [interfaces] settings: DEFAULTS below (the loop's dp protocol, configs/loop_wq2.toml), then --config's [interfaces],
@@ -60,6 +60,10 @@ def read_run(run_dir, burn_in=0.1, max_paths=4000):
     for f in glob.glob(os.path.join(run_dir, 'infretis_data_*.txt')):
         k = int(re.search(r'_(\d+)\.txt$', f).group(1))
         t = os.path.join(run_dir, f'infretis_{k}.toml')
+        cur = os.path.join(run_dir, 'infretis.toml')            # the last iteration has no infretis_<k>.toml of its own
+        if not os.path.isfile(t) and os.path.isfile(cur) and \
+                os.path.basename(be.read_toml(cur).get('output', {}).get('data_file', '')) == os.path.basename(f):
+            t = cur
         if os.path.isfile(t):
             it[k] = (run_dir, f, t)
     curve = os.path.join(run_dir, 'last_infretis_pcross.txt')
@@ -84,16 +88,41 @@ def read_run(run_dir, burn_in=0.1, max_paths=4000):
                 levels=itf.CurveLevels(r['interfaces'], r['pcross'], la, lb), lambda_a=la, lambda_b=lb)
 
 
-def run_paths(runs, max_paths=4000):
-    """[(lam, s, w)] for placement: the run's own order parameter as lambda and as the state CV."""
+def _archive_if_complete(d, data_file):
+    """<d>/archive.h5 when it holds the order of every path of `data_file` (a run whose load/ was pruned, e.g.
+    cleanup_trr, keeps the order data there; backends.order_h5 only trusts an archive with a passed check report)."""
+    h5 = os.path.join(d, 'archive.h5')
+    if not os.path.isfile(h5):
+        return None
+    import h5py
+    with open(data_file or os.path.join(d, 'infretis_data.txt')) as f:
+        pnrs = {int(line.split()[0]) for line in f if line.strip() and not line.startswith('#')}
+    with h5py.File(h5, 'r') as h:
+        return h5 if all(str(p) in h for p in pnrs) else None
+
+
+def run_paths(runs, max_paths=4000, total=5000):
+    """[(lam, s, w)] for placement: the run's own order parameter as lambda and as the state CV. At most `total`
+    paths (the loop's cap, interfaces.path_arrays), the newest runs first."""
     out = []
-    for d, data_file, toml_file in runs:
-        raw = be.raw_paths(d, data_file=data_file, toml_file=toml_file, max_paths=max_paths)
-        for op, W in zip(raw['ops'], raw['W']):
-            lam = np.asarray(op, float)[:, 0]
-            w = float(np.max(W)) if len(W) else 1.0
-            if w > 0 and len(lam) > 1:
-                out.append((lam, lam, w))
+    orig = be.order_h5
+    try:
+        for d, data_file, toml_file in runs:
+            h5 = orig(d) or _archive_if_complete(d, data_file)
+            be.order_h5 = lambda w, h5=h5: h5
+            raw = be.raw_paths(d, data_file=data_file, toml_file=toml_file, max_paths=max_paths)
+            for op, W in zip(raw['ops'], raw['W']):
+                lam = np.asarray(op, float)[:, 0]
+                w = float(np.max(W)) if len(W) else 1.0
+                if w > 0 and len(lam) > 1:
+                    out.append((lam, lam, w))
+            del raw
+            print(f'  read {os.path.basename(data_file or d)}: {len(out)} paths, {sum(len(p[0]) for p in out)} frames',
+                  flush=True)
+            if len(out) >= total:
+                break
+    finally:
+        be.order_h5 = orig
     return out
 
 
@@ -147,12 +176,14 @@ def staple_toml(template, run_dir, interfaces, cycles, frame_factor=1, seed=None
     return cfg
 
 
-def place(run_dir, ic, frame_factor=1, bridge='brownian', burn_in=0.1, log=None):
+def place(run_dir, ic, frame_factor=1, bridge='brownian', burn_in=0.1, log=None, max_paths=5000, region_paths=400):
     from loop import passes
     src = read_run(run_dir, burn_in)
-    paths = itf.refine_frames(run_paths(src['runs']), frame_factor, kind=bridge)
+    paths = itf.refine_frames(run_paths(src['runs'], total=max_paths), frame_factor, kind=bridge)
     # a staple source's measured local p bans the windows it sampled below the p-floor (infinit: none measured)
-    placed = passes.dp_set(src['levels'], paths, ic, 'staple', run_dir if src['kind'] == 'staple' else None, paths, log)
+    # shooting-region lengths on the newest paths only (the loop: the last run's own paths), the gate on all of them
+    rpaths = itf.refine_frames(run_paths(src['runs'], total=region_paths), frame_factor, kind=bridge)
+    placed = passes.dp_set(src['levels'], paths, ic, 'staple', run_dir if src['kind'] == 'staple' else None, rpaths, log)
     return src, paths, placed
 
 
@@ -167,6 +198,14 @@ def main():
     ap.add_argument('--config', help='a loop config whose [interfaces] replaces the defaults')
     ap.add_argument('--set', action='append', default=[], help='[interfaces] key=value (repeatable)')
     ap.add_argument('--burn-in', type=float, default=0.1)
+    ap.add_argument('--max-paths', type=int, default=5000, help='paths used by the placement, newest first')
+    ap.add_argument('--region-paths', type=int, default=400, help='newest paths the shooting-region lengths are '
+                    'measured on (the split step)')
+    ap.add_argument('--seed-scan', type=int, default=1500, help='newest stored paths read as seed candidates '
+                    '(memory: every column of every frame is held)')
+    ap.add_argument('--template', help='infretis.toml to take engine, order parameter, runner and tis_set from '
+                    '(default: the source run\'s), e.g. a staple run\'s with an extended order parameter; its relative '
+                    'input paths are made absolute against its own directory')
     ap.add_argument('--seed-from', nargs='+', default=[], help='more run directories to cut seed paths from (same '
                     'order parameter, after the source run)')
     a = ap.parse_args()
@@ -178,12 +217,12 @@ def main():
         k, v = kv.split('=', 1)
         ic[k] = _val(v)
     run_dir = os.path.abspath(a.run_dir)
-    log = os.path.join(a.out, 'placement.log') if a.out else None
+    log = os.path.join(a.out, 'placement.log') if a.out else os.path.abspath('placement.log')
     if a.out:
         if os.path.exists(a.out):
             sys.exit(f'{a.out} exists')
         os.makedirs(a.out)
-    src, paths, placed = place(run_dir, ic, a.frame_factor, a.bridge, a.burn_in, log)
+    src, paths, placed = place(run_dir, ic, a.frame_factor, a.bridge, a.burn_in, log, a.max_paths, a.region_paths)
     print(f'{src["kind"]} run, {len(paths)} paths, P_B {src["levels"].h_state_a:.3g}, '
           f'frame factor {a.frame_factor}' + (f' ({a.bridge} bridge)' if a.frame_factor > 1 else ''))
     if placed is None:
@@ -208,11 +247,13 @@ def main():
     if not a.out:
         print(json.dumps(dict(interfaces=lv)))
         return
-    tmpl = be.read_toml(src['toml'])
-    cfg = staple_toml(src['toml'], run_dir, lv, a.cycles or tmpl['simulation'].get('steps', 10000), a.frame_factor,
+    tpath = os.path.abspath(a.template) if a.template else src['toml']
+    tmpl = be.read_toml(tpath)
+    cfg = staple_toml(tpath, os.path.dirname(tpath), lv, a.cycles or tmpl['simulation'].get('steps', 10000), a.frame_factor,
                       a.seed if a.seed is not None else int(tmpl['simulation'].get('seed', 0)) + 1)
     be.write_toml(cfg, os.path.join(a.out, 'infretis.toml'))
-    srcp = seed_mod.run_stored_paths([r[0] for r in src['runs']] + [os.path.abspath(d) for d in a.seed_from])
+    srcp = seed_mod.run_stored_paths(list(dict.fromkeys([r[0] for r in src['runs']])) + [os.path.abspath(d) for d in a.seed_from],
+                                     max_paths=a.seed_scan)
     try:
         dirs, tainted, seeds = seed_mod.build_seeds(None, None, lv, 'staple', os.path.join(a.out, 'load'), stored=srcp)
     except seed_mod.SeedError as e:

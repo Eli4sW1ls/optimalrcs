@@ -141,7 +141,7 @@ def import_staple_pass0(workdir, p0, system, log=None):
     if p0.get('seed_dirs'):                 # the run's load/ is gone: seeds come from these run directories (seed.pool_seed_paths)
         dirs = [os.path.abspath(d if os.path.isabs(d) else os.path.join(common.REPO, d)) for d in p0['seed_dirs']]
         with open(os.path.join(os.path.dirname(workdir), 'seed_dirs.json'), 'w') as f:
-            json.dump(dict(dirs=dirs, n_cv=len(system['cv_names'])), f, indent=1)
+            json.dump(dict(dirs=dirs, n_cv=len(system['cv_names']), cv_names=list(system['cv_names'])), f, indent=1)
     intfs = [float(v) for v in t['simulation']['interfaces']]
     rec = dict(iterations=[dict(cstep=n_rows, steps=n_rows, interfaces=intfs, data_file='infretis_data.txt',
                                 toml='infretis.toml', saved_frames=frames, n_b=int(n_b), source_toml=toml,
@@ -211,12 +211,14 @@ def import_pass0(workdir, p0, system, log=None):
     return rec
 
 
-def _with_state_column(pieces, raw, n_cv):
-    """An infinit run whose order parameter is the system's CV source itself writes [cv_0, ..., cv_n-1] (the state
-    CV cv_0 is lambda), the loop's runs [lambda, cv_0, ...]: put the state CV in front once more."""
-    if pieces['cv'].shape[1] == n_cv:
-        pieces = dict(pieces, cv=np.column_stack([pieces['cv'][:, 0], pieces['cv']]))
-        raw = dict(raw, ops=[np.column_stack([np.asarray(o)[:, 0], o]) for o in raw['ops']])
+def _with_state_column(pieces, raw, names):
+    """Runs whose order parameter is the system's CV source itself record [cv_0, ..., cv_n-1] (the state CV cv_0 is
+    lambda; the derived CVs of the system, if any, are not recorded), the loop's runs [lambda, cv_0, ...]: append the
+    derived CVs and put the state CV in front once more (ase_systems.to_loop_layout)."""
+    n = len(names)
+    if pieces['cv'].shape[1] in (n, n - len(ase_systems.derived_pairs(names))):
+        pieces = dict(pieces, cv=ase_systems.to_loop_layout(pieces['cv'], names))
+        raw = dict(raw, ops=[ase_systems.to_loop_layout(o, names) for o in raw['ops']])
     return pieces, raw
 
 
@@ -238,7 +240,7 @@ def ingest_staple_pass0(cfg, workdir, rec, log=None):
     common.say(f'pool: pass 0 (staple import): {len(raw["rows"])} paths read in {time.time() - t0:.0f} s', log=log)
     pieces = be.load_pieces(workdir, burn_in_fraction=float(p0.get('burn_in', 0.0)), paths_per_ensemble=None,
                             weighting=p0.get('weighting', 'rejections'), data_file=data_file, toml_file=toml_file)
-    pieces, raw = _with_state_column(pieces, raw, len(system['cv_names']))
+    pieces, raw = _with_state_column(pieces, raw, system['cv_names'])
     meta = dict(kind='staple', lambda_version='seed', lambda_model=None, interfaces=it['interfaces'], mode='staple',
                 lambda_a=system['lambda_a'], lambda_b=system['lambda_b'], cv_names=system['cv_names'],
                 state_cv=system['state_cv'], n_rows=len(raw['rows']), workdir=workdir, data_file=data_file,
@@ -271,7 +273,7 @@ def ingest_pass0(cfg, workdir, rec, log=None):
                                 # weight (the loader's default); the path_f override is for staple runs
                                 weighting=pc.get('weighting') if cfg['pass0'].get('mode', 'retis') == 'staple' else None)
         raw = be.raw_paths(workdir, data_file=data_file, toml_file=toml_file)
-        pieces, raw = _with_state_column(pieces, raw, len(system['cv_names']))
+        pieces, raw = _with_state_column(pieces, raw, system['cv_names'])
         n_excl = 0
         if cfg['pass0'].get('exclude_box'):
             pieces, raw, n_excl = exclude_box(pieces, raw, cfg['pass0']['exclude_box'], system['cv_names'])
